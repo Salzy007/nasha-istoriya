@@ -10235,7 +10235,14 @@ async function ch1() {
 
 // ---------- Глава 2 ----------
 // предмет переходит к другому человеку: рядом отдают из рук в руки, подальше бросают, а второй ловит ладонью
-const passThing = (from, to, kind) => pxaPass(from, to, kind);
+async function passThing(from, to, kind) {
+  if (skipTo == null && from.pose === 'stand' && to.pose === 'stand' && Math.abs(to.x - from.x) < 16) { // стоят вплотную: отдающий делает шаг в свободную сторону, иначе рук не видно
+    const free = d => Math.min(60, ...actors.filter(a => a !== from && a !== to && !a.hidden).map(a => Math.abs(a.x - (to.x + d * 18)))), side = Math.sign(from.x - to.x) || 1, d = free(side) >= 12 || free(side) >= free(-side) ? side : -side;
+    const X = to.x + d * 18, by = actors.find(a => a !== from && a !== to && !a.hidden && !a.gest && a.pose === 'stand' && Math.abs(a.x - X) < 15 && (a.x - to.x) * d > 0); // сосед чуть подвигается, чтобы не закрывать руки
+    await Promise.all([walkTo(from, X, 44), by && walkTo(by, X + d * 18, 44).then(() => { by.dir = -d; })]);
+  }
+  return pxaPass(from, to, kind);
+}
 // руки тянутся к точке (повесить, взять, потрогать) и опускаются обратно
 // плавно подойти и подняться на нужное место без скачка
 function settle(a, x, y, dur = .55) {
