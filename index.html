@@ -6291,18 +6291,71 @@ function pxCatRun(g, x, y, ph) {
     F(s, 18.5, 6, 2.5, 2.5, '#ffffff'); F(s, 22, 6, 2.5, 2.5, '#ffffff'); F(s, 19.5, 7, 1, 1, HD_OUT); F(s, 23, 7, 1, 1, HD_OUT); F(s, 20, 9.5, 3, 2, '#d04848'); });
   F(g, x + 13, y - 15, 1, 2.5, '#6ac8ff'); F(g, x - 16, y - 9, 1, 2.5, '#6ac8ff');
 }
+// шерсть Ерика: от глубокой сливы в тени через сирень к тёплым сливкам на свету
+const YOR_F = ['#2c1a48', '#46326e', '#625290', '#8076a8', '#a098c0', '#c4b8d2', '#eedcd6', '#fff4e4'], YOR_W = ['#8a6aa0', '#b79cc4', '#dcc8dc', '#f8e8e0', '#fffaf0'], YOR_P = ['#8a3468', '#c05488', '#ea8098', '#ffb0a8', '#ffd4bc'];
+const _yr = (r, k) => r[Math.max(0, Math.min(r.length - 1, Math.round(k)))];
+function _yorPaint(s, d, z, f) { // f: шаг бега 0..3 или -1, хвост ts, моргание, жевание
+  const N = 60, M = 46, col = new Array(N * M).fill(null), u = .5 / z, OX = 30, OY = 44; // пиксели холста, сами формы в единицах игры
+  const put = (i, j, c) => { if (i >= 0 && j >= 0 && i < N && j < M) col[j * N + i] = c; };
+  const px = (X, Y, c, w = 1, h = 1) => { const i = OX + Math.round(X / u), j = OY + Math.round(Y / u); for (let q = 0; q < h; q++) for (let p = 0; p < w; p++) put(i + p, j + q, c); };
+  // мех: длинные пряди вдоль тела, рваный край, свет сверху слева, снизу тёплый отсвет
+  const part = (cx, cy, rx, ry, fn, a = 0, rag = 0) => {
+    const ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry) + 1;
+    for (let j = OY + Math.floor((cy - R) / u); j <= OY + Math.ceil((cy + R) / u); j++) for (let i = OX + Math.floor((cx - R) / u); i <= OX + Math.ceil((cx + R) / u); i++) {
+      const X = (i - OX) * u - cx, Y = (j - OY) * u - cy, U = (X * ca + Y * sa) / rx, V = (-X * sa + Y * ca) / ry, D = Math.hypot(U, V), ang = Math.atan2(V, U);
+      if (D > 1 + rag * (((ang * 3.2 + 20) % 1) - .5)) continue; const c = fn(X / rx, Y / ry, D, i, j); if (c) put(i, j, c);
+    }
+  };
+  const L = d > 0 ? -1 : 1; // свет в мире слева, а рисуем всегда мордой вправо
+  const lit = (x, y, D) => { const n = Math.sqrt(Math.max(0, 1 - Math.min(1, D * D))); return x * L * .55 - y * .72 + n * .42; };
+  const hair = (i, j, sl) => (_rv((i + j * sl) / 2.1 + 50, (j - i * sl * .3) / 5.5 + 50, 41) - .5) * 2.6;
+  const fur = (b = 0, sl = .7, line = .84) => (x, y, D, i, j) => { let k = 2.75 + lit(x, y, D) * 2.7 + hair(i, j, sl) + b; if (D > line && (y > .1 || x * L < -.2)) k -= 1.5; return _yr(YOR_F, k); };
+  const T1 = f.ts || 0;
+  // пушистый хвост щёткой
+  for (const [x, y, r] of [[-6.2, -3.6, 1.7], [-8, -4.8, 2], [-9.2, -6.8, 2.3], [-9.6 + T1 * .4, -9.2, 2.4], [-9.1 + T1 * .8, -11.4, 1.9], [-8.2 + T1 * 1.2, -12.9, 1.2]]) part(x, y, r, r * 1.1, fur(-.7, -.5, .9), 0, .35);
+  for (const [x, y] of [[-10.4, -8.5], [-9.6, -10.2], [-8.6, -7.6], [-9.8, -6], [-8.4, -11.6]]) { px(x + T1 * .5, y, _yr(YOR_F, 1), 1, 2); px(x + .8 + T1 * .5, y - .4, _yr(YOR_F, 5), 1, 2); }
+  // лапы дальней стороны, тело, бедро
+  const S = f.run < 0 ? null : [[2.6, -2.6, 1], [.6, -.6, 0], [-2.2, 2.4, 1], [.4, .6, 0]][f.run];
+  const paw = (x, y, w, far) => { part(x, y, w, 1.15, (X, Y) => _yr(YOR_F, (far ? 1.4 : 3.4) - Y * 1.6)); px(x + w * .35, y + .35, far ? YOR_P[1] : YOR_P[2], 2, 1); };
+  if (S) { paw(-4 - S[0] * .8, -1.1, 1.9, 1); paw(4 + S[1] * .8, -1.1, 1.6, 1); } else paw(3.4, -.9, 1.5, 1);
+  part(-1.4, -6.4, 6.7, 6.2, fur(0, .8), -.1, .12);
+  part(1.6, -3.2, 4.4, 2.6, (x, y, D, i, j) => D > .95 ? null : _yr(YOR_W, 2.2 + x * L * 1.2 - y * 1.1 + hair(i, j, .4) * .6), -.1, .3); // сливочный животик
+  part(-3.6, -4.3, 3.7, 3.6, fur(.35, .9, .8), 0, .1); // бедро
+  for (const [x, y] of [[-5, -10.4], [-2.6, -11.2], [-.4, -10.8], [-3.8, -8.8]]) { px(x, y, _yr(YOR_F, d > 0 ? 6 : 5), 2, 1); px(x + .7, y + .5, _yr(YOR_F, 2), 2, 1); } // пряди на спинке
+  if (S) { paw(-3 + S[0], S[2] ? -.9 : -1.2, 2.1); paw(4.6 + S[1], S[2] ? -.9 : -1.2, 1.7); } else { paw(-2.4, -.8, 2.5); paw(4.7, -.8, 1.6); }
+  if (!S) { part(5.3, -4.3, 1.5, 1.9, fur(.6, .3, .8), -.5); px(6.1, -5, YOR_P[3], 2, 1); px(6.1, -4.5, YOR_P[2], 2, 1); } // поднятая лапка
+  // уши: дальнее темнее, внутри розовое со светом
+  const E = f.run >= 0 ? -.35 : 0;
+  part(7.6, -14.9, 2.2, 3, (x, y, D) => D > .66 ? _yr(YOR_F, 2.4 - y * 1.4) : _yr(YOR_P, 1.2 - y * 1.6), .3 + E);
+  // голова с пухлой щекой
+  part(4.7, -9.7, 5, 4.7, fur(.2, .5), 0, .1);
+  part(2.2, -15.2, 3.2, 3.7, (x, y, D, i, j) => D > .7 ? _yr(YOR_F, 3.4 + lit(x, y, D) * 2.4) : _yr(YOR_P, 2.3 + x * L * 1.3 - y * 1.5 - (D > .55 && y < 0 ? 1.4 : 0)), -.22 + E);
+  px(1.4, -12.6, _yr(YOR_F, 6), 2, 1); px(2.4, -12.2, _yr(YOR_F, 2), 3, 1); // пучок у уха
+  for (const x of [4.6, 5.7, 6.8]) px(x, -13.6, _yr(YOR_F, 1.6), 1, 2); // полоски на лбу
+  part(7.7, -7.7, 2.1 + (f.chew ? .35 : 0), 1.8 + (f.chew ? .25 : 0), (x, y, D) => _yr(YOR_W, 2.5 - y * 1.5 + x * L * .6)); // мордочка
+  part(4, -7.2, 1.8 + (f.chew ? .5 : 0), 1.4 + (f.chew ? .3 : 0), (x, y, D, i, j) => D > .8 ? null : _yr(YOR_F, 4.9 - y * 1.3)); px(3.8, -7.6, '#ff9aa0', z < .8 ? 2 : 3, 1); // щека
+  const sm = z < .8;
+  if (f.blink) { px(5, -9.7, HD_OUT, sm ? 4 : 5, 1); px(4.5, -10.2, HD_OUT); }
+  else { // большой тёмный глаз: блик сверху, сиреневый отсвет снизу
+    const X = 4.9, Y = -11.6;
+    if (sm) { px(X, Y, HD_OUT, 3, 5); px(X - u, Y + u, HD_OUT, 5, 3); px(X, Y + u, '#ffffff', 2, 1); px(X, Y + 2 * u, '#ffffff'); px(X + u, Y + 3 * u, '#7a5ae0', 2, 1); }
+    else { px(X, Y, HD_OUT, 5, 7); px(X - u, Y + u, HD_OUT, 7, 5); px(X, Y + u, '#ffffff', 2, 2); px(X + u, Y + 4 * u, '#40287c', 4, 1); px(X + u, Y + 5 * u, '#8a6af0', 3, 1); px(X + 4 * u, Y + 3 * u, '#c0c8ff'); }
+    px(X, Y - 2 * u, _yr(YOR_F, 5.6), sm ? 3 : 5, 1);
+  }
+  px(9.1, -8.9, '#ff8aa0', 2, 1); px(9.1, -8.9 + u, '#c03a6a', 2, 1); px(8.6, -7, HD_OUT, 2, 1); if (f.chew) px(8.4, -7 + u, '#7a1c40', 2, 1);
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const c = col[j * N + i]; if (c) { s.fillStyle = f.night ? _yorNight(c) : c; s.fillRect((d > 0 ? i : N - 1 - i) / 2, j / 2, .5, .5); } }
+}
+const _yorN = {};
+function _yorNight(c) { return _yorN[c] || (_yorN[c] = '#' + [1, 3, 5].map((i, q) => Math.round(parseInt(c.slice(i, i + 2), 16) * [.8, .76, .96][q]).toString(16).padStart(2, '0')).join('')); }
 function drawYorik(g, x, y, t, o = {}) {
-  const hop = o.hop ? Math.abs(Math.sin(t * 9)) * 3 : 0, d = o.dir || 1, z = o.k || 1; y = Q2(y - hop); x = Q2(x);
-  objC('yor' + d + z, g, x - (d > 0 ? 10 : 11) * z, y - 18 * z, 22, 18, s => {
-    const C = '#a8a6c0', c0 = (X, Y, r, c) => circ(s, (d > 0 ? X : 21 - X) * z, Y * z, r * z, c), f = (X, Y, w, h, c, k) => F(s, (d > 0 ? X : 22 - X - w) * z, Y * z, w * z, h * z, c, k);
-    c0(3, 11, 2.6, '#8a88a6'); f(.5, 6.5, 4, 4, '#8a88a6'); f(1, 5.5, 3, 1.5, '#8a88a6', 2); f(1, 8, .5, 2, '#8a88a6', -2); // пушистый хвост
-    c0(9, 11.5, 5.4, C); f(7, 14, 6, 2.5, '#f0eef8'); for (const [a, b] of [[6, 9], [8, 11], [6.5, 13], [10, 9.5]]) f(a, b, 1, .5, C, -2); // тело, шёрстка
-    c0(12.5, 4, 2.2, C); c0(17, 4, 2, C); f(12, 3, 2, 3, '#f0a4b8'); f(16.8, 3.2, 1.5, 2.6, '#f0a4b8'); // уши
-    c0(15, 8.5, 4.1, C); f(15, 9.5, 4, 2.5, '#f0eef8'); f(15.5, 7, 2, 2.5, HD_OUT); f(15.5, 7, 1, 1, '#ffffff'); f(18.5, 8.5, 1, 1, '#f07a98'); f(13.5, 10, 1.5, 1, '#f4b0c0'); // мордочка
-    f(6, 16, 3.5, 1.5, '#8a88a6'); f(12, 16, 3.5, 1.5, '#8a88a6'); f(13.5, 13, 2.5, 1.5, C, 1);
-  });
-  const wx = d > 0 ? x + 9.5 * z : x - 9.5 * z - 2.5; F(g, wx, y - 8.5 * z, 2.5, .5, '#ffffff'); F(g, wx, y - 7 * z, 2.5, .5, '#ffffff');
-  if (o.chew) { const k = Math.sin(t * 22) > 0 ? .5 : 0; F(g, d > 0 ? x + 8.5 * z : x - 8.5 * z - 3.5, y - 7.5 * z + k, 3.5, 1.5, '#5ab040'); F(g, d > 0 ? x + 8.5 * z : x - 8.5 * z - 3.5, y - 7.5 * z + k, 3.5, .5, '#a8e070'); }
+  const run = o.hop ? Math.floor(t * 14) % 4 : -1, hop = o.hop ? [1.5, 2.5, 1, 0][run] : 0, d = o.dir || 1, z = o.k || 1, chew = o.chew && Math.sin(t * 22) > 0 ? 1 : 0, blink = !o.chew && run < 0 && t % 3.4 < .14 ? 1 : 0, ts = run >= 0 ? (run % 2 ? .5 : -.5) : Math.round(Math.sin(t * 2.2)), night = scene && scene.rich && scene.rich.moon ? 1 : 0;
+  y = Q2(y - hop); x = Q2(x);
+  objC(['yor', d, z, run, chew, blink, ts, night].join('|'), g, x - 15, y - 22, 30, 23, s => _yorPaint(s, d, z, { run, chew, blink, ts, night }));
+  const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; for (const [v, h, c] of [[9, -8.3, '#fff6ea'], [8.8, -6.7, '#e4d4ee']]) F(g, wx(v), Q2(y + h * z), 2.5, .5, c); // усы
+  if (o.chew) pxLeaf(g, d > 0 ? x + 8.6 * z : x - 8.6 * z - 3, Q2(y - 6.6 * z) - 1 + chew * .5, '#f08a2a', 1); // листок во рту
+  if (o.held) for (const [v, h] of [[-3.2, -4.4], [2.4, -3.8]]) { // ладошки Насти поддерживают снизу
+    const X = Q2(d > 0 ? x + v * z - 1.5 : x - v * z - 1.5), Y = Q2(y + h * z); F(g, X, Y - .5, 2.5, 3, HD_OUT); F(g, X - .5, Y, 3.5, 2, HD_OUT); F(g, X, Y, 2.5, 2, '#f6c29e'); F(g, X, Y, 1.5, .5, '#ffe6ca'); F(g, X + .5, Y + 1.5, 2, .5, '#cc7e70'); F(g, X + 2, Y + .5, .5, 1, '#dc9a80');
+  }
 };
 // вис на ветке: руки уходят вверх за головой, из-за волос видны предплечья, пальцы лежат поверх ветки
 function pxHangArms(g, x, sy, grip, L) {
@@ -7238,22 +7291,42 @@ function pavDraw(id, mood, talk, blink, bg) {
 // ---- шиншилла Ерик: та же голова с большими ушами, шерсть пучками
 function pavYorik(mood, talk, blink, bg) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); pavBg(g, bg, 5);
-  const G = '#9c98b4', W = '#e8e2ea', col = new Array(4096).fill(null), chew = !!talk, joy = mood === 'happy' || mood === 'laugh' || blink;
-  const put = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < 64 && y < 64) col[y * 64 + x] = v; };
-  const ell = (cx, cy, rx, ry, f, a = 0) => { const ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry) + 1; for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const u = ((x - cx) * ca + (y - cy) * sa) / rx, v = (-(x - cx) * sa + (y - cy) * ca) / ry, d = u * u + v * v; if (d <= 1) { const q = f(u, v, d, x, y); if (q) put(x, y, q); } } };
-  const fur = (u, v, x, y, b = 0) => { let k = .8 - u * 1.3 - v * 1.5 + b; const h = _hs(x + (y >> 1), y >> 1, 3); if (h < .16) k -= 1.1; else if (h > .88) k += 1.1; return _pvTone(G, k); };
-  ell(32, 63, 19, 14, (u, v, d, x, y) => Math.abs(u) < .5 && v > -.75 ? _pvTone(W, .5 - u * 2 - (_hs(x, y, 6) < .12 ? 1.2 : 0)) : d > .9 ? HD_OUT : fur(u, v, x, y, -.6));
-  for (const s of [-1, 1]) { ell(32 + s * 18, 17, 10.5, 14, (u, v, d, x, y) => d > .84 ? HD_OUT : d > .56 ? fur(u, v, x, y, .4) : _pvTone('#d8909c', .6 - v * 1.2 - (d > .4 && v < 0 ? 1.8 : 0) - s * u * .8), s * .42); }
-  ell(32, 39, 22, 18.5, (u, v, d, x, y) => d > .92 ? HD_OUT : fur(u, v, x, y));
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const x = 32 + s * (2 + i * 3); for (let y = 0; y < 5 - i; y++) put(x + s * y * .3, 23 + i + y, _pvTone(G, -1.8)); } // полоски на лбу
-  for (const s of [-1, 1]) ell(32 + s * 13, 48, 6 + (chew ? 1 : 0), 4.5, (u, v, d, x, y) => fur(u, v, x, y, 1)); // щёки
-  ell(32, 48, 9, 6.5, (u, v) => _pvTone(W, .8 - u * .8 - v * 1.4));
-  for (const s of [-1, 1]) { const ex = 32 + s * 12; if (joy) for (let i = -5; i <= 5; i++) { const y = 38 - Math.round(3 * Math.sqrt(1 - (i / 5.5) ** 2)); put(ex + i, y, HD_OUT); put(ex + i, y + 1, HD_OUT); } else { ell(ex, 37, 6, 7, (u, v, d) => d > .8 ? HD_OUT : v > .45 ? '#4a4478' : v > .1 ? '#2c2648' : '#1c1630'); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (x + y < 4) put(ex - 3 + x, 32 + y, '#ffffff'); put(ex + 2, 41, '#c8c0f0'); put(ex + 3, 40, '#c8c0f0'); put(ex + 3, 41, '#8a84c0'); } if (joy || mood === 'shy') for (let i = 0; i < 5; i++) put(ex - 2 + i, 43, '#f09aa0'); }
-  for (let i = -2; i <= 2; i++) put(32 + i, 44, i < 1 ? '#f0a0a8' : '#c86a7c'); for (let i = -1; i <= 1; i++) put(32 + i, 45, '#c86a7c'); put(32, 46, HD_OUT); put(32, 47, HD_OUT);
-  if (chew) { for (let y = 0; y < (talk === 2 ? 4 : 2); y++) for (let i = -2; i <= 2; i++) put(32 + i, 48 + y, y || Math.abs(i) === 2 ? '#6a1830' : '#fff4d0'); } else { for (const [x, y] of [[29, 47], [30, 48], [31, 48], [33, 48], [34, 48], [35, 47]]) put(x, y, HD_OUT); if (joy) { put(31, 49, '#fff4d0'); put(33, 49, '#fff4d0'); put(32, 49, HD_OUT); } }
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) for (let i = 0; i < 13; i++) put(32 + s * (10 + i), 47 + k * 2.4 + i * (k - 1) * .3, i > 9 ? '#c8c4dc' : '#ffffff');
-  if (chew) { for (let y = 0; y < 5; y++) for (let x = 0; x < 10; x++) put(27 + x, 54 + y, y === 0 || y === 4 || x === 0 || x === 9 ? HD_OUT : _pvTone('#e0a048', 1.4 - y * .8 - (x % 3 === 0 ? 1 : 0))); }
-  for (const s of [-1, 1]) if (chew) ell(32 + s * 7, 58, 4, 3.6, (u, v, d, x, y) => d > .72 ? HD_OUT : fur(u, v, x, y, 1));
+  // густые тени уходят в сливу, свет слева сверху тёплый, справа холодная кромка
+  const F = ['#2a1846', '#432f6c', '#5e4e8e', '#7c72a8', '#9c94be', '#beb4d0', '#e4d4d8', '#fff0de', '#fffaf0'], W = ['#8a6ca4', '#b096c0', '#d4bcd4', '#f0dcdc', '#fff2e2', '#fffcf4'], P = ['#7c2c60', '#a84078', '#d4607e', '#f08a90', '#ffb4a4', '#ffd8bc'];
+  const col = new Array(4096).fill(null), chew = !!talk, joy = mood === 'happy' || mood === 'laugh' || blink, wow = mood === 'wow' && !joy;
+  const tn = (r, k) => r[Math.max(0, Math.min(r.length - 1, Math.round(k)))], put = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < 64 && y < 64) col[y * 64 + x] = v; };
+  // форма с рваным меховым краем
+  const ell = (cx, cy, rx, ry, f, a = 0, rag = 0, n = 26) => { const ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry) + 3; for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const u = ((x - cx) * ca + (y - cy) * sa) / rx, v = (-(x - cx) * sa + (y - cy) * ca) / ry, t = ((Math.atan2(v, u) / 6.2832 + 1) * n) % 1, d = Math.hypot(u, v) / (1 + rag * (Math.abs(t - .5) * 2 - .4)); if (d <= 1) { const q = f((x - cx) / rx, (y - cy) / ry, d, x, y); if (q) put(x, y, q); } } };
+  // пряди: светлая сторона, тёмный корень, растут от носа к краям
+  const fur = (u, v, d, x, y, b = 0, ox = 32, oy = 46) => { const an = Math.atan2(y - oy, x - ox), r = Math.hypot(x - ox, y - oy), n = _rv(an * 7 + 60, r / 7 + an * 2 + 60, 51), m = _rv(an * 15 + 60, r / 4.2 + 60, 52), z = Math.sqrt(Math.max(0, 1 - Math.min(1, d * d))); return tn(F, 3 - u * 1.9 - v * 1.7 + z * 1.1 + (n - .5) * 3 + (m - .5) * 2 + b); };
+  const E = d => d > .93;
+  // тело и грудка
+  ell(32, 66, 21, 17, (u, v, d, x, y) => E(d) ? HD_OUT : fur(u, v, d, x, y, -.6, 32, 40), 0, .07, 22);
+  ell(31, 63, 10.5, 11, (u, v, d, x, y) => d > .9 ? null : tn(W, 2.8 - u * 1.4 - v + (_rv(x / 1.6, y / 5 + Math.abs(x - 31) * .2, 53) - .5) * 3), 0, .2, 14);
+  // уши: толстый меховой край, внутри складка и просвет на солнце
+  for (const s of [-1, 1]) { const cx = 32 + s * 18, up = wow ? -1 : 0; ell(cx, 17 + up, 11.5, 15, (u, v, d, x, y) => d > .92 ? HD_OUT : d > .7 ? tn(F, (s < 0 ? 5 : 3.4) - u * 1.6 - v * 1.4 + (_rv(x / 2, y / 3, 54) - .5) * 2) : d > .63 ? P[0] : tn(P, 2.7 - u * 1.5 * (s < 0 ? 1 : .8) - v * .6 - (v < -.25 ? (-.25 - v) * 3 : 0) + (Math.abs(u * .8 + s * .16 - v * .12 * s) < .07 && v > -.35 ? -1.6 : 0) - (s > 0 ? .5 : 0)), s * .42); for (let i = 0; i < 6; i++) for (let k = 0; k < 6 - i % 3; k++) { put(cx - s * (7.5 - i * 1.5) + s * k * .45, 28 + up - k + i * .3, tn(F, (k > 3 ? 7 : 5.4) - (i % 2) * 2 - (s > 0 ? 1 : 0))); } }
+  // голова
+  ell(32, 39.5, 23, 19, (u, v, d, x, y) => E(d) ? HD_OUT : d > .86 && u > .35 ? (v < .2 ? '#a8a4e0' : F[2]) : fur(u, v, d, x, y), 0, .055, 30);
+  for (const [bx, w, h] of [[32, 2, 7], [27.5, 2, 6], [36.5, 2, 6], [23.5, 1, 4], [40.5, 1, 4]]) for (let y = 0; y < h; y++) for (let i = 0; i < (y > h - 3 ? 1 : w); i++) put(bx + i + (bx - 32) * y * -.05, 22 + Math.abs(bx - 32) * .25 + y, F[y < 2 ? 2 : 1]); // полоски на лбу
+  for (const [x, y, k] of [[20, 27, 7], [23, 26, 7], [17, 31, 6], [28, 30, 6], [38, 30, 6], [43, 28, 5], [14, 41, 7], [16, 46, 6]]) for (let i = 0; i < 4; i++) put(x + (x - 32) * -.03 * i, y + i, F[Math.min(8, k + (i < 2 ? 1 : 0))]);
+  // щёки пучками и мордочка
+  for (const s of [-1, 1]) ell(32 + s * 13.5, 48.5, 7 + (chew ? 1.2 : 0), 5 + (chew ? .6 : 0), (u, v, d, x, y) => d > .9 && v > .1 ? F[1] : fur(u, v, d, x, y, s < 0 ? 2 : 1.3, 32 + s * 6, 44), 0, .14, 12);
+  ell(32, 48.5, 9.5, 7, (u, v, d, x, y) => d > .93 && v > .2 ? W[0] : tn(W, 3.5 - u * 1.2 - v * 1.7 - (Math.abs(u) < .07 && v < .4 ? 1 : 0)));
+  for (const s of [-1, 1]) for (const [x, y] of [[5, 47], [7, 49], [5, 50.5]]) put(32 + s * x, y, W[1]);
+  // глаза: тёмная вишня, снизу сиреневый и бирюзовый отсвет, два блика
+  for (const s of [-1, 1]) { const ex = 32 + s * 12.5, R = wow ? 1 : 0;
+    if (joy) { for (let i = -6; i <= 6; i++) { const y = 39 - Math.round(4 * Math.sqrt(1 - (i / 6.5) ** 2)); put(ex + i, y, HD_OUT); put(ex + i, y + 1, HD_OUT); put(ex + i, y - 1, tn(F, s < 0 ? 7 : 6)); } put(ex + s * 7, 38, HD_OUT); }
+    else { ell(ex, 37.5, 7.4 + R, 8.2 + R, (u, v, d) => d > .86 ? (v < 0 ? HD_OUT : '#3a2258') : v > .62 ? '#9a7cf0' : v > .42 ? '#6648b8' : v > .12 ? '#3e2878' : '#1c1034'); const q = Math.round(ex); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (!((x === 0 || x === 3) && (y === 0 || y === 3))) put(q - 4 + x, 32 + y, '#ffffff'); put(q + 2, 40, '#ffd8e8'); put(q + 3, 40, '#ffd8e8'); put(q + 2, 41, '#c8b0ff'); put(q - 3, 42, '#70d0f0'); put(q - 2, 43, '#70d0f0');
+      for (let i = -5; i <= 5; i++) put(ex + i, 28 - R + Math.abs(i) * .28, tn(F, s < 0 ? 7 : 6)); } }
+  for (const s of [-1, 1]) for (let y = 0; y < 2; y++) for (let i = 0; i < 6 - y * 2; i++) put(32 + s * (17 - y) - 3 + i + y, 45 + y, i % 3 === 0 ? '#ffb0a8' : '#f07c90'); // румянец
+  // нос и рот
+  for (let i = -3; i <= 3; i++) put(32 + i, 43, i < 0 ? '#ffc0b4' : '#f58a98'); for (let i = -3; i <= 3; i++) put(32 + i, 44, i < 1 ? '#f58a98' : '#c44a70'); for (let i = -1; i <= 1; i++) put(32 + i, 45, '#b43a68'); put(32, 46, HD_OUT); put(32, 47, HD_OUT);
+  if (chew) { for (let y = 0; y < (talk === 2 ? 4 : 2); y++) for (let i = -2; i <= 2; i++) put(32 + i, 48 + y, y || Math.abs(i) === 2 ? (y > 2 ? '#e0607c' : '#6a1636') : '#fff4d0'); } else { for (const [x, y] of [[28, 47], [29, 48], [30, 49], [31, 48], [33, 48], [34, 49], [35, 48], [36, 47]]) put(x, y, HD_OUT); if (joy) { put(31, 49, '#fff4d0'); put(33, 49, '#fff4d0'); put(32, 48, HD_OUT); put(32, 49, W[0]); } if (wow) { put(32, 49, '#6a1636'); put(32, 50, HD_OUT); put(31, 50, HD_OUT); put(33, 50, HD_OUT); } }
+  // усы
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) for (let i = 0; i < 17; i++) put(32 + s * (10 + i), 47 + k * 2.4 + i * (k - 1) * .32 + (i > 11 ? (i - 11) * .25 : 0), i > 12 ? '#b8a8d8' : s < 0 ? '#fffaf0' : '#e4d8f0');
+  // в лапках осенний листок
+  if (chew) { ell(32, 57, 8, 4.5, (u, v, d) => d > .86 ? HD_OUT : Math.abs(v - u * .15) < .13 ? '#8a2c1e' : (Math.abs(u) * 5 + v * 4 + 9) % 3 < .7 ? '#c84a1e' : v < 0 ? '#ffb63a' : '#ea7a24', -.12, .12, 8); }
+  for (const s of [-1, 1]) if (chew) { ell(32 + s * 8, 59.5, 4.8, 4.2, (u, v, d, x, y) => d > .82 ? HD_OUT : fur(u, v, d, x, y, 1.4)); for (const q of [-2, 0, 2]) { put(32 + s * 8 - s * 2 + q * .5, 57.5 + Math.abs(q) * .5, P[4]); } }
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const v = col[y * 64 + x]; if (v) { g.fillStyle = v; g.fillRect(x, y, 1, 1); } }
   return c;
 }
@@ -8986,7 +9059,7 @@ async function yorikScene() {
   sn.x = 272; sn.hold = null; await comeOut('stairs', sn);
   let held = true;
   overlayHook = (g, cx, t) => { if (held) // Ерик у неё на руках так же, как потом на улице
-    drawYorik(g, Math.round(sn.x - 2 * sn.dir - cx), Math.round(sn.y - 2 - Math.sin(t * 3)), t, { dir: -sn.dir, k: .66 });
+    drawYorik(g, Math.round(sn.x - 2 * sn.dir - cx), Math.round(sn.y - 2 - Math.sin(t * 3)), t, { dir: -sn.dir, k: .66, held: true });
   };
   await walkTo(sn, 205, 40); face(sn, sm); face(sm, sn);
   await talk([['Настя', 'Знакомься. Это Ерик. Моя шиншилла.'], ['Я', 'Ничего себе. Он такой мягкий.', 'awe'], ['Ерик', 'Пи-пи?', 'wow'], ['Настя', 'Пойдём гулять? Ему полезно на свежем воздухе.']]);
@@ -8996,7 +9069,7 @@ async function yorikScene() {
   setScene(rich(sceneHerHouse(), 'sunset'), 320);
   scene.weather = makeWeather('leaves');
   const fm = addActor('me', LOOKS.me, 470), fn = addActor('nastya', LOOKS.nastya, 492, { dir: -1 });
-  const yk = { x: 482, y: fn.y - 8, dir: -1, chew: false, hop: false, k: .66 };
+  const yk = { x: 482, y: fn.y - 8, dir: -1, chew: false, hop: false, k: .66, held: true };
   let tt = 0;
   const tick = dt => tt += dt; frameHooks.add(tick);
   const leaves = [];
