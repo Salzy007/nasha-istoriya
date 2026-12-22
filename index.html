@@ -183,6 +183,11 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 @keyframes gl{50%{opacity:.62}}
 #settings .vr{transition:background .18s,color .18s}#settings .sp>*{position:relative}#settings .sp>.glide{position:absolute}
 @media (prefers-reduced-motion:reduce){.glide,#menu,#menu .btn,#pause .pw,#settings .sp{transition:none;animation:none}}
+/* заголовок: одна тонкая светлая надпись без градиента и цветной тени */
+#title h1{font-family:"Handjet",monospace;font-weight:500;font-size:clamp(32px,7.6cqw,92px);line-height:1;letter-spacing:.01em;color:#f3e6cc;background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none;text-shadow:0 .035em 0 #1a1024,.03em 0 0 #1a1024,-.03em 0 0 #1a1024,0 -.03em 0 #1a1024}
+#title .save{font-weight:500;color:#a9c8b0;font-size:clamp(15px,2.7cqw,34px)}#title .save::before{background:#a9c8b0;width:.4em;height:.4em}
+#title .sub{font-weight:500;color:#cfc4d8;font-size:clamp(16px,2.9cqw,37px)}#title .ph{width:.8em;height:.69em;animation:none}#title .ph path{fill:#d8707f}
+#card .t,#pause h2{font-family:"Handjet",monospace;font-weight:500;color:#f3e6cc;background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none}
 </style>
 </head>
 <body>
@@ -1374,11 +1379,30 @@ function fitCrew() {
   const me = A('me'); if (!scene || !me || me.hidden || mode === 'mini' || mode === 'blank' || overlayHook) return; const L = actors.filter(a => crewIn(a) && (a === me || a.follow)); if (L.length < 2) return;
   const lo = Math.min(...L.map(a => a.x)), hi = Math.max(...L.map(a => a.x)), d = lo < 14 ? 14 - lo : hi > scene.w - 14 ? scene.w - 14 - hi : 0; if (d && Math.abs(d) < 90) for (const a of L) { a.x += d; if (a.tx != null) a.tx += d; }
 }
+// камера не возвращается рывком к герою: после разговора кадр остаётся на месте и подтягивается, только когда герой идёт
+let camOff = 0, camV = 0, camT = 0, camX = null, camFree = null, camDark = true;
+const camPad = w => clamp((W - w) / 2, CREW_M, 36);
+function camStep() {
+  const dt = clamp(T - camT, 0, .1), me = A('me'), max = Math.max(0, scene.w - W), dark = $('fade').style.opacity === '1'; camT = T;
+  const free = !camTarget && me && (mode === 'explore' || !(crew && crew.sc === scene)) ? scene : null, open = camDark && !dark; camDark = dark;
+  if (free) {
+    const base = clamp(me.x - W / 2, 0, max);
+    if (open || dark) camOff = 0; else if (camFree !== free) camOff = clamp(cam - base, -110, 110);
+    else if (camX != null) camOff = Math.sign(camOff) * Math.max(0, Math.abs(camOff) - Math.abs(me.x - camX) * .7);
+    camX = me.x;
+  } else camOff = 0;
+  camFree = free; const want = camWant(); if (want == null) return;
+  if (open) { cam = want; camV = 0; return; } // экран открывается: камера уже на месте
+  let d = (want - cam) * (1 - Math.exp(-7.6 * dt));
+  if (Math.abs(want - cam) <= 260 && dt > 0) { const lim = Math.min(300, (Math.sign(d) === Math.sign(camV) ? Math.abs(camV) : 0) + 700 * dt) * dt; d = clamp(d, -lim, lim); }
+  camV = dt > 0 ? d / dt : 0; cam += d; if (Math.abs(cam - want) < .3) cam = want;
+}
 function camWant() {
   const max = Math.max(0, scene.w - W), tgt = camTarget || A('me'); if (!tgt) return null; let want = tgt.x - W / 2;
+  if (!camTarget) want = clamp(want, 0, max) + camOff;
   if (!camTarget && mode !== 'explore' && crew && crew.sc === scene) {
     const m = tgt.x, X = crew.L.filter(a => crewIn(a) && actors.includes(a) && Math.abs(a.x - m) <= W - CREW_M * 2).map(a => a.x), lo = Math.min(...X), hi = Math.max(...X);
-    if (X.length > 1) want = hi - lo > W - CREW_M * 2 ? (lo + hi) / 2 - W / 2 : clamp(want, hi + CREW_M - W, lo - CREW_M);
+    if (X.length > 1) want = hi - lo > W - CREW_M * 2 ? (lo + hi) / 2 - W / 2 : clamp(cam, hi + camPad(hi - lo) - W, lo - camPad(hi - lo)); // двигаемся ровно настолько, чтобы все вошли
   }
   return clamp(want, 0, max);
 }
@@ -1539,6 +1563,7 @@ function updateExplore(dt) {
   if (hit('a')) {
     const it = nearestInteract();
     if (!it) return;
+    pxaUse(it);
     me.tx = null; me.moving = false;
     if (ex.targets.includes(it.id)) { const r = ex.res; ex = null; mode = 'cut'; sfx('select'); r(it.id); return; }
     const o = ex.optional[it.id];
@@ -1643,18 +1668,19 @@ function nightFx(g, cx) {
 function drawWorld(g) {
   if (!scene) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; }
   // камера
-  const want = camWant();
-  if (want != null) { const d = (want - cam) * .12; cam += Math.abs(want - cam) > 260 ? d : clamp(d, -8, 8); if (Math.abs(cam - want) < 0.3) cam = want; }
+  camStep();
   cam = clamp(cam, 0, Math.max(0, scene.w - W));
   const cx = Math.round(cam);
   scene.sky(g, cx, T);
   if (scene.hd || scene.layer._hd) g.drawImage(scene.layer, -cx, 0, scene.layer.width / 2, scene.layer.height / 2); else g.drawImage(scene.layer, -cx, 0);
+  if (scene.bushes) pxaBush(g, cx);
   if (scene.anim) scene.anim(g, cx, T);
   const list = actors.filter(a => !a.hidden).sort((a, b) => (a.z - b.z) || (a.y - b.y));
   if (scene.doors) drawDoors(g, cx);
   for (const a of list) { if (a.alpha != null) { g.globalAlpha = a.alpha; drawActor(g, a, cx); g.globalAlpha = 1; } else drawActor(g, a, cx); }
   if (scene.front) { if (scene.front._hd) g.drawImage(scene.front, -cx, 0, scene.front.width / 2, scene.front.height / 2); else g.drawImage(scene.front, -cx, 0); }
   if (scene.animF) scene.animF(g, cx, T); // то, что лежит и летает перед людьми
+  pxaFx(g, cx);
   if (scene.weather) scene.weather(g, cx, T);
   if (scene.wl) windLeaves(g, cx); // порыв ветра несёт листья через экран
   if (scene.dark) drawDark(g, cx, scene.dark, scene.lights || [], scene.extraLights ? scene.extraLights(cx) : []);
@@ -2837,8 +2863,8 @@ function yardDraw(g, day, lamps, o = {}) {
   for (const [x, y, c] of [[324, 135, '#2f5fc8'], [326, 139, '#4a86f0']]) obj(g, x - 2, y - 2, 28, 166 - y, s => { BV(s, x + 1, y, 2, 162 - y, c, -1); BV(s, x + 19, y, 2, 162 - y, c, -1); BV(s, x - 1, y, 24, 2.5, c); BV(s, x, 160, 4, 2, '#8a8498'); BV(s, x + 18, 160, 4, 2, '#8a8498'); });
   if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
   bush(g, 529, 151, 9, BS); bush(g, 543, 150, 8, BS); bush(g, 446, 150, 7, BS);
-  garage(g, 452, 162, 70, { label: 'ТП 2887' });
-  car(g, 560, 162, '#2b3a5a', { night: !day }); car(g, 600, 162, '#7a2430', { night: !day });
+  garage(g, 452, 155, 70, { label: 'ТП 2887' }); // стоит в глубине, за дорожкой
+  car(g, 560, 158, '#2b3a5a', { night: !day }); car(g, 600, 158, '#7a2430', { night: !day });
   bush(g, 700, 151, 9, BS); bush(g, 712, 150, 7, BS);
   bins(g, 760, 162);
   for (const x of [150, 430, 666, 812, 930, 1140]) lamps.push(lamp(g, x, 162, 36));
@@ -4907,9 +4933,9 @@ function pxSprite(L, pose, dir) {
   const tex = L.style === 'long' || L.style === 'ponytail' ? HD_HAIRTEX.nastya : L.style === 'mop' ? HD_HAIRTEX.me : null;
   const back = pose === 'sitback', down = pose === 'sitdown' || pose === 'sad', closed = down || pose === 'blink' || pose === 'kiss' || fc === 'y' || fc === 'c' || fc === 'l' || fc === 'b' || emo === 'laugh';
   const sit = pose === 'sit' || pose === 'sitdown';
-  let bn = pose === 'head' ? 'none' : back ? 'backsit' : sit ? 'sit' : pose === 'kiss' || pose === 'hug' ? 'hug' : pose === 'walk1' || pose === 'walk2' || pose === 'phone' || pose === 'cross' || pose === 'hang' || pose === 'hangw1' || pose === 'hangw2' || pose === 'slide' || pose === 'slide2' ? pose : 'stand';
+  let bn = pose === 'head' ? 'none' : back ? 'backsit' : sit ? 'sit' : pose === 'kiss' || pose === 'hug' ? 'hug' : pose === 'walk1' || pose === 'walk2' || pose === 'phone' || pose === 'cross' || pose === 'hang' || pose === 'hangw1' || pose === 'hangw2' || pose === 'slide' || pose === 'slide2' || PXA.test(pose) ? pose : 'stand';
   if (L.skirt && (bn === 'stand' || bn === 'walk1' || bn === 'walk2' || bn === 'cross')) bn = bn === 'walk1' ? 'skirtw' : 'skirt';
-  const body = item ? _holdBody(PX_BODY[bn], !!raise, sit) : PX_BODY[bn], WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length + 2, dn = down ? 1 : 0;
+  const anim = PXA.test(bn), body = item ? _holdBody(anim ? pxaBody(bn, L.skirt, true) : PX_BODY[bn], !!raise, sit) : anim ? pxaBody(bn, L.skirt) : PX_BODY[bn], bo = body.pad || 0, WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length - bo + 2, dn = down ? 1 : 0;
   const M = {
     hair: _lift(L.style === 'long' && base === 'nastya' ? HD_MAT.nastya.hair : base === 'me' ? HD_MAT.me.hair : base === 'ksyusha' ? '#ecd49a' : L.hair, base === 'brother' ? .11 : .2), skin: '#f4c8a6',
     top: _lift(base === 'nastya' && !L.winter && L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), pants: _lift(base === 'nastya' && L.id === 'nastya' ? HD_MAT.nastya.pants : L.pants, .19),
@@ -4919,7 +4945,7 @@ function pxSprite(L, pose, dir) {
   // чёрные ткани не плоские: сине-сиреневая рампа с тёмными складками
   for (const q of ['top', 'pants']) { const [h, sa, l] = _hexHsl(M[q]); if (l < .25 && sa < .3) M[q] = q === 'top' ? '#33313f' : '#3a3646'; }
   const hairK = base === 'me' || base === 'tema' ? -1.2 : base === 'ksyusha' || base === 'nastya' ? -.3 : -.7, clothK = /^#(33313f|3a3646)$/;
-  M.arm = L.winter || L.sleeves === 'long' ? M.top : M.skin;
+  M.arm = M.slv = L.winter || L.sleeves === 'long' ? M.top : M.skin;
   const _ec = PV && PV_EYE[PV.eye], eye = _ec ? [_ec[2], _ec[0], _ec[4]] : PX_EYE[base] || [L.eye || '#6a4a2a', '#2e1c10', '#c8a070'];
   const FIX = { p: HD_OUT, w: '#ffffff', W: '#ffffff', e: eye[0], E: eye[1], i: eye[2], b: fem || L.blush ? '#f3b4a0' : '#eeb494', m: '#b84a5a', n: '#e2a08a', X: '#2c2c3c', Y: '#86b4e4' };
   const LET = Object.assign({}, HD_LET, { q: ['cloth', 0], Q: ['cloth', 1.4], y: ['cloth', -1.5], '1': ['hat', 0], '2': ['hat', 1.3], '3': ['hat', -1.3], '5': ['wrap', 0], '6': ['wrap', 1.2], '7': ['wrap', -1.4] });
@@ -4934,9 +4960,9 @@ function pxSprite(L, pose, dir) {
     if (bh) layers.push([bh.slice(0, 13), 4 + OX, HY, 0]);
     layers.push([longH || sty === 'ponytail' ? HD_BACKHEAD.nastya : HD_BACKHEAD.me, hx, PX_TOP + 1, 1]);
   } else {
-    if (bh) layers.push([bh, 2 + OX, HY - 1 + dn, 0]);
+    if (bh) layers.push([/^[wrn]\d/.test(bn) ? bh.map((r, y) => y < 6 ? r : r.slice(y < 11 || +bn[1] % 4 < 2 ? 1 : 2)) : bh, 2 + OX, HY - 1 + dn, 0]); // на ходу концы волос отстают
     if (sty === 'ponytail') layers.push([PX_TAIL, 0, PX_TOP + 11 + dn, 0]);
-    layers.push([body, 4 + OX, HY, 0]);
+    layers.push([body, 4 + OX - bo, HY - bo, 0]);
     layers.push([head, hx, hy, 1]);
   }
   const top = layers.length - 1, Lg = [], Pt = [];
@@ -5114,15 +5140,15 @@ drawActor = function (g, a, cx) {
   const x = Math.round((a.x - cx) * 2) / 2;
   if (x < -30 || x > W + 30) return;
   if (a.draw) { a.draw(g, Math.round(x), Math.round(a.y)); return; }
-  const pose = poseOf(a), bob = (a.isMoving && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
+  const pose = poseOf(a), bob = (a.isMoving && !PXA.test(pose) && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const sitOff = (pose === 'sit' || pose === 'sitdown' || pose === 'sitback') ? 3 : 0, k = a.scale || 1, y = Math.round(a.y), up = bob + sitOff + (a.lift || 0);
   if (!a.scale && !a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
-  const holds = (a.hold === 'cup' || a.hold === 'can') && /^(stand|walk1|walk2|sit|sitdown|blink|sad)$/.test(pose);
-  const h = a.gest && !a.scale && /^(stand|walk1|walk2|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
+  const holds = (a.hold === 'cup' || a.hold === 'can') && /^(stand|walk1|walk2|[wsrj]\d|sit|sitdown|blink|sad)$/.test(pose);
+  const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
   if (!sitting) pxArm(g, x + a.dir * 2.5, sy, far[0] - cx, far[1], a.look); // дальняя рука — за телом
-  drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
+  drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
   pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look);
 };
 
@@ -6858,8 +6884,8 @@ drawActor = function (g, a, cx) {
   const emo = q ? '' : pxEmo(a), me1 = emo && dlg.speaker === pxId(a); a._f = '';
   if (!q && !talking && !emo) return _pxDrawActor(g, a, cx);
   const p = poseOf(a);
-  if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
-  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
+  if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|n\d|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
+  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrj]\d|q[-_\d]+|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
   let face = null, dx = 0, lift = 0, dir = a.dir, u = 0;
   if (talking && Math.floor(T * 9) % 2 === 0) face = 'o';
   if (q) {
@@ -6885,7 +6911,7 @@ drawActor = function (g, a, cx) {
   else {
     g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5);
     const holds = (a.hold === 'cup' || a.hold === 'can') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
-    const bob = a.isMoving && Math.floor(a.walkT * 7) % 2 === 1 ? -1 : 0;
+    const bob = a.isMoving && !PXA.test(p) && Math.floor(a.walkT * 7) % 2 === 1 ? -1 : 0;
     drawMan(g, a.look, p + holds + (face || emo ? '~' + (face || '') + (emo ? '~' + emo : '') : ''), dir, x - 9, y + bob + (sit ? 3 : 0) + (a.lift || 0) - lift - 27, 1);
   }
   if (me1) pxMoodMark(g, emo, x + (a.dir > 0 ? -11 : 7), y + (a.lift || 0) + (sit ? 3 : 0) - 29);
@@ -7007,7 +7033,7 @@ sceneYard18 = _doorClean(sceneYard18, 'vitalur', 136);
 
 // катсцены рисуют героев напрямую, мимо drawActor: речь, эмоции и моргание подключаются здесь, для любого такого рисунка
 function pxFaceOf(a, pose) { // добавляет к позе «речь~настроение» по текущей реплике
-  if (typeof pose !== 'string' || pose.includes('~') || !/^(stand|walk1|walk2|sit|hug|hang|cross|phone|blink)(\+|$)/.test(pose) || mode === 'mini') return pose;
+  if (typeof pose !== 'string' || pose.includes('~') || !/^(stand|walk1|walk2|[wsrnj]\d|q[-_\d]+|sit|hug|hang|cross|phone|blink)(\+|$)/.test(pose) || mode === 'mini') return pose;
   const emo = pxEmo(a), h = pxId(a).length * 1.3, fc = pxTalking(a) && Math.floor(T * 9) % 2 === 0 ? 'o' : pose.startsWith('sit') && (T + h) % 3.4 < .14 ? 'b' : '';
   return fc || emo ? pose + '~' + fc + (emo ? '~' + emo : '') : pose;
 }
@@ -9051,6 +9077,170 @@ function farSky(g, cx, L) {
 
 </script>
 <script>
+// ===== Движение: плавный шаг и бег, прыжок, дыхание, жесты в разговоре, отклик двора =====
+// тела для кадров строятся в той же сетке, что и остальные позы: ноги и руки рисуются кистью с общей обводкой
+const PXA = /^(?:[wsrnj]\d|q-?\d+_-?\d+_-?\d+_-?\d+)$/;
+const PXA_PAD = 5, _pxaC = new Map();
+Object.assign(HD_LET, { '@': ['slv', .2], '%': ['slv', -1.1] });
+function pxaBody(p, skirt, item) { // w — шаг, s — короткий шаг, r — бег, n — ноги без рук, j — прыжок, q — руки в заданных точках
+  const key = p + (skirt ? 'k' : '') + (item ? 'i' : ''); let b = _pxaC.get(key); if (b) return b;
+  const P = PXA_PAD, type = p[0], f = type === 'q' ? 0 : +p[1], gait = { w: [4.6, 2.6, [0, 0, 1, 0]], n: [4.6, 2.6, [0, 0, 1, 0]], s: [2.2, 1.4, [0, 0, 0, 0]], r: [6.4, 4.6, [0, 1, 1, 0]] }[type], ex = gait ? gait[2][f % 4] : 0;
+  const LB = 24 + ex, WW = 24 + P * 2, M = Array.from({ length: LB + P }, () => new Array(WW).fill('.')), set = (x, y, c) => { if (x >= -P && y >= -P && x < 24 + P && y < LB) M[y + P][x + P] = c; };
+  const near = (x, y, A) => { let d = 99; for (let i = 0; i < A.length - 1; i++) { const [x0, y0] = A[i], [x1, y1] = A[i + 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - x0 - dx * t, y - y0 - dy * t)); } return d; };
+  const limb = (A, r, fn) => { for (const o of [1, 0]) for (let y = -P; y < LB; y++) for (let x = -P; x < 24 + P; x++) { const d = near(x, y, A); if (o ? d < r + .95 : d < r) set(x, y, o ? 'o' : fn(x, y)); } };
+  const S = PX_BODY[skirt ? 'skirt' : 'stand'];
+  if (type === 'q') for (let y = 13; y < 24; y++) for (let x = 0; x < S[y].length; x++) { if (S[y][x] !== '.') set(x, y, S[y][x]); }
+  else {
+    const leg = (hx, u, far) => {
+      u = (u % 1 + 1) % 1; let ax, up;
+      if (type === 'j') { ax = f ? (far ? 3 : -1.5) : (far ? 2.5 : -3); up = f ? 2 : far ? 4 : 2.5; }
+      else { const [R, H] = gait; if (u < .5) { ax = R * (1 - 4 * u); up = 0; } else { const v = (u - .5) * 2; ax = -R * Math.cos(v * Math.PI); up = H * Math.sin(v * Math.PI); } }
+      const hy = 14, fx = hx + ax, fy = LB - 4 - up, d = Math.hypot(fx - hx, fy - hy), l = Math.max(d / 2 + .05, (LB - 4 - hy) / 2 + .35), h = Math.sqrt(Math.max(0, l * l - d * d / 4)), kx = (hx + fx) / 2 + h * (fy - hy) / d, ky = (hy + fy) / 2 - h * (fx - hx) / d;
+      const sk = skirt ? (x, y) => 's' : null;
+      limb([[hx, hy], [kx, ky], [fx, fy]], skirt ? 1.1 : 2.05, sk || ((x, y) => far ? 'k' : 'j'));
+      // ботинок: подошва внизу, носок вперёд
+      const X = Math.round(fx), Y = Math.round(fy) + 1, back = type !== 'j' && u > .45 && u < .75 ? 1 : 0, w = 5;
+      for (let x = -3; x <= w - 1; x++) for (let y = 0; y < 3; y++) { const yy = Y + y + (back && x > 1 ? 1 : 0) - (back && x < -1 ? 1 : 0); if (yy >= LB) continue; const edge = x === -3 || x === w - 1; if (y === 0 && x === w - 1) continue; set(X + x, yy, edge ? 'o' : y === 0 ? 'f' : y === 1 ? 'F' : 'g'); }
+    };
+    leg(13.6, f / 8 + .5, true); leg(10.4, f / 8, false);
+  }
+  const arm = (sx, sy, ex2, ey, hx, hy) => { limb([[sx, sy], [ex2, ey], [hx, hy]], 1.45, () => '@'); limb([[hx, hy], [hx, hy + .01]], 1.5, (x, y) => y > hy + .6 ? 'S' : 's'); };
+  const swing = (sx, a, b) => { const ex2 = sx + Math.sin(a) * 3.6, ey = 6 + Math.cos(a) * 3.6; arm(sx, 6, ex2, ey, ex2 + Math.sin(a + b) * 3.6, ey + Math.cos(a + b) * 3.6); };
+  const ik = (sx, sy, hx, hy, side) => { let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .1; if (d > 9.4) { hx = sx + dx * 9.4 / d; hy = sy + dy * 9.4 / d; dx = hx - sx; dy = hy - sy; d = 9.4; } const h = Math.sqrt(Math.max(0, 23 - d * d / 4)), nx = -dy / d, ny = dx / d, k = nx * side > 0 || (Math.abs(nx) < .15 && ny > 0) ? 1 : -1; arm(sx, sy, (sx + hx) / 2 + nx * h * k, (sy + hy) / 2 + ny * h * k, hx, hy); };
+  const SW = { w: [.62, .3], s: [.3, .15], r: [1, 1.35] }[type], c = Math.cos(f / 8 * 2 * Math.PI);
+  if (SW && !item) swing(17.8, SW[0] * c, SW[1]); // дальняя рука идёт за телом
+  const T0 = PX_BODY.hang; // туловище без рук
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 24; x++) { const ch = (y > 12 && skirt ? PX_BODY.skirt[y].replace(/oSSo/g, '....') : T0[y])[x]; if (ch && ch !== '.') set(x, y, ch); }
+  if (skirt) for (let y = 15; y < 20; y++) for (let x = 0; x < 24; x++) { const ch = PX_BODY.skirt[y][x]; if (ch && ch !== '.' && /[ojJkK]/.test(ch)) set(x, y, ch); }
+  if (SW) swing(6.4, -SW[0] * c, SW[1]);
+  else if (type === 'j') { if (!item) ik(18, 5.4, f ? 25 : 24, f ? 6 : 2, 1); ik(6, 5.4, f ? -1 : 0, f ? 6 : 2, -1); }
+  else if (type === 'q') { const [lx, ly, rx, ry] = p.slice(1).split('_').map(Number); ik(18, 5.6, rx, ry, 1); ik(6.2, 5.6, lx, ly, -1); }
+  b = M.map(r => r.join('')); b.pad = P;
+  if (item) { b = b.slice(P).map(r => r.slice(P)); b.pad = 0; }
+  _pxaC.set(key, b); return b;
+}
+// старые сцены чередуют две позы шага: между ними подставляются промежуточные кадры
+const _pxaW = new Map();
+function pxaStep(L, pose) {
+  const m = /^(hangw|walk)([12])/.exec(pose); if (!m) return pose;
+  let s = _pxaW.get(L.id); if (!s || T - s.seen > .6 || T < s.seen) _pxaW.set(L.id, s = { k: m[2], t: T, per: .16, seen: T, on: false });
+  if (s.k !== m[2]) { s.per = clamp(T - s.t, .08, .4); s.k = m[2]; s.t = T; s.on = true; } s.seen = T;
+  const fr = (m[2] === '1' ? 0 : 4) + (s.on ? Math.min(3, Math.floor((T - s.t) / s.per * 4)) : 0);
+  return (m[1] === 'walk' ? 'w' : 'n') + fr + pose.slice(m[0].length);
+}
+pxSprite = (old => function (L, pose, dir) { return old(L, typeof pose === 'string' && L ? pxaStep(L, pose) : pose, dir); })(pxSprite);
+
+// ---------- жесты ----------
+// руки: левая x, y, правая x, y в сетке тела; в покое кисти у бёдер
+const PXA_REST = [6, 13, 18, 13];
+const PXA_G = {
+  talk: t => [6, 13, 23, 7 + Math.round(Math.sin(t * 7)) * 1.5],
+  talkL: t => [1, 8 + Math.round(Math.sin(t * 7)) * 1.5, 18, 13],
+  open: t => [0, 8 + Math.round(Math.sin(t * 5)), 24, 8 + Math.round(Math.sin(t * 5))],
+  wave: t => [6, 13, Math.sin(t * 15) > 0 ? 26 : 23, -1],
+  point: () => [6, 13, 27, 5],
+  shrug: t => [0, t % 1.2 < .6 ? 6 : 7, 24, t % 1.2 < .6 ? 6 : 7],
+  laugh: t => [11, 10 + Math.round(Math.sin(t * 18) * .6), 14, 11 + Math.round(Math.sin(t * 18) * .6)],
+  wow: () => [0, 1, 24, 1],
+  scared: t => [10, 6, 14, 6],
+  hips: () => [8, 12, 16, 12],
+  shy: () => [11, 13, 13, 13],
+  heart: () => [6, 13, 12, 7],
+  reach: () => [6, 13, 27, 6],
+};
+function pxaPick(id, text, mood) {
+  if (/(^|[^а-яё])(привет|пока|здаров|здорово|до завтра|салют)([^а-яё]|$)/i.test(text) && mood !== 'sad') return 'wave';
+  const M = { laugh: 'laugh', wow: 'wow', scared: 'scared', angry: 'hips', shame: 'shy', shy: 'shy', awe: 'heart', sad: null }; if (mood in M) return M[mood];
+  if (/(^|[^а-яё])(вон|туда|сюда|смотри|смотрите|пошли|погнали|бежим|за мной)([^а-яё]|$)/i.test(text)) return 'point';
+  if (/(не знаю|наверное|как-нибудь|вроде)/i.test(text)) return 'shrug';
+  const h = _hs(text.length, id.charCodeAt(0), 17); return h < .3 ? 'talk' : h < .55 ? 'talkL' : h < .75 ? 'open' : null;
+}
+function pxaGest(a) { // какой жест сейчас, или null
+  if (!a.look || !a.id || a.gest || a.hold || a.tube || a.scale || a.draw || a.inPipe || a.grip || mode === 'mini') return null;
+  let n = null, t = 0, d = 0;
+  if (a.act && T - a.act.t0 < a.act.d && T >= a.act.t0) { n = a.act.n; t = T - a.act.t0; d = a.act.d; }
+  else if (dlg.speaker && dlg.full && dlg.speaker === a.id && (dlg.on || $('dlg').classList.contains('bk'))) {
+    const mood = dlg.pt && dlg.pt.mood, tr = (AC ? curTrack : pendingTrack) || ''; if (tr === 'sad' && mood !== 'scared') return null;
+    n = pxaPick(a.id, dlg.full, mood === 'calm' ? '' : mood || ''); t = T - pxLine.t; d = clamp(dlg.full.length * .026 + .7, 1.1, 2.6);
+  }
+  if (!n || t < 0 || t >= d) return null;
+  const e = Math.ceil(clamp(Math.min(t / .16, (d - t) / .2), 0, 1) * 4) / 4; if (e <= 0) return null;
+  const G = PXA_G[n](t), H = PXA_REST.map((v, i) => Math.round(v + (G[i] - v) * e)); return 'q' + H.join('_');
+}
+poseOf = (old => function (a) {
+  if (a.pose !== 'stand' || !a.look) return old(a);
+  if (a.jT != null && !a.gest) return a.jT < .5 ? 'j0' : 'j1';
+  if (a.isMoving) { const v = a._v == null ? 60 : a._v; return (a.gest ? 'n' : v > 92 ? 'r' : v < 32 ? 's' : 'w') + Math.floor(a.walkT * 14) % 8; }
+  return pxaGest(a) || old(a);
+})(poseOf);
+
+// ---------- дыхание, кивки, приземление: спрайт рисуется частями со сдвигом в один пиксель ----------
+let pxaD = null;
+function pxaDeform(a) {
+  if (!a.look || a.scale || a.draw || mode === 'mini') return null;
+  let h = 7; for (const c of String(a.id || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; const D = { br: 0, nod: 0, lean: 0, sx: 1, sy: 1 };
+  if (a.jT != null) { if (a.jT < .14) { D.sx = .94; D.sy = 1.07; } }
+  else if (a._land != null && T - a._land < .15 && T >= a._land) { const k = 1 - (T - a._land) / .15; D.sx = 1 + .1 * k; D.sy = 1 - .13 * k; }
+  if (a.isMoving) { if ((a._v || 0) > 92) D.lean = 1; }
+  else if (!a.lift && Math.sin(T * 2.1 + h) > .15) D.br = .5;
+  if (!a.isMoving && dlg.speaker && pxTalking(a) && _hs(Math.floor(T * 4.5), h, 9) < .34) D.nod = .5;
+  return D;
+}
+drawMan = (old => function (g, L, pose, dir, x, y, k = 1) {
+  const D = pxaD; if (!D || k !== 1 || (!D.br && !D.nod && !D.lean && D.sx === 1 && D.sy === 1)) return old(g, L, pose, dir, x, y, k);
+  const s = pxSprite(L, pose, dir), q = v => Math.round(v * 2) / 2, cx = x + 9, fy = y + 27, X = q(cx - s.ax * .5), Y = q(fy - s.fy * .5), w = s.width, h = s.height;
+  if (D.sx !== 1 || D.sy !== 1) { g.drawImage(s, q(cx - s.ax * .5 * D.sx), q(fy - s.fy * .5 * D.sy), w * .5 * D.sx, h * .5 * D.sy); return; }
+  const neck = PX_TOP + 24, waist = Math.min(h - 6, neck + (s.sitting ? 10 : 15)), up = D.br, part = (a, b, dx, dy) => g.drawImage(s, 0, a, w, b - a, X + dx, Y + a / 2 + dy, w / 2, (b - a) / 2);
+  part(waist - 1, h, 0, 0); part(neck - 1, waist, D.lean * .5 * dir, -up); part(0, neck, D.lean * dir, -up + D.nod);
+})(drawMan);
+drawActor = (old => function (g, a, cx) { const p = pxaD; pxaD = pxaDeform(a); try { old(g, a, cx); } finally { pxaD = p; } })(drawActor);
+
+// ---------- частицы: пыль, снег и листья из-под ног, искры у предмета ----------
+let pxaP = [];
+function pxaAdd(o) { if (pxaP.length < 160 && skipTo == null) pxaP.push(Object.assign({ sc: scene, t: 0, d: .5, vx: 0, vy: 0, g: 0, s: 1, c: '#d8c8b8' }, o)); }
+const PXA_DUST = { snow: ['#ffffff', '#d4e0fa'], wet: ['#a8d4f4', '#7ab4e0'], mud: ['#7a5630', '#5a3c22'], grass: ['#8ab85a', '#6a9a48'], leaves: ['#e8a03a', '#c8602a'] };
+function pxaKick(a, n, pw) {
+  const sf = surfAt(a.x, a.y), C = PXA_DUST[sf] || (/tile|wood|lin|carpet|room/.test(sf) ? null : ['#c8b8c8', '#a498b0']); if (!C) return;
+  for (let i = 0; i < n; i++) pxaAdd({ x: a.x - (pw ? 0 : a.dir * 3) + (Math.random() - .5) * 6, y: a.y - .5, vx: (pw ? (i % 2 ? 1 : -1) * (12 + Math.random() * 16) : -a.dir * (5 + Math.random() * 14)), vy: -8 - Math.random() * (pw ? 14 : 16), g: 60, d: .28 + Math.random() * .2, s: Math.random() < .4 ? 1.5 : 1, c: C[i % 2] });
+  if (scene.wl === 'fall' && Math.random() < .5) pxaAdd({ x: a.x - a.dir * 4, y: a.y - 1, vx: -a.dir * 10, vy: -22, g: 42, d: .8, leaf: 1, c: ['#f0802a', '#ffc83a', '#d8452a'][Math.floor(Math.random() * 3)] });
+}
+function pxaUse(it) { // нажали на предмет: герой тянется к нему, вокруг вспыхивает короткий круг искр
+  const me = A('me'); if (!me || A(it.id)) return; if (Math.abs(it.x - me.x) > 3) me.dir = Math.sign(it.x - me.x); me.act = { n: 'reach', t0: T, d: .55 };
+  for (let i = 0; i < 8; i++) { const q = i * .785; pxaAdd({ x: it.x + Math.cos(q) * 4, y: GROUND - 15 + Math.sin(q) * 4, vx: Math.cos(q) * 26, vy: Math.sin(q) * 26, d: .34, c: i % 2 ? '#fff4c8' : '#ffd86a' }); }
+}
+const PXA_FR = ['danik', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya', 'nastya', 'brother', 'egor'];
+updateActors = (old => function (dt) {
+  const was = actors.map(a => [a, a.x, a.jT, a.walkT]); old(dt); if (dt <= 0) return;
+  for (const [a, x, , w] of was) {
+    if (!a.look || a.draw) continue; const v = Math.abs(a.x - x) / dt; if (a.isMoving) a._v = !w ? v || 60 : a._v + (v - a._v) * Math.min(1, dt * 10);
+    if (a._jw != null && a.jT == null) { a._land = T; pxaKick(a, 7, true); } a._jw = a.jT;
+    if (skipTo != null || a.hidden || a.inPipe || a.alpha === 0) continue;
+    if (a.isMoving && a.jT == null && w && Math.floor(a.walkT * 3.5) !== Math.floor(w * 3.5) && a.x - cam > -5 && a.x - cam < W + 5) pxaKick(a, a._v > 92 ? 3 : a.id === 'me' ? 2 : 1);
+    if (a.isMoving && scene.bushes) for (const b of scene.bushes) if (Math.abs(a.x - b.x) < b.r + 2 && T - (b.t ?? -9) > 1.1) { b.t = T; for (let i = 0; i < 3; i++) pxaAdd({ x: b.x + (Math.random() - .5) * b.r, y: b.y - b.r, vx: (Math.random() - .5) * 20, vy: -10, g: 40, d: .7, leaf: 1, c: b.c }); if (a.id === 'me') sfx('bush', { v: .3, p: panAt(b.x) }); }
+  }
+  // друзья замечают, что я подошёл: оборачиваются и машут
+  if (mode === 'explore' && ex && !ex.busy && !dlg.on && skipTo == null && progress && progress.ch >= 1 && !pxSerious()) { const me = A('me');
+    if (me && !me.hidden) for (const id of [...ex.targets, ...Object.keys(ex.optional)]) { const a = PXA_FR.includes(id) && A(id); if (!a || a._hi || a.hidden || a.follow || a.tx != null || a.pose !== 'stand' || Math.abs(a.x - me.x) > 48) continue; a._hi = true; a.dir = me.x >= a.x ? 1 : -1; a.idlePose = 'stand'; a.idleT = 3; a.act = { n: 'wave', t0: T, d: 1.1 }; break; } }
+  for (const p of pxaP) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.leaf) { p.vx *= 1 - dt * 2; p.vy = Math.min(p.vy, 14); } p.y = Math.min(p.y, GROUND + 6); } pxaP = pxaP.filter(p => p.t < p.d && p.sc === scene);
+})(updateActors);
+function pxaFx(g, cx) { for (const p of pxaP) { if (p.sc !== scene) continue; const k = p.t / p.d; g.globalAlpha = (1 - k * k) * .85; if (p.leaf) pxLeaf(g, p.x - cx, p.y, p.c, Math.floor(p.t * 8) % 2); else F(g, p.x - cx, p.y, p.s, p.s, p.c); } g.globalAlpha = 1; }
+
+// ---------- кусты качаются, когда мимо проходят ----------
+let _pxaB = [];
+bush = (old => function (g, x, base, r, c) {
+  old(g, x, base, r, c); const m = g.getTransform(), q = { x: x + m.e / m.a, y: base + m.f / m.d, r, c: c || '#3f7a3a', cv: g.canvas }; if (m.a !== 2) return; q.px = pxaProbe(q); _pxaB.push(q);
+})(bush);
+function pxaProbe(q) { return [[0, -.4], [0, -1.2], [-.6, -.8], [.6, -.8]].map(([a, b]) => { const X = Math.round((q.x + a * q.r) * 2), Y = Math.round((q.y + b * q.r) * 2); if (X < 0 || Y < 0 || X >= q.cv.width || Y >= q.cv.height) return ''; return q.cv.getContext('2d').getImageData(X, Y, 1, 1).data.join(); }); }
+rich = (old => function (sc, kind) { const L = _pxaB; _pxaB = []; sc.bushes = L.filter(q => q.cv === sc.layer && pxaProbe(q).join('|') === q.px.join('|')).map(q => ({ x: q.x, y: q.y, r: q.r, c: q.c })); return old(sc, kind); })(rich);
+function pxaBush(g, cx) {
+  for (const b of scene.bushes || []) { const u = T - (b.t ?? -9); if (u < 0 || u > .7) continue; const L = scene.layer, x = b.x - cx, R = b.r * 1.15, top = b.y - b.r * 2.1; if (x < -20 || x > W + 20) continue;
+    g.save(); g.beginPath(); g.arc(x, b.y - b.r, R, 0, 6.2832); g.clip();
+    for (let y = Math.floor(top); y < b.y; y++) { const k = (b.y - y) / (b.y - top), dx = Q2(Math.sin(u * 20) * 1.5 * (1 - u / .7) * k); if (dx) g.drawImage(L, Math.max(0, (b.x - R) * 2), y * 2, R * 4, 2, x - R + dx, y, R * 2, 1); }
+    g.restore(); }
+}
+
+</script>
+<script>
 // ===== Звуки мира: шаги по разным поверхностям, природа, машины, двери, звери, предметы =====
 // Все звуки считаются кодом один раз и хранятся готовыми кусочками, файлов нет. Музыка живёт отдельно и не меняется.
 const SND_SR = 32000;
@@ -9619,7 +9809,7 @@ function catActor(x) {
 const FEDYA_HAT = Object.assign({}, LOOKS.fedya, { id: 'fedya_hat', hat: '#2a5a8a' });
 // компания стоит группками, в разных позах
 function placeGang(ids) {
-  const dy = [0, -3, 2, -2, 3, -1, 1];
+  const dy = [0, 3, 1, 4, 2, 0, 3]; // все стоят на плитке перед постройками
   const poses = ['stand', 'phone', 'cross', 'stand', 'cross', 'phone', 'stand'];
   ids.forEach((id, i) => {
     const a = A(id); if (!a) return;
@@ -10298,7 +10488,7 @@ async function ch3() {
   scene = street; actors.length = 0; actors.push(...streetActors);
   for (const a of actors) { a.y = GROUND; a.alpha = null; }
   me.x = 600; cam = 440;
-  ['danik', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya'].forEach((id, i) => { const a = A(id); a.x = 618 + i * 18; a.y = GROUND + [0, -3, 2, -2, 3, -1][i]; a.dir = -1; a.follow = null; a.idle = false; a.moving = false; }); // в ряд, а не кучей
+  ['danik', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya'].forEach((id, i) => { const a = A(id); a.x = 618 + i * 18; a.y = GROUND + [0, 3, 1, 4, 2, 3][i]; a.dir = -1; a.follow = null; a.idle = false; a.moving = false; }); // в ряд, а не кучей
   const nn = A('nastya'), bb = A('brother'); nn.x = 582; bb.x = 564; nn.y = bb.y = GROUND; nn.follow = 'me'; bb.follow = 'nastya'; bro.gap = 18;
   await fade(0, false, 0.4);
   checkpoint('c3gazebo');
