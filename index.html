@@ -1341,7 +1341,7 @@ let mode = 'cut'; // cut | explore | mini | blank
 let mini = null;
 let overlayHook = null; // доп. отрисовка поверх сцены
 const actors = [];
-function setScene(sc, camX = 0) { scene = sc; actors.length = 0; cam = camX; camTarget = null; overlayHook = null; }
+function setScene(sc, camX = 0) { scene = sc; actors.length = 0; cam = camX; camTarget = null; overlayHook = null; itemHook = null; }
 function addActor(id, look, x, o = {}) {
   const a = Object.assign({ id, look, x, y: scene.ground, dir: 1, pose: 'stand', tx: null, spd: 48, walkT: 0, follow: null, gap: 18, hidden: false, emote: null, emoteT: 0, res: null, z: 0 }, o);
   actors.push(a); return a;
@@ -1365,46 +1365,43 @@ function stageCrew() {
   crew = null; const me = A('me'); if (!scene || !me || me.hidden || mode === 'mini' || mode === 'blank' || scene.w <= W) return;
   const all = actors.filter(crewIn).sort((a, b) => crewX(a) - crewX(b)); let lo = crewX(me), hi = lo; const set = new Set([me]);
   for (let more = true; more;) { more = false; for (const a of all) if (!set.has(a) && crewX(a) > lo - 285 && crewX(a) < hi + 285 && Math.abs(crewX(a) - crewX(me)) < 420) { set.add(a); lo = Math.min(lo, crewX(a)); hi = Math.max(hi, crewX(a)); more = true; } }
-  const L = all.filter(a => set.has(a)), n = L.length, room = W - CREW_M * 2; if (n < 2) return; crew = { sc: scene, L };
-  if (n < 4 && hi - lo <= room) return;
-  // компания: держим расстояние между людьми и, если не помещаются, сходимся плотнее
-  const mi = L.indexOf(me), X = L.map(crewX), gap = Math.min(18, room / (n - 1)), free = a => (a.tx == null || !a.res || a.res.crew) && !a.follow && !a.gest && !a.lift && !a.moving && Math.abs(a.y - scene.ground) < 9 && /^(stand|phone|cross)/.test(a.idlePose || a.pose) && /^(stand|phone|cross)/.test(a.pose);
-  const k = Math.min(1, (room - gap) / Math.max(1, hi - lo)), T1 = X.slice();
-  for (const d of [1, -1]) for (let i = mi + d; i >= 0 && i < n; i += d) { T1[i] = X[mi] + (X[i] - X[mi]) * k; if (!free(L[i])) { T1[i] = X[i]; continue; } let pv = null; for (let q = i - d; q !== mi - d && q >= 0 && q < n; q -= d) if (q === mi || free(L[q])) { pv = T1[q]; break; } if ((T1[i] - pv) * d < gap) T1[i] = pv + d * gap; for (let q = 0; q < 6; q++) { const f = L.findIndex((b, j) => j !== mi && !free(b) && Math.abs(X[j] - T1[i]) < gap * .8); if (f < 0) break; T1[i] = X[f] + d * gap; } }
-  const a1 = Math.min(...T1), b1 = Math.max(...T1); if (b1 - a1 > room) { const q = room / (b1 - a1); for (let i = 0; i < n; i++) if (free(L[i]) && i !== mi) T1[i] = T1[mi] + (T1[i] - T1[mi]) * q; }
-  L.forEach((a, i) => { if (i === mi || !free(a)) return; const x = clamp(T1[i], 10, scene.w - 10); if (Math.abs(x - a.x) < 1.5) return; const dir = a.dir; a.tx = x; a.spd = 46; a.res = () => { a.dir = dir; }; a.res.crew = true; });
+  const L = all.filter(a => set.has(a)), room = W - CREW_M * 2; if (L.length < 2) return; crew = { sc: scene, L };
+  // кто уже виден, стоит где стоял: во время разговора никто не расступается. Подходят только те, кто остался за краем кадра
+  const free = a => a !== me && (a.tx == null || !a.res || a.res.crew) && !a.follow && !a.gest && !a.lift && !a.moving && Math.abs(a.y - scene.ground) < 9 && /^(stand|phone|cross)/.test(a.idlePose || a.pose) && /^(stand|phone|cross)/.test(a.pose);
+  const c0 = clamp(crewX(me) - W / 2, 0, Math.max(0, scene.w - W)), l = c0 + CREW_M, r = c0 + W - CREW_M, X = L.map(crewX), out = L.map((a, i) => i).filter(i => (X[i] < l || X[i] > r) && free(L[i])).sort((p, q) => Math.abs(X[p] - crewX(me)) - Math.abs(X[q] - crewX(me)));
+  const taken = X.filter((x, i) => !out.includes(i));
+  for (const i of out) {
+    const d = X[i] < l ? 1 : -1, from = d > 0 ? l : r; let best = from, bg = -1;
+    for (let k = 0; k <= room; k += 2) { const x = from + d * k, g = Math.min(99, ...taken.map(q => Math.abs(q - x))); if (g > bg) { bg = g; best = x; } if (g >= 17) break; }
+    taken.push(best); const a = L[i], dir = a.dir; a.tx = best; a.spd = 46; a.res = () => { a.dir = dir; }; a.res.crew = true;
+  }
 }
 // пока экран тёмный: если кто-то стоит за краем сцены, вся компания сдвигается внутрь
 function fitCrew() {
-  const me = A('me'); if (!scene || !me || me.hidden || mode === 'mini' || mode === 'blank' || overlayHook) return; const L = actors.filter(a => crewIn(a) && (a === me || a.follow)); if (L.length < 2) return;
+  const me = A('me'); if (!scene || !me || me.hidden || mode === 'mini' || mode === 'blank' || overlayHook || itemHook) return; const L = actors.filter(a => crewIn(a) && (a === me || a.follow)); if (L.length < 2) return;
   const lo = Math.min(...L.map(a => a.x)), hi = Math.max(...L.map(a => a.x)), d = lo < 14 ? 14 - lo : hi > scene.w - 14 ? scene.w - 14 - hi : 0; if (d && Math.abs(d) < 90) for (const a of L) { a.x += d; if (a.tx != null) a.tx += d; }
 }
-// камера не возвращается рывком к герою: после разговора кадр остаётся на месте и подтягивается, только когда герой идёт
-let camOff = 0, camV = 0, camT = 0, camX = null, camFree = null, camDark = true;
-const camPad = w => clamp((W - w) / 2, CREW_M, 36);
+// камера жёстко держит героя в центре: идёт вместе с ним и останавливается вместе с ним.
+// camE — остаток плавного перехода, когда кадр меняет цель (показали другого, вернулись к герою); от ходьбы он не зависит
+let camE = 0, camV = 0, camT = 0, camW = null, camKey = null, camDark = true;
 function camStep() {
-  const dt = clamp(T - camT, 0, .1), me = A('me'), max = Math.max(0, scene.w - W), dark = $('fade').style.opacity === '1'; camT = T;
-  const free = !camTarget && me && (mode === 'explore' || !(crew && crew.sc === scene)) ? scene : null, open = camDark && !dark; camDark = dark;
-  if (free) {
-    const base = clamp(me.x - W / 2, 0, max);
-    if (open || dark) camOff = 0; else if (camFree !== free) camOff = clamp(cam - base, -110, 110);
-    else if (camX != null) camOff = Math.sign(camOff) * Math.max(0, Math.abs(camOff) - Math.abs(me.x - camX) * .7);
-    camX = me.x;
-  } else camOff = 0;
-  camFree = free; const want = camWant(); if (want == null) return;
-  if (open) { cam = want; camV = 0; return; } // экран открывается: камера уже на месте
-  let d = (want - cam) * (1 - Math.exp(-7.6 * dt));
-  if (Math.abs(want - cam) <= 260 && dt > 0) { const lim = Math.min(300, (Math.sign(d) === Math.sign(camV) ? Math.abs(camV) : 0) + 700 * dt) * dt; d = clamp(d, -lim, lim); }
-  camV = dt > 0 ? d / dt : 0; cam += d; if (Math.abs(cam - want) < .3) cam = want;
+  const dt = clamp(T - camT, 0, .1), dark = $('fade').style.opacity === '1', open = camDark && !dark, want = camWant(); camT = T; camDark = dark;
+  if (want == null) { camW = null; return; }
+  const key = camTarget || A('me');
+  if (open) { camE = 0; camV = 0; } // экран открывается: камера уже на месте
+  else if (camW == null || camKey !== key || camSc !== scene || Math.abs(want - camW) > 9) { camE = cam - want; camV = 0; }
+  camW = want; camKey = key; camSc = scene;
+  if (camE && dt > 0) { const v = Math.min(Math.abs(camE) * 8, 320, camV + 900 * dt); camV = v; camE = Math.sign(camE) * Math.max(0, Math.abs(camE) - v * dt); if (Math.abs(camE) < .5) camE = 0; }
+  cam = want + camE;
 }
+let camSc = null;
 function camWant() {
-  const max = Math.max(0, scene.w - W), tgt = camTarget || A('me'); if (!tgt) return null; let want = tgt.x - W / 2;
-  if (!camTarget) want = clamp(want, 0, max) + camOff;
-  if (!camTarget && mode !== 'explore' && crew && crew.sc === scene) {
-    const m = tgt.x, X = crew.L.filter(a => crewIn(a) && actors.includes(a) && Math.abs(a.x - m) <= W - CREW_M * 2).map(a => a.x), lo = Math.min(...X), hi = Math.max(...X);
-    if (X.length > 1) want = hi - lo > W - CREW_M * 2 ? (lo + hi) / 2 - W / 2 : clamp(cam, hi + camPad(hi - lo) - W, lo - camPad(hi - lo)); // двигаемся ровно настолько, чтобы все вошли
+  const max = Math.max(0, scene.w - W), tgt = camTarget || A('me'); if (!tgt) return null; let want = clamp(tgt.x - W / 2, 0, max);
+  if (!camTarget && mode !== 'explore' && crew && crew.sc === scene) { // сдвиг только если кто-то, кого нельзя подвинуть, иначе не попадёт в кадр
+    const X = crew.L.filter(a => crewIn(a) && actors.includes(a) && (a.tx == null || a.res && a.res.crew) && Math.abs(crewX(a) - tgt.x) <= W - CREW_M * 2).map(crewX).concat(tgt.x), lo = Math.min(...X), hi = Math.max(...X);
+    want = clamp(hi - lo > W - CREW_M * 2 ? (lo + hi) / 2 - W / 2 : clamp(want, hi + CREW_M - W, lo - CREW_M), 0, max);
   }
-  return clamp(want, 0, max);
+  return want;
 }
 function focus(a) { camTarget = typeof a === 'string' ? A(a) : a; }
 
@@ -1432,7 +1429,7 @@ function updateActors(dt) {
       if (Math.abs(d) < 1) { a.x = a.tx; a.tx = null; const r = a.res; a.res = null; r && r(); }
       else { a.dir = Math.sign(d); a.x += Math.sign(d) * Math.min(Math.abs(d), a.spd * dt); moving = true; }
     }
-    if (a.idle && !moving && a.tx == null && !a.follow && !dlg.choices) {
+    if (a.idle && !moving && a.tx == null && !a.follow && !dlg.on) { // пока идёт разговор, все стоят спокойно
       if ((a.idleT -= dt) <= 0) {
         a.idleT = 2.5 + Math.random() * 4;
         const r = Math.random();
@@ -1503,12 +1500,12 @@ function updateBanter(dt) {
   }
   bark.off = 0;
   if (bark.wait > 0) { bark.wait -= dt; return; }
-  const [id, text] = bark.lines[bark.i], a = A(id), box = $('dlg');
+  const [id, text, md] = bark.lines[bark.i], a = A(id), box = $('dlg');
   if (!a || a.hidden) { bark.i++; return; }
   if (!bark.t) { // то же окно сверху с аватаркой, только без остановки
     const name = Object.keys(SPK).find(k => SPK[k] === id) || '', nm = box.querySelector('.nm');
     box.classList.remove('narr'); nm.textContent = name; nm.style.color = NAMECOL[name] || '#fff';
-    setPortrait(name, text);
+    setPortrait(name, text, md);
     box.querySelector('.ch').innerHTML = ''; box.querySelector('.more').style.visibility = 'hidden';
     Object.assign(dlg, { full: text, shown: 0, speaker: id }); box.classList.add('on', 'bk'); sfx('blip');
   }
@@ -1547,7 +1544,7 @@ function updateJump(dt) {
   const me = A('me'); if (!me) return;
   if (me.jT != null) {
     me.jT += dt / 0.55;
-    if (me.jT >= 1) { me.jT = null; me.lift = 0; sfx('blip'); } else me.lift = -Math.round(Math.sin(me.jT * Math.PI) * 13);
+    if (me.jT >= 1) { me.jT = null; me.lift = 0; sfx('blip'); } else me.lift = -Math.round(Math.sin(me.jT * Math.PI) * 26) / 2;
   }
 }
 function updateExplore(dt) {
@@ -1670,7 +1667,8 @@ function drawWorld(g) {
   // камера
   camStep();
   cam = clamp(cam, 0, Math.max(0, scene.w - W));
-  const cx = Math.round(cam);
+  // герой и фон шагают по одной сетке: пока камера едет за героем, он не дрожит на экране
+  const eye = camTarget && camTarget.look ? camTarget : A('me'), q2 = v => Math.round(v * 2) / 2, cx = clamp(eye && !eye.hidden && scene.w > W ? q2(eye.x) - q2(eye.x - cam) : q2(cam), 0, Math.max(0, scene.w - W));
   scene.sky(g, cx, T);
   if (scene.hd || scene.layer._hd) g.drawImage(scene.layer, -cx, 0, scene.layer.width / 2, scene.layer.height / 2); else g.drawImage(scene.layer, -cx, 0);
   if (scene.bushes) pxaBush(g, cx);
@@ -4935,7 +4933,7 @@ function pxSprite(L, pose, dir) {
   const sit = pose === 'sit' || pose === 'sitdown';
   let bn = pose === 'head' ? 'none' : back ? 'backsit' : sit ? 'sit' : pose === 'kiss' || pose === 'hug' ? 'hug' : pose === 'walk1' || pose === 'walk2' || pose === 'phone' || pose === 'cross' || pose === 'hang' || pose === 'hangw1' || pose === 'hangw2' || pose === 'slide' || pose === 'slide2' || PXA.test(pose) ? pose : 'stand';
   if (L.skirt && (bn === 'stand' || bn === 'walk1' || bn === 'walk2' || bn === 'cross')) bn = bn === 'walk1' ? 'skirtw' : 'skirt';
-  const anim = PXA.test(bn), body = item ? _holdBody(anim ? pxaBody(bn, L.skirt, true) : PX_BODY[bn], !!raise, sit) : anim ? pxaBody(bn, L.skirt) : PX_BODY[bn], bo = body.pad || 0, WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length - bo + 2, dn = down ? 1 : 0;
+  const anim = PXA.test(bn), gh = item && /^g/.test(bn) && anim ? pxaKey(bn.slice(1, -1), +bn[bn.length - 1])[1] : null, body = item && !gh ? _holdBody(anim ? pxaBody(bn, L.skirt, true) : PX_BODY[bn], !!raise, sit) : anim ? pxaBody(bn, L.skirt) : PX_BODY[bn], bo = body.pad || 0, WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length - bo + 2, dn = down ? 1 : 0;
   const M = {
     hair: _lift(L.style === 'long' && base === 'nastya' ? HD_MAT.nastya.hair : base === 'me' ? HD_MAT.me.hair : base === 'ksyusha' ? '#ecd49a' : L.hair, base === 'brother' ? .11 : .2), skin: '#f4c8a6',
     top: _lift(base === 'nastya' && !L.winter && L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), pants: _lift(base === 'nastya' && L.id === 'nastya' ? HD_MAT.nastya.pants : L.pants, .19),
@@ -4960,7 +4958,7 @@ function pxSprite(L, pose, dir) {
     if (bh) layers.push([bh.slice(0, 13), 4 + OX, HY, 0]);
     layers.push([longH || sty === 'ponytail' ? HD_BACKHEAD.nastya : HD_BACKHEAD.me, hx, PX_TOP + 1, 1]);
   } else {
-    if (bh) layers.push([/^[wrn]\d/.test(bn) ? bh.map((r, y) => y < 6 ? r : r.slice(y < 11 || +bn[1] % 4 < 2 ? 1 : 2)) : bh, 2 + OX, HY - 1 + dn, 0]); // на ходу концы волос отстают
+    if (bh) layers.push([/^[wrn]\d/.test(bn) ? bh.map((r, y) => y < 6 ? r : r.slice(y < 11 ? 1 : 2)) : bh, 2 + OX, HY - 1 + dn, 0]); // на ходу концы волос отстают
     if (sty === 'ponytail') layers.push([PX_TAIL, 0, PX_TOP + 11 + dn, 0]);
     layers.push([body, 4 + OX - bo, HY - bo, 0]);
     layers.push([head, hx, hy, 1]);
@@ -5065,9 +5063,10 @@ function pxSprite(L, pose, dir) {
   if ((L.id === 'me_mud' || L.id === 'me_mud2') && !back) { dot(X(12), Y(19), '#5a4028', 3); dot(X(21), Y(13), '#5a4028', 2); dot(X(8), Y(6), '#5a4028', 4, 2); }
   if (L.id === 'me_wet' && !back) { dot(X(9), Y(4), '#c8e8ff', 1, 2); dot(X(23), Y(9), '#c8e8ff', 1, 2); dot(bx + 7, by + 9, '#c8e8ff', 1, 2); }
   if (item && !back) { // сам предмет и пальцы поверх него
-    const up = raise ? 3 : 0, x = bx + 21, y = by + 4 - up, skin = _pxRich(M.skin, 0);
+    const up = raise ? 3 : 0, x = gh ? bx + gh[2] - 3 : bx + 21, y = gh ? by + gh[3] - 6 : by + 4 - up, skin = _pxRich(M.skin, 0);
     const box = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h);
     if (item === 'cup') { box(-1, -1, 9, 11, HD_OUT); box(0, 0, 7, 9, '#f0a828'); box(0, 0, 7, 2, '#fff6e4'); box(0, 4, 7, 2, '#e0343c'); box(6, 2, 1, 7, '#c07c10'); }
+    else if (item === 'note') { box(-1, 3, 8, 8, HD_OUT); box(0, 4, 6, 6, '#fff8e4'); box(1, 5, 4, 1, '#7a7aa8'); box(1, 7, 3, 1, '#7a7aa8'); }
     else { box(-1, -1, 8, 12, HD_OUT); box(0, 0, 6, 10, '#2a62d8'); box(0, 0, 6, 1, '#e0e0ec'); box(0, 3, 6, 3, '#f6f6ff'); box(2, 3, 2, 2, '#e8303c'); box(5, 1, 1, 9, '#1c449c'); }
     box(-1, 6, 5, 4, HD_OUT); box(0, 7, 4, 1, skin); box(0, 8, 3, 1, skin); box(3, 7, 1, 1, skin);
   }
@@ -5143,7 +5142,7 @@ drawActor = function (g, a, cx) {
   const pose = poseOf(a), bob = (a.isMoving && !PXA.test(pose) && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const sitOff = (pose === 'sit' || pose === 'sitdown' || pose === 'sitback') ? 3 : 0, k = a.scale || 1, y = Math.round(a.y), up = bob + sitOff + (a.lift || 0);
   if (!a.scale && !a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
-  const holds = (a.hold === 'cup' || a.hold === 'can') && /^(stand|walk1|walk2|[wsrj]\d|sit|sitdown|blink|sad)$/.test(pose);
+  const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrj]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
@@ -6885,7 +6884,7 @@ drawActor = function (g, a, cx) {
   if (!q && !talking && !emo) return _pxDrawActor(g, a, cx);
   const p = poseOf(a);
   if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|n\d|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
-  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrj]\d|q[-_\d]+|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
+  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrj]\d|g[a-zA-Z]+\d|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
   let face = null, dx = 0, lift = 0, dir = a.dir, u = 0;
   if (talking && Math.floor(T * 9) % 2 === 0) face = 'o';
   if (q) {
@@ -6910,7 +6909,7 @@ drawActor = function (g, a, cx) {
   if (!face && !emo && !lift && !dx && dir === a.dir) _pxDrawActor(g, a, cx);
   else {
     g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5);
-    const holds = (a.hold === 'cup' || a.hold === 'can') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
+    const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
     const bob = a.isMoving && !PXA.test(p) && Math.floor(a.walkT * 7) % 2 === 1 ? -1 : 0;
     drawMan(g, a.look, p + holds + (face || emo ? '~' + (face || '') + (emo ? '~' + emo : '') : ''), dir, x - 9, y + bob + (sit ? 3 : 0) + (a.lift || 0) - lift - 27, 1);
   }
@@ -7033,7 +7032,7 @@ sceneYard18 = _doorClean(sceneYard18, 'vitalur', 136);
 
 // катсцены рисуют героев напрямую, мимо drawActor: речь, эмоции и моргание подключаются здесь, для любого такого рисунка
 function pxFaceOf(a, pose) { // добавляет к позе «речь~настроение» по текущей реплике
-  if (typeof pose !== 'string' || pose.includes('~') || !/^(stand|walk1|walk2|[wsrnj]\d|q[-_\d]+|sit|hug|hang|cross|phone|blink)(\+|$)/.test(pose) || mode === 'mini') return pose;
+  if (typeof pose !== 'string' || pose.includes('~') || !/^(stand|walk1|walk2|[wsrnj]\d|g[a-zA-Z]+\d|sit|hug|hang|cross|phone|blink)(\+|$)/.test(pose) || mode === 'mini') return pose;
   const emo = pxEmo(a), h = pxId(a).length * 1.3, fc = pxTalking(a) && Math.floor(T * 9) % 2 === 0 ? 'o' : pose.startsWith('sit') && (T + h) % 3.4 < .14 ? 'b' : '';
   return fc || emo ? pose + '~' + fc + (emo ? '~' + emo : '') : pose;
 }
@@ -9079,21 +9078,22 @@ function farSky(g, cx, L) {
 <script>
 // ===== Движение: плавный шаг и бег, прыжок, дыхание, жесты в разговоре, отклик двора =====
 // тела для кадров строятся в той же сетке, что и остальные позы: ноги и руки рисуются кистью с общей обводкой
-const PXA = /^(?:[wsrnj]\d|q-?\d+_-?\d+_-?\d+_-?\d+)$/;
-const PXA_PAD = 5, _pxaC = new Map();
+const PXA = /^(?:[wsrnj]\d|g[a-zA-Z]+\d)$/;
+const PXA_PAD = 7, _pxaC = new Map();
 Object.assign(HD_LET, { '@': ['slv', .2], '%': ['slv', -1.1] });
-function pxaBody(p, skirt, item) { // w — шаг, s — короткий шаг, r — бег, n — ноги без рук, j — прыжок, q — руки в заданных точках
+function pxaBody(p, skirt, item) { // w — шаг, s — короткий шаг, r — бег, n — ноги без рук, j — прыжок, g — жест по ключевым кадрам
   const key = p + (skirt ? 'k' : '') + (item ? 'i' : ''); let b = _pxaC.get(key); if (b) return b;
-  const P = PXA_PAD, type = p[0], f = type === 'q' ? 0 : +p[1], gait = { w: [4.6, 2.6, [0, 0, 1, 0]], n: [4.6, 2.6, [0, 0, 1, 0]], s: [2.2, 1.4, [0, 0, 0, 0]], r: [6.4, 4.6, [0, 1, 1, 0]] }[type], ex = gait ? gait[2][f % 4] : 0;
+  const P = PXA_PAD, type = p[0], f = +p[p.length - 1], gait = { w: [4.6, 2.6, [0, 0, 1, 0]], n: [4.6, 2.6, [0, 0, 1, 0]], s: [2.2, 1.4, [0, 0, 0, 0]], r: [6.4, 4.6, [0, 1, 1, 0]] }[type], ex = gait ? gait[2][f % 4] : type === 'j' && f === 2 ? -2 : 0;
   const LB = 24 + ex, WW = 24 + P * 2, M = Array.from({ length: LB + P }, () => new Array(WW).fill('.')), set = (x, y, c) => { if (x >= -P && y >= -P && x < 24 + P && y < LB) M[y + P][x + P] = c; };
   const near = (x, y, A) => { let d = 99; for (let i = 0; i < A.length - 1; i++) { const [x0, y0] = A[i], [x1, y1] = A[i + 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - x0 - dx * t, y - y0 - dy * t)); } return d; };
-  const limb = (A, r, fn) => { for (const o of [1, 0]) for (let y = -P; y < LB; y++) for (let x = -P; x < 24 + P; x++) { const d = near(x, y, A); if (o ? d < r + .95 : d < r) set(x, y, o ? 'o' : fn(x, y)); } };
+  const limb = (A, r, fn) => { A = A.map(q => q.map(Math.round)); // суставы ровно по пикселям: толщина руки и ноги не гуляет между кадрами
+    for (const o of [1, 0]) for (let y = -P; y < LB; y++) for (let x = -P; x < 24 + P; x++) { const d = near(x, y, A); if (o ? d < r + .95 : d < r) set(x, y, o ? 'o' : fn(x, y)); } };
   const S = PX_BODY[skirt ? 'skirt' : 'stand'];
-  if (type === 'q') for (let y = 13; y < 24; y++) for (let x = 0; x < S[y].length; x++) { if (S[y][x] !== '.') set(x, y, S[y][x]); }
+  if (type === 'g') for (let y = 13; y < 24; y++) for (let x = 0; x < S[y].length; x++) { if (S[y][x] !== '.' && !(y < 15 && (x < 9 || x > 15) && /[osS]/.test(S[y][x]))) set(x, y, S[y][x]); } // кисти рисуются вместе с рукой
   else {
     const leg = (hx, u, far) => {
       u = (u % 1 + 1) % 1; let ax, up;
-      if (type === 'j') { ax = f ? (far ? 3 : -1.5) : (far ? 2.5 : -3); up = f ? 2 : far ? 4 : 2.5; }
+      if (type === 'j') { ax = [far ? 2 : -3, far ? 2 : -1, far ? 3 : -2][f]; up = [far ? 3 : 1, 0, 0][f]; }
       else { const [R, H] = gait; if (u < .5) { ax = R * (1 - 4 * u); up = 0; } else { const v = (u - .5) * 2; ax = -R * Math.cos(v * Math.PI); up = H * Math.sin(v * Math.PI); } }
       const hy = 14, fx = hx + ax, fy = LB - 4 - up, d = Math.hypot(fx - hx, fy - hy), l = Math.max(d / 2 + .05, (LB - 4 - hy) / 2 + .35), h = Math.sqrt(Math.max(0, l * l - d * d / 4)), kx = (hx + fx) / 2 + h * (fy - hy) / d, ky = (hy + fy) / 2 - h * (fx - hx) / d;
       const sk = skirt ? (x, y) => 's' : null;
@@ -9102,19 +9102,18 @@ function pxaBody(p, skirt, item) { // w — шаг, s — короткий ша�
       const X = Math.round(fx), Y = Math.round(fy) + 1, back = type !== 'j' && u > .45 && u < .75 ? 1 : 0, w = 5;
       for (let x = -3; x <= w - 1; x++) for (let y = 0; y < 3; y++) { const yy = Y + y + (back && x > 1 ? 1 : 0) - (back && x < -1 ? 1 : 0); if (yy >= LB) continue; const edge = x === -3 || x === w - 1; if (y === 0 && x === w - 1) continue; set(X + x, yy, edge ? 'o' : y === 0 ? 'f' : y === 1 ? 'F' : 'g'); }
     };
-    leg(13.6, f / 8 + .5, true); leg(10.4, f / 8, false);
+    leg(14, f / 8 + .5, true); leg(10, f / 8, false);
   }
-  const arm = (sx, sy, ex2, ey, hx, hy) => { limb([[sx, sy], [ex2, ey], [hx, hy]], 1.45, () => '@'); limb([[hx, hy], [hx, hy + .01]], 1.5, (x, y) => y > hy + .6 ? 'S' : 's'); };
+  const arm = (sx, sy, ex2, ey, hx, hy) => { limb([[sx, sy], [ex2, ey], [hx, hy]], 1.45, (x, y) => Math.hypot(x - Math.round(sx), y - Math.round(sy)) < 2.3 ? 't' : '@'); limb([[hx, hy], [hx, hy + .01]], 1.5, (x, y) => y > hy + .6 ? 'S' : 's'); };
   const swing = (sx, a, b) => { const ex2 = sx + Math.sin(a) * 3.6, ey = 6 + Math.cos(a) * 3.6; arm(sx, 6, ex2, ey, ex2 + Math.sin(a + b) * 3.6, ey + Math.cos(a + b) * 3.6); };
-  const ik = (sx, sy, hx, hy, side) => { let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .1; if (d > 9.4) { hx = sx + dx * 9.4 / d; hy = sy + dy * 9.4 / d; dx = hx - sx; dy = hy - sy; d = 9.4; } const h = Math.sqrt(Math.max(0, 23 - d * d / 4)), nx = -dy / d, ny = dx / d, k = nx * side > 0 || (Math.abs(nx) < .15 && ny > 0) ? 1 : -1; arm(sx, sy, (sx + hx) / 2 + nx * h * k, (sy + hy) / 2 + ny * h * k, hx, hy); };
+  const keep = side => { for (let y = 4; y < 14; y++) { const r = PX_BODY.stand[y]; for (let x = side < 0 ? 0 : 16; x < (side < 0 ? 9 : 24); x++) if (r[x] && r[x] !== '.' && !(y === 13 && !/[osS]/.test(r[x]))) set(x, y, r[x]); } }; // свободная рука остаётся той же, что в покое
   const SW = { w: [.62, .3], s: [.3, .15], r: [1, 1.35] }[type], c = Math.cos(f / 8 * 2 * Math.PI);
   if (SW && !item) swing(17.8, SW[0] * c, SW[1]); // дальняя рука идёт за телом
   const T0 = PX_BODY.hang; // туловище без рук
   for (let y = 0; y < 15; y++) for (let x = 0; x < 24; x++) { const ch = (y > 12 && skirt ? PX_BODY.skirt[y].replace(/oSSo/g, '....') : T0[y])[x]; if (ch && ch !== '.') set(x, y, ch); }
   if (skirt) for (let y = 15; y < 20; y++) for (let x = 0; x < 24; x++) { const ch = PX_BODY.skirt[y][x]; if (ch && ch !== '.' && /[ojJkK]/.test(ch)) set(x, y, ch); }
   if (SW) swing(6.4, -SW[0] * c, SW[1]);
-  else if (type === 'j') { if (!item) ik(18, 5.4, f ? 25 : 24, f ? 6 : 2, 1); ik(6, 5.4, f ? -1 : 0, f ? 6 : 2, -1); }
-  else if (type === 'q') { const [lx, ly, rx, ry] = p.slice(1).split('_').map(Number); ik(18, 5.6, rx, ry, 1); ik(6.2, 5.6, lx, ly, -1); }
+  else if (type !== 'n') { const [l, r] = type === 'j' ? PXA_J[f] : pxaKey(p.slice(1, -1), f); if (r) { if (!item) arm(18, 6, ...r); } else if (!item) keep(1); if (l) arm(6, 6, ...l); else keep(-1); }
   b = M.map(r => r.join('')); b.pad = P;
   if (item) { b = b.slice(P).map(r => r.slice(P)); b.pad = 0; }
   _pxaC.set(key, b); return b;
@@ -9131,23 +9130,28 @@ function pxaStep(L, pose) {
 pxSprite = (old => function (L, pose, dir) { return old(L, typeof pose === 'string' && L ? pxaStep(L, pose) : pose, dir); })(pxSprite);
 
 // ---------- жесты ----------
-// руки: левая x, y, правая x, y в сетке тела; в покое кисти у бёдер
-const PXA_REST = [6, 13, 18, 13];
-const PXA_G = {
-  talk: t => [6, 13, 23, 7 + Math.round(Math.sin(t * 7)) * 1.5],
-  talkL: t => [1, 8 + Math.round(Math.sin(t * 7)) * 1.5, 18, 13],
-  open: t => [0, 8 + Math.round(Math.sin(t * 5)), 24, 8 + Math.round(Math.sin(t * 5))],
-  wave: t => [6, 13, Math.sin(t * 15) > 0 ? 26 : 23, -1],
-  point: () => [6, 13, 27, 5],
-  shrug: t => [0, t % 1.2 < .6 ? 6 : 7, 24, t % 1.2 < .6 ? 6 : 7],
-  laugh: t => [11, 10 + Math.round(Math.sin(t * 18) * .6), 14, 11 + Math.round(Math.sin(t * 18) * .6)],
-  wow: () => [0, 1, 24, 1],
-  scared: t => [10, 6, 14, 6],
-  hips: () => [8, 12, 16, 12],
-  shy: () => [11, 13, 13, 13],
-  heart: () => [6, 13, 12, 7],
-  reach: () => [6, 13, 27, 6],
+// каждый кадр: [левая рука, правая рука], у руки локоть и кисть в сетке тела; null — рука опущена, как в покое
+const PXA_J = [[[3, 9, 1, 11], [21, 9, 23, 11]], [[3, 9, 1, 11], [21, 9, 23, 11]], [[4, 10, 3, 13], [20, 10, 21, 13]]]; // взлёт, полёт вниз, приземление
+const PXA_K = { // f — кадры, s — секунд на кадр, loop — повторять
+  wave: { f: [[null, [22, 7, 24, 1]], [null, [22, 7, 26, 1]], [null, [22, 7, 27, 3]], [null, [22, 7, 26, 1]]], s: .11, loop: 1 },
+  talk: { f: [[null, [20, 10, 24, 8]], [null, [20, 10, 24, 10]]], s: .34, loop: 1 },
+  talkL: { f: [[[4, 10, 0, 8], null], [[4, 10, 0, 10], null]], s: .34, loop: 1 },
+  open: { f: [[[4, 10, 0, 9], [20, 10, 24, 9]]] },
+  point: { f: [[null, [22, 7, 26, 6]]] },
+  shrug: { f: [[[3, 9, 0, 6], [21, 9, 24, 6]]] },
+  laugh: { f: [[[5, 10, 10, 10], [19, 10, 14, 11]]] },
+  wow: { f: [[[2, 7, 1, 2], [22, 7, 23, 2]]] },
+  scared: { f: [[[5, 10, 10, 7], [19, 10, 14, 7]]] },
+  hips: { f: [[[2, 9, 7, 12], [22, 9, 17, 12]]] },
+  shy: { f: [[[5, 10, 10, 13], [19, 10, 13, 13]]] },
+  heart: { f: [[null, [20, 10, 13, 8]]] },
+  reach: { f: [[null, [22, 7, 26, 7]]] },
+  toss: { f: [[null, [19, 10, 21, 13]], [null, [21, 10, 25, 9]], [null, [22, 7, 26, 3]], [null, [22, 5, 24, 0]], [null, [20, 10, 24, 9]]] }, // замах снизу, мах, бросок, рука доводит, опускается
+  catch: { f: [[null, [21, 9, 25, 6]], [null, [22, 7, 26, 4]], [null, [22, 9, 26, 7]], [null, [20, 10, 25, 11]]] }, // ладонь ждёт, тянется, поймала, спружинила
+  give: { f: [[null, [20, 10, 24, 8]], [null, [21, 8, 26, 7]]] },
 };
+// кадр 9 — промежуточный: рука на полпути от бедра к жесту
+function pxaKey(n, f) { const F0 = PXA_K[n].f; if (f !== 9) return F0[f % F0.length]; const mid = (a, r) => a && a.map((v, i) => Math.round((v + r[i]) / 2)); return [mid(F0[0][0], [5, 9, 6, 13]), mid(F0[0][1], [19, 9, 18, 13])]; }
 function pxaPick(id, text, mood) {
   if (/(^|[^а-яё])(привет|пока|здаров|здорово|до завтра|салют)([^а-яё]|$)/i.test(text) && mood !== 'sad') return 'wave';
   const M = { laugh: 'laugh', wow: 'wow', scared: 'scared', angry: 'hips', shame: 'shy', shy: 'shy', awe: 'heart', sad: null }; if (mood in M) return M[mood];
@@ -9164,34 +9168,28 @@ function pxaGest(a) { // какой жест сейчас, или null
     n = pxaPick(a.id, dlg.full, mood === 'calm' ? '' : mood || ''); t = T - pxLine.t; d = clamp(dlg.full.length * .026 + .7, 1.1, 2.6);
   }
   if (!n || t < 0 || t >= d) return null;
-  const e = Math.ceil(clamp(Math.min(t / .16, (d - t) / .2), 0, 1) * 4) / 4; if (e <= 0) return null;
-  const G = PXA_G[n](t), H = PXA_REST.map((v, i) => Math.round(v + (G[i] - v) * e)); return 'q' + H.join('_');
+  const K = PXA_K[n], IN = .07; // вход и выход по одному промежуточному кадру, сам жест стоит чётко
+  return 'g' + n + (t < IN || d - t < IN ? 9 : K.loop ? Math.floor((t - IN) / K.s) % K.f.length : 0);
 }
 poseOf = (old => function (a) {
   if (a.pose !== 'stand' || !a.look) return old(a);
-  if (a.jT != null && !a.gest) return a.jT < .5 ? 'j0' : 'j1';
+  if (a.pz) return a.pz;
+  if (a.jT != null && !a.gest) return a.jT < .55 ? 'j0' : 'j1';
+  if (a._land != null && T - a._land < .09 && T >= a._land && !a.isMoving && !a.gest) return 'j2'; // присел на приземлении
   if (a.isMoving) { const v = a._v == null ? 60 : a._v; return (a.gest ? 'n' : v > 92 ? 'r' : v < 32 ? 's' : 'w') + Math.floor(a.walkT * 14) % 8; }
   return pxaGest(a) || old(a);
 })(poseOf);
 
-// ---------- дыхание, кивки, приземление: спрайт рисуется частями со сдвигом в один пиксель ----------
-let pxaD = null;
+// ---------- дыхание: плечи и голова раз в несколько секунд поднимаются ровно на один пиксель ----------
+let pxaD = 0;
 function pxaDeform(a) {
-  if (!a.look || a.scale || a.draw || mode === 'mini') return null;
-  let h = 7; for (const c of String(a.id || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; const D = { br: 0, nod: 0, lean: 0, sx: 1, sy: 1 };
-  if (a.jT != null) { if (a.jT < .14) { D.sx = .94; D.sy = 1.07; } }
-  else if (a._land != null && T - a._land < .15 && T >= a._land) { const k = 1 - (T - a._land) / .15; D.sx = 1 + .1 * k; D.sy = 1 - .13 * k; }
-  if (a.isMoving) { if ((a._v || 0) > 92) D.lean = 1; }
-  else if (!a.lift && Math.sin(T * 2.1 + h) > .15) D.br = .5;
-  if (!a.isMoving && dlg.speaker && pxTalking(a) && _hs(Math.floor(T * 4.5), h, 9) < .34) D.nod = .5;
-  return D;
+  if (!a.look || a.scale || a.draw || mode === 'mini' || a.jT != null || a.isMoving || a.lift || a.act && T - a.act.t0 < a.act.d || a._land != null && T - a._land < .3) return 0;
+  let h = 7; for (const c of String(a.id || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return Math.sin(T * 1.7 + h) > .35 ? .5 : 0;
 }
 drawMan = (old => function (g, L, pose, dir, x, y, k = 1) {
-  const D = pxaD; if (!D || k !== 1 || (!D.br && !D.nod && !D.lean && D.sx === 1 && D.sy === 1)) return old(g, L, pose, dir, x, y, k);
-  const s = pxSprite(L, pose, dir), q = v => Math.round(v * 2) / 2, cx = x + 9, fy = y + 27, X = q(cx - s.ax * .5), Y = q(fy - s.fy * .5), w = s.width, h = s.height;
-  if (D.sx !== 1 || D.sy !== 1) { g.drawImage(s, q(cx - s.ax * .5 * D.sx), q(fy - s.fy * .5 * D.sy), w * .5 * D.sx, h * .5 * D.sy); return; }
-  const neck = PX_TOP + 24, waist = Math.min(h - 6, neck + (s.sitting ? 10 : 15)), up = D.br, part = (a, b, dx, dy) => g.drawImage(s, 0, a, w, b - a, X + dx, Y + a / 2 + dy, w / 2, (b - a) / 2);
-  part(waist - 1, h, 0, 0); part(neck - 1, waist, D.lean * .5 * dir, -up); part(0, neck, D.lean * dir, -up + D.nod);
+  if (!pxaD || k !== 1) return old(g, L, pose, dir, x, y, k);
+  const s = pxSprite(L, pose, dir), q = v => Math.round(v * 2) / 2, X = q(x + 9 - s.ax * .5), Y = q(y + 27 - s.fy * .5), w = s.width, h = s.height, cut = Math.min(h - 6, PX_TOP + (s.sitting ? 34 : 39));
+  g.drawImage(s, 0, cut - 1, w, h - cut + 1, X, Y + (cut - 1) / 2, w / 2, (h - cut + 1) / 2); g.drawImage(s, 0, 0, w, cut, X, Y - .5, w / 2, cut / 2);
 })(drawMan);
 drawActor = (old => function (g, a, cx) { const p = pxaD; pxaD = pxaDeform(a); try { old(g, a, cx); } finally { pxaD = p; } })(drawActor);
 
@@ -9218,12 +9216,84 @@ updateActors = (old => function (dt) {
     if (a.isMoving && a.jT == null && w && Math.floor(a.walkT * 3.5) !== Math.floor(w * 3.5) && a.x - cam > -5 && a.x - cam < W + 5) pxaKick(a, a._v > 92 ? 3 : a.id === 'me' ? 2 : 1);
     if (a.isMoving && scene.bushes) for (const b of scene.bushes) if (Math.abs(a.x - b.x) < b.r + 2 && T - (b.t ?? -9) > 1.1) { b.t = T; for (let i = 0; i < 3; i++) pxaAdd({ x: b.x + (Math.random() - .5) * b.r, y: b.y - b.r, vx: (Math.random() - .5) * 20, vy: -10, g: 40, d: .7, leaf: 1, c: b.c }); if (a.id === 'me') sfx('bush', { v: .3, p: panAt(b.x) }); }
   }
+  // кто машет или уже поздоровался, смотрит на меня, даже если я прошёл мимо него
+  { const me = A('me'); if (me && !me.hidden && skipTo == null) for (const a of actors) {
+    if (!a.look || a.hidden || a.isMoving || a.tx != null || a.follow || a.pose !== 'stand' || !PXA_FR.includes(a.id)) continue; const d = me.x - a.x;
+    if (Math.abs(d) > 2 && (/^gwave/.test(pxaGest(a) || '') || a._hi && mode === 'explore' && !dlg.on && Math.abs(d) < 64)) a.dir = Math.sign(d);
+  }
+  const G = me && !me.hidden && !me.isMoving && /^gwave/.test(pxaGest(me) || '') && actors.filter(a => a !== me && a.look && !a.hidden && a.x - cam > 0 && a.x - cam < W); // и я машу тому, кто рядом, а не в пустоту
+  if (G && G.length && !G.some(a => (a.x - me.x) * me.dir > 0)) me.dir = -me.dir; }
   // друзья замечают, что я подошёл: оборачиваются и машут
   if (mode === 'explore' && ex && !ex.busy && !dlg.on && skipTo == null && progress && progress.ch >= 1 && !pxSerious()) { const me = A('me');
     if (me && !me.hidden) for (const id of [...ex.targets, ...Object.keys(ex.optional)]) { const a = PXA_FR.includes(id) && A(id); if (!a || a._hi || a.hidden || a.follow || a.tx != null || a.pose !== 'stand' || Math.abs(a.x - me.x) > 48) continue; a._hi = true; a.dir = me.x >= a.x ? 1 : -1; a.idlePose = 'stand'; a.idleT = 3; a.act = { n: 'wave', t0: T, d: 1.1 }; break; } }
   for (const p of pxaP) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.leaf) { p.vx *= 1 - dt * 2; p.vy = Math.min(p.vy, 14); } p.y = Math.min(p.y, GROUND + 6); } pxaP = pxaP.filter(p => p.t < p.d && p.sc === scene);
 })(updateActors);
-function pxaFx(g, cx) { for (const p of pxaP) { if (p.sc !== scene) continue; const k = p.t / p.d; g.globalAlpha = (1 - k * k) * .85; if (p.leaf) pxLeaf(g, p.x - cx, p.y, p.c, Math.floor(p.t * 8) % 2); else F(g, p.x - cx, p.y, p.s, p.s, p.c); } g.globalAlpha = 1; }
+// ---------- предмет в руке, в полёте и из рук в руки ----------
+let itemHook = null; // рисуется вместе с людьми, до ночного света: предмет не светится в темноте
+const pxaHand = (a, n, f) => { const h = PXA_K[n].f[f][1]; return [a.x + a.dir * (h[2] - 13) / 2, a.y + (h[3] - 25) / 2 + (a.pose === 'sit' ? 3 : 0)]; };
+const _pxaI = new Map();
+function pxaItem(kind, ph) { // восемь положений предмета в полёте, все на той же сетке
+  const key = kind + ph; let c = _pxaI.get(key); if (c) return c;
+  const mk = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; }, B = mk(14, 14), b = B.getContext('2d'), R1 = (x, y, w, h, col) => { b.fillStyle = col; b.fillRect(x, y, w, h); };
+  if (kind === 'can') { R1(4, 2, 6, 10, '#2a62d8'); R1(4, 2, 6, 1, '#e0e0ec'); R1(4, 5, 6, 3, '#f6f6ff'); R1(6, 5, 2, 2, '#e8303c'); R1(9, 3, 1, 9, '#1c449c'); }
+  else if (kind === 'cup') { R1(3, 3, 7, 9, '#f0a828'); R1(3, 3, 7, 2, '#fff6e4'); R1(3, 7, 7, 2, '#e0343c'); R1(9, 5, 1, 7, '#c07c10'); }
+  else { R1(4, 4, 6, 6, '#fff8e4'); R1(5, 6, 4, 1, '#7a7aa8'); R1(5, 8, 3, 1, '#7a7aa8'); R1(4, 9, 6, 1, '#d8ccb0'); }
+  const S = b.getImageData(0, 0, 14, 14).data, an = ph * Math.PI / 4, co = Math.cos(an), si = Math.sin(an); c = mk(16, 16); const g = c.getContext('2d'), at = (x, y) => { const u = x - 7.5, v = y - 7.5, X = Math.round(u * co + v * si + 6.5), Y = Math.round(v * co - u * si + 6.5); if (X < 0 || Y < 0 || X > 13 || Y > 13) return null; const i = (Y * 14 + X) * 4; return S[i + 3] ? `rgb(${S[i]},${S[i + 1]},${S[i + 2]})` : null; };
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let q = at(x, y); if (!q && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) q = HD_OUT; if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } }
+  _pxaI.set(key, c); return c;
+}
+function pxaItemAt(g, kind, x, y, ph = 0, fingers) { x = Q2(x); y = Q2(y); g.drawImage(pxaItem(kind, ph), x - 4, y - 4, 8, 8); if (fingers) { F(g, x - 2, y - 1, 2.5, 2, HD_OUT); F(g, x - 1.5, y - .5, 1.5, 1, '#f4c8a6'); } }
+// рука с предметом или без: стоящий встаёт в ключевой кадр, сидящий тянет руку к той же точке
+function pxaArm(a, n, f, item) {
+  if (a.pose === 'stand') { a.pz = 'g' + n + f; a.hold = item || null; return null; }
+  a.hold = null; const h = pxaHand(a, n, f); a.gest = { near: h, far: h }; return item ? h : null;
+}
+function pxaRest(a, item) { a.pz = null; a.gest = null; a.hold = item || null; }
+function pxaPass(from, to, kind) {
+  return new Promise(res => {
+    const D = Math.abs(to.x - from.x), toss = kind !== 'cup' && D > 21, fly = .4 + D * .0035, sc = scene; let t = 0, was = '', q = null; // q — где рисовать предмет, если его нет в спрайте
+    from.dir = Math.sign(to.x - from.x) || 1; to.dir = -from.dir; from.act = to.act = null;
+    const end = () => { frameHooks.delete(f); if (itemHook === hook) itemHook = null; pxaRest(from); pxaRest(to, kind); res(); };
+    const hook = (g, cx) => { if (scene === sc && q) pxaItemAt(g, kind, q[0] - cx, q[1], q[2] || 0, q[3]); };
+    const once = (k, fn) => { if (was.includes(k)) return; was += k; fn(); };
+    const f = dt => {
+      if (skipTo != null || scene !== sc) return end(); t += dt; q = null; let h = null, r = null;
+      const F1 = (list, T0) => { let u = t - T0; if (u < 0) return -1; for (let i = 0; i < list.length; i++) { if (u < list[i]) return i; u -= list[i]; } return list.length; };
+      if (toss) {
+        const GO = .5, IN = GO + fly, i = F1([.12, .32, .06, .08, .24, .09], 0), j = F1([fly * .62, fly * .38, .09, .16], GO);
+        if (i === 0) h = pxaArm(from, 'give', 0, kind); else if (i === 1) h = pxaArm(from, 'toss', 0, kind); else if (i === 2) h = pxaArm(from, 'toss', 1, kind); else if (i < 6) pxaArm(from, 'toss', i - 1); else pxaRest(from);
+        if (j >= 0 && j < 4) r = pxaArm(to, 'catch', j, j > 1 ? kind : null); else if (j === 4) return end();
+        if (t >= GO) once('w', () => sfx('whoosh', { v: .7 }));
+        if (t >= GO && t < IN) { const k = (t - GO) / fly, A0 = pxaHand(from, 'toss', 2), B0 = pxaHand(to, 'catch', 1), hh = 7 + D * .1; q = [lerp(A0[0], B0[0], k), lerp(A0[1], B0[1], k) - 4 * k * (1 - k) * hh, ((Math.round(k * 8) * from.dir) % 8 + 8) % 8]; }
+        if (t >= IN) once('c', () => { sfx(kind === 'note' ? 'paper' : 'clunk', { p: panAt(to.x) * .5 }); });
+      } else { // из рук в руки: один протягивает, второй берёт, и только потом первый отпускает
+        const i = F1([.12, .5, .1, .1], .05), j = F1([.1, .34, .16, .12], .22);
+        if (i < 0) h = pxaArm(from, 'give', 0, kind); else if (i === 0) h = pxaArm(from, 'give', 0, kind); else if (i < 3) h = pxaArm(from, 'give', i === 1 ? 1 : 1, t < .5 ? kind : null); else if (i === 3) pxaArm(from, 'give', 0); else pxaRest(from);
+        if (j >= 0 && j < 4) r = pxaArm(to, 'give', j === 0 || j === 3 ? 0 : 1, t >= .58 ? kind : null); else if (j === 4) return end();
+        if (t >= .5 && t < .58) { const A0 = pxaHand(from, 'give', 1), B0 = pxaHand(to, 'give', 1), k = (t - .46) / .16; q = [lerp(A0[0], B0[0], k), lerp(A0[1], B0[1], k), 0, true]; }
+        if (t >= .5) once('c', () => sfx(kind === 'note' ? 'paper' : 'clunk', { v: .8, p: panAt(to.x) * .5 }));
+      }
+      if (h || r) q = [...(h || r), 0, true];
+    };
+    if (kind === 'cup' || kind === 'can') from.hold = kind; itemHook = hook; frameHooks.add(f);
+  });
+}
+// шапка: снятая того же цвета, что на голове; на дереве лежит на ветке, а листья закрывают её край
+function pxaHat(g, x, y, tilt = 0) {
+  objC('hatw' + tilt, g, x - 7, y - 8, 14, 12, s => { const C = _lift('#3f7ab6', .22), t = (X, w, Y) => Q2(Y + (X + w / 2 - 7) * tilt * .12), P = (X, Y, w, h, c, d = 0) => { for (let i = 0; i < w; i += .5) F(s, X + i, t(X + i, .5, Y), .5, h, c, d); };
+    for (const o of [1, 0]) { for (let i = 0; i < 5; i += .5) { const w = 5.2 * Math.sqrt(1 - Math.pow((5 - i) / 5.6, 2)); if (o) P(7 - w - .5, 2.5 + i, w * 2 + 1, 1.5, HD_OUT); else P(7 - w, 3 + i, w * 2, .5, C, i < 1.5 ? 1 : i > 3.5 ? -1 : 0); } if (o) { P(1, 6.5, 12, 3, HD_OUT); } }
+    for (let i = 4; i < 11; i += 2) P(i, 5, .5, 2.5, C, -2); P(1.5, 7, 11, 2, C, 1); for (let i = 2; i < 12; i += 1.5) P(i, 7, .5, 2, C, -1); circ(s, 7, t(7, 0, 2.2), 1.9, HD_OUT); circ(s, 7, t(7, 0, 2.2), 1.5, '#dde2f0'); P(6.2, 1.2, 1, 1, '#f4f6ff'); });
+}
+function pxaHatTree(g, cx, h) { // h: где шапка сейчас, x0 y0 — место на ветке
+  const L = scene.layer, X0 = h.x0 - cx, Y0 = h.y0, twig = (x0, y0, x1, y1, w) => { for (const o of [1, 0]) for (let i = 0; i <= 80; i++) { const k = i / 80, X = Q2(X0 + x0 + (x1 - x0) * k), Y = Q2(Y0 + y0 + (y1 - y0) * k + Math.sin(k * 5) * .6), t = w * (1 - k * .5); if (o) F(g, X - .5, Y - .5, 1.5, t + 1, HD_OUT); else { F(g, X, Y, .5, t, '#6a4a34'); F(g, X, Y, .5, .5, '#8a6446'); } } };
+  F(g, X0 - 6, Y0 + 2, 13, 3, 'rgba(8,14,24,.35)');
+  twig(-17, 8, 12, .5, 2); twig(-3, 4, -1, -9, 1); // толстая ветка снизу и сучок, за который шапка зацепилась
+  pxaHat(g, h.x - cx, h.y, h.tilt); twig(3, 3, 13, -4, 1);
+  // листва кроны поверх края шапки: те же пиксели дерева, край рваный
+  for (const [dx, dy, r] of [[-17, 8.5, 3.4], [-7, 1.5, 3], [-3.5, 4, 2.4], [7, 2, 2.6]]) for (let j = -r; j < r; j += .5) for (let i = -r; i < r; i += .5) { if (Math.hypot(i, j * 1.25) + _hs(Math.round((dx + i) * 2) + 99, Math.round((dy + j) * 2) + 99, 5) * 1.4 > r) continue; const wx = Q2(h.x0 + dx + i), wy = Q2(Y0 + dy + j); g.drawImage(L, wx * 2, wy * 2, 1, 1, wx - cx, wy, .5, .5); }
+  for (const [x, y, c, f] of [[-9, 3.5, 0, 1], [-6.5, .5, 1, 0], [-5, 2.5, 0, 1], [-2, 3.5, 2, 1], [1, 2.5, 1, 0], [3.5, 3.5, 0, 1], [6, 1, 2, 0], [8, -1.5, 0, 1], [10, -4, 1, 0], [-11, 5.5, 2, 0], [5, .5, 1, 1]]) pxLeaf(g, X0 + x, Y0 + y, ['#4f8a42', '#3d7238', '#66a050'][c], f);
+}
+function pxaFx(g, cx) { if (itemHook) itemHook(g, cx); for (const p of pxaP) { if (p.sc !== scene) continue; const k = p.t / p.d; g.globalAlpha = (1 - k * k) * .85; if (p.leaf) pxLeaf(g, p.x - cx, p.y, p.c, Math.floor(p.t * 8) % 2); else F(g, p.x - cx, p.y, p.s, p.s, p.c); } g.globalAlpha = 1; }
 
 // ---------- кусты качаются, когда мимо проходят ----------
 let _pxaB = [];
@@ -9456,17 +9526,44 @@ const SND = {
   // люди
   scream(v = 0) { const p = [1, 1.18, .9][v % 3], o = _len(1.05); return _voice(o, 0, 1, k => p * (640 + 420 * Math.min(1, k * 7) - 190 * k) * (1 + .022 * Math.sin(k * 42)), k => [[980 + 120 * k, 210, 1], [1650, 260, .75], [3150, 420, .5]], k => _bell(.05, .3)(k) * .5, { jit: .025, rough: .12, noise: .1, tilt: .55 }); },
   gasp() { const o = _len(.45); _burst(o, 0, .28, 'bp', k => 1100 + 1300 * k, 1.4, 1, .16); return o; },
-  giggle(v = 0) { // живой смешок: выдох «х», короткая мягкая гласная, паузы неровные, к концу голос пропадает и остаётся дыхание
-    const o = _len(1.5), kid = v % 4, p = [365, 405, 262, 292][kid], sc = kid < 2 ? 1.12 : 1, N = 3 + Math.floor(_sr() * 2.4), A = [[820, 210, 1], [1420, 260, .5], [2850, 420, .16]], E = [[560, 170, 1], [1880, 280, .42], [2700, 400, .18]], M = _sr() < .5 ? A : E;
-    let t = .02, a = .8; const top = _rr(1.02, 1.14);
-    for (let i = 0; i < N; i++) {
-      const last = i === N - 1 && N > 3, h = _rr(.045, .07), d = _rr(.07, .1), f = p * top * (1 - i * .06) * _rr(.96, 1.04), fm = M.map(([F, b, g]) => [F * sc * _rr(.96, 1.04), b, g]);
-      for (const [F, b, g] of fm) _burst(o, t, h + d * .7, 'bp', F, F / (b * 2.6), g * a * (last ? .5 : .34), .022); _burst(o, t, h, 'bp', 3300, .8, a * .05, .02);
-      if (!last) _voice(o, t + h * .7, d, k => f * (1.05 + .05 * Math.sin(k * 3.1) - .2 * k), () => fm, k => _bell(.28, .62)(k) * .42 * a, { jit: .035, noise: .45, tilt: 1.55, max: 14 });
-      t += h + d + _rr(.035, .075) + i * .012; a *= _rr(.74, .9);
+  // живой смех: один выдох, порванный голосом на слоги «ха-ха-ха». Голос и дыхание идут через одно и то же «горло» (связки -> пять резонансов рта),
+  // поэтому «х» и гласная звучат одним человеком, а не отдельными шумами. 0, 1 — девочки, 2, 3 — мальчики, старше 3 — другие варианты
+  giggle(v = 0) {
+    const kid = v % 4, kind = (v >> 2) % 4, fem = kid < 2, U = _rr;
+    // высота голоса, длина горла, открытость рта: хихиканье закрытым ртом, звонкое «хе-хе», смех взахлёб, прыснул и рассмеялся
+    const base = [430, 385, 268, 300][kid] * U(.97, 1.04), sc = [1.17, 1.13, 1, 1.05][kid], open = [.35, .75, .9, .7][kind];
+    const N = [5, 4, 6, 5][kind] + (_sr() < .5 ? 1 : 0), per = [.168, .2, .158, .182][kind] * (fem ? .96 : 1.05), sy = []; let t = .03;
+    if (kind === 3) { sy.push({ t, h: .1, d: .03, f: base * .95, a: .28, snort: 1 }); t += .19; } // сначала прыснул
+    for (let i = 0; i < N; i++) { const k = i / (N - 1), p = per * (1 + .22 * k) * U(.92, 1.09), arc = i === 0 ? 1.06 : 1.2 - .36 * k; sy.push({ t, h: p * U(.36, .44), d: p * U(.46, .54), f: base * arc * U(.94, 1.07), a: (i === 0 ? .72 : 1 - .62 * k) * U(.86, 1.1), last: i === N - 1 }); t += p; }
+    const gasp = _sr() < .6 ? t + .07 : 0, D = t + (gasp ? .34 : .12), o = _len(D), n = o.length, sm = (x, e0, e1) => { const q = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return q * q * (3 - 2 * q); };
+    // плавные кривые: голос, дыхание, высота, рот
+    const st = 32, m = Math.ceil(n / st) + 1, AV = new Float32Array(m), AH = new Float32Array(m), F0 = new Float32Array(m), OP = new Float32Array(m);
+    for (let i = 0; i < m; i++) {
+      const x = i * st / SND_SR; let av = 0, ah = .012, f = base, op = .3;
+      for (const q of sy) { const u = x - q.t; if (u < -.03 || u > q.h + q.d + .09) continue; const on = q.h * .8, e = sm(u, on - .016, on + .02) * (1 - sm(u, on + q.d * .45, on + q.d + .035)), y = Math.max(0, Math.min(1, (u - on) / q.d));
+        av = Math.max(av, e * q.a * (q.last ? .55 : 1)); ah = Math.max(ah, (sm(u, 0, q.h * .55) * (1 - sm(u, on, on + .05)) * .5 + e * .16 + sm(u, on + q.d * .6, on + q.d) * (1 - sm(u, on + q.d, on + q.d + .08)) * .22) * q.a * (q.snort ? 1.5 : 1));
+        if (e > .02) f = q.f * (1 + .075 * Math.sin(Math.min(1, y * 1.5) * Math.PI) - .17 * y); op = Math.max(op, .3 + .7 * e); }
+      if (gasp && x > gasp) { const u = (x - gasp) / .24; if (u < 1) { ah = Math.max(ah, .2 * Math.pow(Math.sin(u * Math.PI), 1.5)); op = .5 + .3 * u; } }
+      AV[i] = av; AH[i] = ah; F0[i] = f; OP[i] = op;
     }
-    if (_sr() < .6) _burst(o, t + .05, .2, 'bp', k => (1300 + 900 * k) * sc, 1.3, .1, .09); // вдох после смеха
-    return _bq(o, 'lp', 5200, .7);
+    // связки: щель плавно открывается и резко смыкается, соседние толчки чуть разные
+    const ex = new Float32Array(n), oq = fem ? .68 : .62; let ph = 1, fr = base, sh = 1, dr = 0, lp = 0, tl = 0;
+    for (let i = 0; i < n; i++) {
+      const j = i / st | 0, w = i / st - j, L = q => q[j] + (q[j + 1] - q[j]) * w; if (ph >= 1) { ph -= 1; dr += (_nz() * .028 - dr) * .5; fr = 1 + dr + _nz() * .009; sh = 1 + _nz() * .09; }
+      ph += L(F0) * fr / SND_SR; const av = L(AV), g = ph < oq ? Math.pow(Math.sin(Math.PI * Math.pow(ph / oq, 1.7)), 1.6) : 0, dg = g - lp; lp = g;
+      const vo = dg * SND_SR / (L(F0) * 14) * av * sh; tl += (vo - tl) * (.6 + .35 * av); // тихий голос мягче громкого
+      ex[i] = tl + _nz() * L(AH) * (.55 + .75 * g * (av > .05 ? 1 : .6)) * .5;
+    }
+    // горло и рот: пять резонансов подряд; на выдохе первый шире и глуше, на гласной рот приоткрывается
+    const A = [330 + 430 * open, 1720 - 230 * open, 2780, 3750, 4700]; let y = ex;
+    const wob = U(-.03, .03);
+    A.forEach((F, q) => { const out = new Float32Array(n); let y1 = 0, y2 = 0, b0 = 0, c1 = 0, c2 = 0; for (let i = 0; i < n; i++) {
+      if (!(i & 31)) { const op = OP[i / st | 0], av = AV[i / st | 0], fq = Math.min(14500, F * sc * (1 + wob) * (q === 0 ? .66 + .34 * op : q === 1 ? 1.05 - .05 * op : 1)), bw = [95 + 210 * (1 - Math.min(1, av * 1.6)), 120, 190, 280, 380][q] * (fem ? 1.12 : 1), r = Math.exp(-Math.PI * bw / SND_SR); c1 = 2 * r * Math.cos(TAU * fq / SND_SR); c2 = -r * r; b0 = 1 - c1 - c2; }
+      const z = b0 * y[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = z; out[i] = z; } y = out; });
+    // губы (звук становится ярче) и чуть-чуть воздуха вокруг
+    let p0 = 0; for (let i = 0; i < n; i++) { const z = y[i] - .97 * p0; p0 = y[i]; o[i] = z; }
+    const e1 = SND_SR * .0113 | 0, e2 = SND_SR * .0191 | 0, r = o.slice(); for (let i = e2; i < n; i++) o[i] += r[i - e1] * .13 - r[i - e2] * .09;
+    return _bq(o, 'lp', 7600, .6);
   },
   kiss() { const o = _len(.3); _burst(o, 0, .05, 'bp', k => 1500 + 900 * k, 2.4, .5, .03); _burst(o, .062, .02, 'bp', 2500, 1.7, 1, .0006); _modes(o, .062, [[950, .25, .01, 1500]]); return o; },
   // сущность в трубе
@@ -9861,9 +9958,9 @@ async function classLesson2() {
   await waitPress(); sfx('paper'); objective(null);
   await talk([[null, 'На клочке тетрадного листа было написано: «Ты чего вечно один? Давай после уроков вместе домой? Я Даник».']]);
   const nc = await choose(['Написать: «Давай».', 'Написать: «Не знаю…»']);
-  sfx('paper'); sfx('scratch', { d: .25 });
+  sfx('paper'); sfx('scratch', { d: .25 }); me.hold = null;
   face(tch, me); emote(tch, '!', 1.2);
-  await talk([['Татьяна Александровна', 'Так. Кто там шуршит на задней парте?'], ['Даник', 'Никто! Это ветер.', 'smirk'], ['Татьяна Александровна', 'В закрытом классе. Ну-ну.', 'smirk']]);
+  await talk([['Татьяна Александровна', 'Так. Кто там шуршит на задней парте?', 'angry'], ['Даник', 'Никто! Это ветер.', 'smirk'], ['Татьяна Александровна', 'В закрытом классе. Ну-ну.', 'smirk']]);
   await talk(nc === 0 ? [['Даник', '(шёпотом) Отлично!']] : [['Даник', '(шёпотом) Ничего, всё равно пойдём.']]);
   sfx('schoolbell'); for (const d of [1.2, 1.5]) sfx('chair', { d, p: d - 1.4 }); toast('Звонок!', 1);
   await fade(1); closeDlg();
@@ -9905,7 +10002,7 @@ async function prologue() {
   await wait(1.2);
   await talk([[null, 'В новом месте у меня никого не будет.']]);
   pose = 'stand'; await wait(1.5);
-  await talk([['Папа', 'Андрей! Нам пора ехать!']]);
+  await talk([['Папа', 'Андрей! Нам пора ехать!', 'calm']]);
   closeDlg(); await wait(0.8);
   await talk([['Я', 'Иду, пап…', 'sad']]);
   closeDlg();
@@ -10054,33 +10151,8 @@ async function ch1() {
 }
 
 // ---------- Глава 2 ----------
-// банка переходит из рук в руки: замах, бросок и приём двумя руками
-function passCan(from, to) { from.hold = null; return passThing(from, to, 'can', .7).then(() => { to.hold = 'can'; }); }
-// предмет перелетает от одного к другому (записка, стаканчик Дошика)
-function passThing(from, to, kind, dur = 0.6) {
-  return new Promise(res => {
-    let k = -0.3, thrown = false; from.holdUp = true;
-    const d = Math.sign(to.x - from.x) || 1, hook = overlayHook;
-    const at = () => [from.x + d * 8, from.y - 12, to.x - d * 8, to.y - 12];
-    overlayHook = (g, cx, T2) => {
-      if (hook) hook(g, cx, T2);
-      const [fx, fy, tx, ty] = at(), q = clamp(k, 0, 1), sp = Math.floor(q * 8) % 2;
-      const x = k < 0 ? from.x + d * (2 - k * -14) : lerp(fx, tx, q), y = k < 0 ? fy + k * 4 : lerp(fy, ty, q) - Math.sin(q * Math.PI) * 9;
-      pxFly(g, kind, Math.round(x - cx), Math.round(y - 2), sp);
-    };
-    const f = dt => {
-      k += dt / dur;
-      const [fx, fy, tx, ty] = at();
-      // замах, бросок с вытянутой рукой, а получатель тянет обе руки навстречу
-      const h = k < 0 ? [from.x + d * (2 + k * 8), fy + k * 6] : k < .45 ? [fx + d * 2, fy - 2] : null;
-      from.gest = h && { near: h, far: [from.x + d * 3, from.y - 5] };
-      to.gest = k > .45 ? { near: [tx, ty], far: [tx + d * 2, ty + 1] } : null;
-      if (!thrown && k >= 0) { thrown = true; sfx('whoosh'); }
-      if (k >= 1.15) { frameHooks.delete(f); overlayHook = hook; from.gest = to.gest = null; from.holdUp = false; sfx(kind === 'note' ? 'paper' : 'clunk'); emote(to, '!', 0.7); res(); }
-    };
-    frameHooks.add(f);
-  });
-}
+// предмет переходит к другому человеку: рядом отдают из рук в руки, подальше бросают, а второй ловит ладонью
+const passThing = (from, to, kind) => pxaPass(from, to, kind);
 // руки тянутся к точке (повесить, взять, потрогать) и опускаются обратно
 // плавно подойти и подняться на нужное место без скачка
 function settle(a, x, y, dur = .55) {
@@ -10256,11 +10328,11 @@ async function ch2() {
   await explore({ targets: ['nastya'] });
   objective(null);
   const nst = A('nastya'); face(nst, me); face(me, nst);
-  await say('Настя', 'О, Пепси! Дай попить. Ты что, жадина?!', 'smirk');
+  await say('Настя', 'О, Пепси! Дай попить. Ты что, жадина?!', 'angry');
   const pc = await choose(['Нет, я не жадина! На.', 'Самому мало…']);
-  if (pc === 1) await talk([['Настя', 'Ну и жадина.', 'smirk'], ['Я', 'Ладно-ладно, держи. Я не жадина.', 'shame']]);
+  if (pc === 1) await talk([['Настя', 'Ну и жадина.', 'angry'], ['Я', 'Ладно-ладно, держи. Я не жадина.', 'shame']]);
   else await talk([['Я', 'Держи.', 'shy']]);
-  await passCan(me, nst);
+  await passThing(me, nst, 'can');
   nst.holdUp = true; sfx('can', { p: panAt(nst.x) * .5, vary: 0 }); await wait(0.9); nst.holdUp = false; await wait(0.3); nst.holdUp = true; sfx('pour'); await wait(0.6); nst.holdUp = false;
   emote(nst, 'note', 1.2);
   await wait(0.8);
@@ -10275,12 +10347,12 @@ async function ch2() {
       // дерево рядом с компанией (рисуем один раз в отдельный холст)
       const HX = YARD_TREES.reduce((b, x) => Math.abs(x - fed.x) < Math.abs(b - fed.x) ? x : b); // ближайшее к ребятам дерево
       scene.things.find(t => t.id === 'hattree').x = HX;
-      let holder = null;
-      overlayHook = (g, cx) => {
-        // тот, у кого шапка, держит её вытянутыми руками
+      let holder = null; hat.tilt = 0;
+      const hatSc = scene; itemHook = (g, cx) => { // шапка в общем свете двора: в темноте не горит
         if (holder && holder !== hat.by) holder.gest = null; holder = hat.on ? hat.by : null; if (holder) holder.gest = { near: [hat.x - 5, hat.y + 1], far: [hat.x + 5, hat.y + 1] };
-        if (!hat.on) return; const x = Math.round(hat.x - cx), y = Math.round(hat.y); pxHatFly(g, x, y); if (hat.by) for (const d of [-6.5, 4.5]) { F(g, x + d, y - 1, 2.5, 3, HD_OUT); F(g, x + d + .5, y - .5, 1.5, 2, '#f4c4a4'); } };
-      const hands = a => [a.x, a.y - 11];
+        if (!hat.on || scene !== hatSc) return; if (hat.tree) return pxaHatTree(g, cx, hat); const x = Math.round(hat.x - cx), y = Math.round(hat.y); pxaHat(g, x, y); if (hat.by) for (const d of [-6.5, 4.5]) { F(g, x + d, y - 1, 2.5, 3, HD_OUT); F(g, x + d + .5, y - .5, 1.5, 2, '#f4c4a4'); } };
+      const leafFall = n => { for (let i = 0; i < n; i++) pxaAdd({ x: hat.x + (Math.random() - .5) * 26, y: hat.y + Math.random() * 6, vx: (Math.random() - .5) * 16, vy: Math.random() * 6, g: 26, d: 1.6 + Math.random() * .9, leaf: 1, c: ['#4a7a3a', '#3a6430', '#5e8c42'][i % 3] }); };
+      const hands = a => [a.x, a.y - 6.5];
       const fly = (x0, y0, x1, y1, dur, h) => new Promise(res => { let t = 0; const f = dt => { t += dt / dur; const k = Math.min(1, t); hat.x = lerp(x0, x1, k); hat.y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * h; if (k >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
       await talk([['Федя', 'Так, только давайте без приколов с моей шапкой.'], ['Даша', 'Каких приколов?', 'smirk'], ['Настя', 'Мы вообще не понимаем, о чём ты.', 'smirk'], ['Тёма', 'Федь, да мы просто мимо шли.', 'smirk']]);
       // Настя подходит к Феде, Даша встаёт рядом с ней: шапка летит из рук в руки и не висит в воздухе
@@ -10292,21 +10364,21 @@ async function ch2() {
       face(nst, das); await wait(0.25); hat.by = null; sfx('whoosh');
       await fly(...hands(nst), ...hands(das), 0.4, 14); hat.by = das;
       await say('Даша', 'Держи, дерево!', 'laugh'); closeDlg(); face(das, { x: HX }); await wait(0.25); hat.by = null; sfx('whoosh');
-      await fly(...hands(das), HX + 8, 88, 0.7, 30); sfx('bush'); sfx('leaves', { v: .5, d: .1 });
-      await talk([['Федя', 'Опять?! Ну девочки!', 'scared'], ['Настя', 'Достанешь — твоя.', 'smirk']]);
+      await fly(...hands(das), HX + 8, 88, 0.7, 30); Object.assign(hat, { tree: true, x0: HX + 8, y0: 88, tilt: -1 }); leafFall(5); sfx('bush'); sfx('leaves', { v: .5, d: .1 });
+      await talk([['Федя', 'Опять?! Ну девочки!', 'angry'], ['Настя', 'Достанешь — твоя.', 'smirk']]);
       scene.things.find(t => t.id === 'hattree').hidden = false;
       objective('Помоги Феде: подойди к дереву');
       await explore({ targets: ['hattree'] });
       scene.things.find(t => t.id === 'hattree').hidden = true;
       for (let k = 0; k < 5; k++) {
         objective(`Тряси дерево — жми Пробел (${5 - k})`);
-        await waitPress(); sfx('shake');
-        const hx = hat.x; for (let i = 0; i < 4; i++) { hat.x = hx + (i % 2 ? 2 : -2); await wait(0.04); } hat.x = hx;
+        await waitPress(); sfx('shake'); if (Math.abs(HX - me.x) > 2) me.dir = Math.sign(HX - me.x); me.act = { n: 'reach', t0: T, d: .3 }; leafFall(4);
+        const hx = hat.x; for (let i = 0; i < 4; i++) { hat.x = hx + (i % 2 ? 2 : -2); await wait(0.04); } hat.x = hx; hat.y = 88 + (k + 1) * .5; hat.tilt = [-1, 0, 1, 1, 2][k]; // с каждым разом съезжает с ветки
         toast('Шух!', 0.3);
       }
       objective(null);
-      await fly(HX + 8, 88, fed.x, fed.y - 27, 0.6, 6); sfx('cloth');
-      hat.on = false; fed.look = FEDYA_HAT; overlayHook = null; sfx('good');
+      hat.tree = false; leafFall(8); await fly(HX + 8, 90, fed.x, fed.y - 27, 0.6, 6); sfx('cloth');
+      hat.on = false; fed.look = FEDYA_HAT; itemHook = null; sfx('good');
       await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh']]);
     }
   }
@@ -10395,7 +10467,7 @@ async function hideRound2(me, danik) {
   s.who[1][3] = 'phone'; sfx('type'); sfx('dial', { d: .15, v: .8, vary: 0 }); await wait(0.5);
   await talk([
     ['Даник', 'Алло. Ну что, всех нашли?', 'smirk'],
-    ['Влад', '(в трубке) Всех, кроме вас троих. Весь двор обошли! Вы где вообще?', 'wow'],
+    ['Влад', '(в трубке) Всех, кроме вас троих. Весь двор обошли! Вы где вообще?', 'angry'],
     ['Даник', 'Да ладно, ребята, мы всё же в тамбуре были.', 'smirk'],
     ['Влад', '(в трубке) Я же СТУЧАЛ!', 'angry'],
     ['Федя', 'А мы не открыли.', 'laugh'],
@@ -10410,7 +10482,7 @@ async function hideRound2(me, danik) {
   [vl, ks, ...others].forEach((a, i) => { a.hidden = false; a.tx = null; a.follow = null; a.y = GROUND; a.x = clamp(podX + away * (30 + i * 17), 10, 1330); face(a, me); });
   face(me, vl); face(danik, vl); face(fed, vl); cam = clamp(me.x - W / 2, 0, yard.w - W);
   await fade(0, false, 0.5);
-  await talk([['Влад', 'Нет, ну вы видели? Они реально сидели в тамбуре!', 'wow'], ['Настя', 'И даже меня не позвали.', 'smirk'], ['Я', 'Это секретное место.', 'smirk']]);
+  await talk([['Влад', 'Нет, ну вы видели? Они реально сидели в тамбуре!', 'wow'], ['Настя', 'И даже меня не позвали.', 'sad'], ['Я', 'Это секретное место.', 'smirk']]);
 }
 async function ch3() {
   await chapterCard('Глава 3', 'Лето', 'Прошёл год. Нам по 13.');
@@ -10479,7 +10551,7 @@ async function ch3() {
   addActor('cashier', LOOKS.cashier, 540, { dir: -1, lift: -7 });
   await fade(0, false, 0.3);
   checkpoint('c3shop');
-  await talk([['Даша', 'Берём всё, на что хватит. Только без лука, Федя.', 'smirk'], ['Федя', 'Один раз было!', 'shame'], ['Тёма', 'Я возьму колу и чипсы с беконом.'], ['Даник', 'А ты что любишь?'], ['Данила', 'Ну… сухарики. Если можно.', 'shy'], ['Даник', 'Конечно можно, ты чего.', 'happy']]);
+  await talk([['Даша', 'Берём всё, на что хватит. Только без лука, Федя.', 'smirk'], ['Федя', 'Один раз было!', 'angry'], ['Тёма', 'Я возьму колу и чипсы с беконом.'], ['Даник', 'А ты что любишь?'], ['Данила', 'Ну… сухарики. Если можно.', 'shy'], ['Даник', 'Конечно можно, ты чего.', 'happy']]);
   music('game');
   const got = await runMini(shopGame());
   music('summer');
@@ -10513,7 +10585,7 @@ async function ch3() {
   music('game');
   const w = await runMini(unoGame(['nastya', 'danik', 'brother', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya']));
   music('summer');
-  await talk(w === 'me' ? [['Даник', 'Да как так?!'], ['Настя', 'Новичкам везёт.', 'smirk']]
+  await talk(w === 'me' ? [['Даник', 'Да как так?!', 'angry'], ['Настя', 'Новичкам везёт.', 'smirk']]
     : w === 'nastya' ? [['Настя', 'Учитесь, мальчики.', 'smirk'], ['Я', 'Я просто дал тебе выиграть.', 'smirk'], ['Настя', 'Ага, конечно.', 'smirk']]
     : [['Данила', 'Так-то!']]);
   const LASTN = { me: 'Я', nastya: 'Настя', danik: 'Даник', brother: 'Данила' }, last = window.UNO_LAST;
@@ -10704,7 +10776,7 @@ async function ch4() {
     ['Настя', 'А мне всё равно, кто тут! Всё, понял? Всё!', 'angry'],
   ]);
   for (const [id] of bg) { const a = A(id); face(a, bn); emote(a, '…', 2.5); }
-  await talk([['Ксюша', 'Эй, вы чего…', 'scared'], ['Даник', 'Тихо. Не лезь.', 'sad']]);
+  await talk([['Ксюша', 'Эй, вы чего…', 'scared'], ['Даник', 'Тихо. Не лезь.', 'angry']]);
   const bc = await choose(['Ладно. Если ты так хочешь.', 'Подожди, давай поговорим…']);
   await talk(bc === 0 ? [['Настя', 'Да! Хочу!', 'angry']] : [['Настя', 'Не о чем говорить!', 'angry']]);
   emote(bn, 'sweat', 2);
@@ -11068,7 +11140,7 @@ async function pipesQuest() {
   await fade(0, false, 0.5);
   await talk([[null, 'Внутри было темно, сыро и очень гулко.']]);
   objective('Иди по трубе →');
-  banter([['dasha', 'Тут так гулко…']]);
+  banter([['dasha', 'Тут так гулко…', 'scared']]);
   await explore({ reach: 200 });
   me.moving = false;
   await talk([['Ксюша', 'Тут какая-то бумажка… «Беги отсюда»?', 'wow'], ['Влад', 'Это кто-то прикалывается.', 'smirk'], ['Даша', 'Я хочу назад…', 'scared']]);
@@ -11123,7 +11195,7 @@ async function pipesQuest() {
     ['Даник', 'Ха-ха-ха! Это были мы!'],
     ['Федя', 'Шарики лопали мы с Даником. А картинку Андрей повесил.', 'laugh'],
     ['Ксюша', 'Вы с ума сошли!', 'angry'],
-    ['Даша', 'Я кричала так, что чуть голос не потеряла.', 'shame'],
+    ['Даша', 'Я кричала так, что чуть голос не потеряла.', 'angry'],
     ['Настя', 'Придурки… но это было смешно.', 'smirk'],
     [null, 'Мы напугали всех. Не было только моего брата Данилы и Тёмы. Остальные хохотали до вечера.'],
   ]);
@@ -11197,7 +11269,7 @@ async function ch5() {
   banter([['egor', 'Видишь, уже идёшь и не киснешь.'], ['me', 'Ну вышел, вышел.']]);
   await explore({ reach: 300 });
   await talk([['Егор', 'Завтра вместе в школу. Я зайду за тобой в восемь.', 'happy'], ['Я', 'Тебе до меня три подъезда идти.', 'smirk'], ['Егор', 'Вот именно. Так что не отвертишься.', 'smirk']]);
-  banter([['egor', 'Что в наушниках было?'], ['me', 'Да так. Грустное.']]);
+  banter([['egor', 'Что в наушниках было?'], ['me', 'Да так. Грустное.', 'sad']]);
   await explore({ reach: 560 });
   await talk([
     [null, 'Егор провёл со мной всю зиму. Мы гуляли, ходили в школу, болтали обо всём.'],
@@ -11461,14 +11533,14 @@ async function mudScene() {
   await talk([
     ['Настя', 'Ха-ха-ха! Ты… ты весь в грязи!', 'laugh'],
     ['Даша', 'Я не могу… ха-ха-ха… стой так, не двигайся!'],
-    ['Я', 'Очень смешно. Прям обхохочешься.', 'smirk'],
+    ['Я', 'Очень смешно. Прям обхохочешься.', 'angry'],
     ['Настя', 'Прости… ха-ха… но это правда смешно.', 'shame'],
     ['Егор', 'Пошли в Виталюр, там туалет. Хоть отмоешься.'],
   ]);
   egor.follow = 'me'; egor.gap = 16;
   th('shop').hidden = false;
   objective('Иди с Егором в Виталюр →');
-  banter([['egor', 'С тебя прям капает.'], ['me', 'Не смешно.'], ['egor', 'Очень смешно. Но я с тобой.']]);
+  banter([['egor', 'С тебя прям капает.'], ['me', 'Не смешно.', 'angry'], ['egor', 'Очень смешно. Но я с тобой.']]);
   await explore({ targets: ['shop'] });
   objective(null);
   await goThrough('vitalur');
@@ -11559,7 +11631,7 @@ async function ch6() {
   await talk([['Настя', 'Вот мой дом. Идём на третий этаж, кипяток у меня есть.', 'happy']]);
   nastya.follow = 'me'; nastya.gap = 30;
   objective('Иди к подъезду Насти →');
-  banter([['nastya', 'Только на площадке не орите.'], ['dasha', 'Мы всегда тихие.'], ['me', 'Ага, конечно.']]);
+  banter([['nastya', 'Только на площадке не орите.', 'angry'], ['dasha', 'Мы всегда тихие.'], ['me', 'Ага, конечно.']]);
   await explore({ targets: ['door'] });
   objective(null);
   nastya.follow = null; dasha.follow = null;
@@ -11585,11 +11657,13 @@ async function ch6() {
   await talk(dq === 0 ? [['Даша', 'Ага. «Просто друзья». Ну-ну.', 'smirk'], ['Я', 'Чего «ну-ну»?', 'shy'], ['Даша', 'Ничего. Сам поймёшь.', 'smirk']]
     : [['Даша', 'Ну, ей с тобой весело. Это я тебе как подруга говорю.', 'happy'], ['Я', '…Правда?', 'shy'], ['Даша', 'Я ничего не говорила.', 'smirk']]);
   await wait(0.8);
-  n.x = 272; await comeOut('stairs', n);
+  n.x = 272; n.hold = 'cup'; await comeOut('stairs', n);
   emote(n, 'heart', 0.1);
   await talk([['Настя', 'Та-дам! Три Дошика, горячие. Осторожно, не облейтесь.', 'happy']]);
-  await walkTo(n, 204, 40); face(n, m);
-  face(n, d); await passThing(n, d, 'cup'); d.hold = 'cup'; face(n, m); await passThing(n, m, 'cup'); m.hold = 'cup'; n.hold = 'cup';
+  // стаканчики горячие: Настя подходит к каждому и отдаёт из рук в руки
+  await walkTo(n, d.x + 17, 44); face(d, n); await passThing(n, d, 'cup'); await wait(.25); n.hold = 'cup'; await wait(.2);
+  await walkTo(n, m.x + 17, 48); await passThing(n, m, 'cup'); await wait(.25); n.hold = 'cup'; await wait(.2);
+  await walkTo(n, 204, 48); face(n, m); face(d, m);
   emote(m, 'note', 1.5); emote(d, 'note', 1.5);
   music('love');
   sfx('noodles', { d: .5 }); sfx('noodles', { d: 1.7, v: .7, p: .4 }); await talk([
