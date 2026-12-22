@@ -174,6 +174,7 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 #menu,#pmenu{position:relative}
 #menu{transition:opacity .16s ease-in,transform .16s ease-in}#menu.out{opacity:0;transform:translateX(-1.6cqw);pointer-events:none}
 #menu .btn{animation:bin .3s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i,0)*28ms)}
+#title{isolation:isolate}#menu.gone{pointer-events:none}#menu.gone .glide{animation:none}#title.bye{opacity:0;transition:opacity .45s ease-in}
 @keyframes bin{from{opacity:0;transform:translateX(-1.8cqw)}}
 .btn{transition:filter .16s,color .16s,transform .12s,padding .16s}.btn.sel{filter:brightness(1.08)}.btn:active{transform:translateY(.12em);filter:brightness(.9)}
 .btn::before{transition:transform .18s,opacity .18s;visibility:visible;opacity:0;transform:translateX(-.35em)}.btn.sel::before,.btn:focus-visible::before{opacity:1;transform:none}
@@ -11615,19 +11616,19 @@ async function titleScreen(after) {
   };
   items = mainItems();
   return new Promise(res => {
-    let sel = 0, bs = [], swap = false;
+    let sel = 0, bs = [], swap = false, gone = false;
     const turn = it => { swap = true; uiSwap(menu, () => { items = it; build(); swap = false; }); };
     const build = () => {
       menu.innerHTML = ''; sel = 0; menu.classList.toggle('compact', items.length > 4);
       bs = items.map(([s, ch, cp], i) => {
         const b = document.createElement('button'); b.className = ch === -1 || ch === -3 ? 'btn half' : 'btn'; b.textContent = s; b.style.setProperty('--i', i);
-        b.addEventListener('click', () => go(ch, cp)); b.addEventListener('pointerenter', () => { sel = i; mark(); });
+        b.addEventListener('click', () => go(ch, cp)); b.addEventListener('pointerenter', () => { if (gone || swap) return; sel = i; mark(); });
         menu.appendChild(b); return b;
       });
       mark();
     };
-    const mark = () => bs.forEach((b, i) => b.classList.toggle('sel', i === sel));
-    build();
+    const mark = () => { if (!gone) bs.forEach((b, i) => b.classList.toggle('sel', i === sel)); };
+    menu.inert = false; menu.classList.remove('out', 'gone'); build();
     fade(0, false, 0.35); // фон, название и кнопки проявляются вместе, одним кадром
     const kh = e => {
       if (['ArrowDown', 'KeyS'].includes(e.code)) { sel = (sel + 1) % bs.length; mark(); e.preventDefault(); }
@@ -11637,17 +11638,16 @@ async function titleScreen(after) {
     };
     const ph = () => { if (pressed.down) { sel = (sel + 1) % bs.length; mark(); } if (pressed.up) { sel = (sel + bs.length - 1) % bs.length; mark(); } if (pressed.a) go(items[sel][1], items[sel][2]); };
     addEventListener('keydown', kh); frameHooks.add(ph);
-    let gone = false;
     async function go(ch, cp) {
       if (gone || swap) return;
       if (ch === -1) { turn([['Пролог: прощание со старым домом', 100]].concat(NAMES.map((s, k) => [s, k])).concat([['Эпилог: комната с Настей', 101], ['Титры', 102], ['Назад', -2]])); return; }
       if (ch === -3) { settings.open(); return; }
       if (ch === -2) { turn(mainItems()); return; }
-      gone = true;
+      gone = true; menu.inert = true; menu.classList.add('gone'); t.classList.add('bye'); // выбор сделан: меню больше не слушает ни мышь, ни клавиши и гаснет вместе с фоном
       removeEventListener('keydown', kh); frameHooks.delete(ph);
       unlockAudio();
       await fade(1, false, 0.6);
-      t.classList.remove('on'); overlayHook = null;
+      t.classList.remove('on', 'bye'); overlayHook = null;
       res({ ch, cp: cp || null });
     }
   });
