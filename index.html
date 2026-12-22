@@ -4749,6 +4749,19 @@ const PX_HEAD = {
     '.........oSSsssssssssSSo....',
     '..........ooSSSSSSSSSoo.....'],
 };
+// кудри: силуэт с завитками по краю, внутри прядки-пружинки от макушки
+PX_HEAD.curly = (() => {
+  const A = PX_HEAD.curly.map(r => r.split('')), face = c => 'spwWeEinmSb'.includes(c), S = ['......oo..ooo..oo...........', '....oohhoohhhoohhooo........', '...ohhhhhhhhhhhhhhhhoo......', '..ohhhhhhhhhhhhhhhhhhho.oo..', '..ohhhhhhhhhhhhhhhhhhhhohho.', '.ohhhhhhhhhhhhhhhhhhhhhhhhho', '.ohhhhhhhhhhhhhhhhhhhhhhhho.', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', '.ohhhhhhhhhhhhhhhhhhhhhhhho.', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', '.ohhhhhhhhhhhdhhhhdhhhhdhho.', 'ohhhhhhhhhhhdsdhhdssdhdsdhdo', 'ohhhhhhhdhdhssdhhdsssddssdho', '.ohhhhhhhdhdsppppssssssppppo', '.ohhhhhhhhdspwWeEpssssWeEpSo', '.ohhhhhhhhdsswEEEssssswEESSo', '..ohhhhhhhdsswEeisssssEeiSSo', '...ohhohhddssieessssssieeSo.', '....oo.ooodsssssssssnssssSo.'].map(r => r.split(''));
+  const M = A.map((r, y) => (y < S.length ? S[y] : r).slice()), was = M.map(r => r.slice());
+  // локоны-пружинки внахлёст: светлый виток, тёмный промежуток, между прядями тень
+  for (let y = 0; y < S.length; y++) for (let x = 0; x < 28; x++) if (was[y][x] === 'h') M[y][x] = 'd';
+  const L = [[14, 5, 3, 21, -2, 0], [16, 5, 26, 17, 1.5, .5], [14, 4, 1, 14, -2, .4], [13, 4, 7, 20, -1, .7], [17, 3, 27, 9, 1, .2], [12, 3, 1, 7, -1, .1], [14, 3, 5, 1, -.6, .6], [15, 2, 22, 3, .6, .3], [14, 3, 8, 15, -1.6, .2], [17, 3, 23, 14, 1.4, .7], [15, 2, 13, 14, -1, .5], [17, 2, 18, 13, .8, 0]];
+  for (const [x0, y0, x1, y1, bow, ph] of L) { const n = 40, len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len, pt = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, b = Math.sin(t * Math.PI) * bow; pt.push([x0 + (x1 - x0) * t + b, y0 + (y1 - y0) * t]); }
+    for (let y = 0; y < S.length; y++) for (let x = 0; x < 28; x++) { if (was[y][x] !== 'h') continue; let bd = 9, bi = 0; pt.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; bi = i; } }); if (bi === 0 && bd > 1) continue; const sd = (x - pt[bi][0]) * uy - (y - pt[bi][1]) * ux, f0 = (bi / n * len + sd * .8) / 4.2 + ph, f = f0 - Math.floor(f0), r = 2 + (f > .3 && f < .9 ? .55 : -.2); if (bd > r) continue;
+      M[y][x] = f < .22 || bd > r - .55 && sd < 0 && f < .5 ? 'd' : f > .45 && f < .8 && sd > -1.4 && sd < 1.3 ? (y > 1 && y < 6 && x < 15 && x > 6 ? 'I' : 'H') : 'h'; } }
+  return M.map(r => r.join(''));
+})();
 // брат: волосы прилегают к голове, почти без объёма, чёлка вправо
 PX_HEAD.flat = ['............................',
   '............................',
@@ -4971,7 +4984,7 @@ function pxSprite(L, pose, dir) {
     if (m === 'top' && (mat(x - 1, y) === 'arm' || mat(x - 2, y) === 'arm') && x > 16) k -= .9;
     if (m === 'hair' && !hd) k -= 1;
     if (m === 'skin' || (m === 'arm' && M.arm === M.skin)) k = Math.max(-2, k);
-    if (m === 'hair') k += hairK + (_rv(x * .95 + y * .1 + 20, y / 6 + 9, 31) - .5) * 2.2; else if (m !== 'skin' && m !== 'shoe') k += (_rv(x * .6 + 11, y * .3 + x * .1 + 5, 32) - .5) * 1.3 + (clothK.test(M[m]) ? .5 : 0);
+    if (m === 'hair') k += hairK + (sty === 'curly' ? .5 + (ch === 'd' ? -.7 : 0) : (_rv(x * .95 + y * .1 + 20, y / 6 + 9, 31) - .5) * 2.2); else if (m !== 'skin' && m !== 'shoe') k += (_rv(x * .6 + 11, y * .3 + x * .1 + 5, 32) - .5) * 1.3 + (clothK.test(M[m]) ? .5 : 0);
     let col = _pxRich(M[m === 'arm' ? 'arm' : m], k);
     // кромка: справа холодный отсвет неба, слева сверху тёплый
     const edge = (xx, yy) => !filled(xx, yy) || (Lg[yy][xx] === 'o' && !filled(xx * 2 - x, yy * 2 - y));
@@ -7851,9 +7864,25 @@ function pavDraw(id, mood, talk, blink, bg) {
     case 'buzz': for (let y = 13; y < 34; y++) for (let x = 12; x < 54; x++) { const d = (x - CX) / 18, q = d * d + ((y - 32) / 19) ** 2; if (q > 1) continue; const ed = 24 + Math.abs(d) ** 3 * 9; if (y > ed) continue; let k = 1 - (y - 13) / 9 - Math.max(0, d) * 1.6; if (y > 15 && y < 20 && d < .1 && d > -.6) k += 1.2; if (_hs(x, y, 9) < .22) k += _hs(x, y, 4) < .5 ? 1 : -1; if (y > ed - 1.2) k = -2.4; put(x, y, _pvHair(H, k), 5); } break;
     case 'tower': cap(32, 32, 18, 18, 21, 5, -1.4); m([[17, 22], [15.5, 27], [16.5, 33]], 4.5, { hl: 99, k: -1 });
       lock([[48, 24], [51, 15], [43, 6]], 10, { hl: 6 }); lock([[41, 25], [45, 13], [36, 3]], 12, { hl: 7 }); lock([[33, 25], [36, 12], [27, 3]], 12, { hl: 7 }); lock([[25, 25], [26, 14], [18, 6]], 11, { hl: 7 }); lock([[19, 25], [17, 18], [13, 12]], 7, { hl: 5 }); break;
-    case 'curly': { const L = []; for (let r = 0; r < 9; r++) for (let q = 0; q < 9; q++) { const x = 8 + q * 6.1 + (r % 2) * 3 + (_hs(q, r, 3) - .5) * 2, y = 8 + r * 4.9 + (_hs(r, q, 5) - .5) * 1.6, dx = Math.abs(x - 32.5); if ((dx / 23) ** 2 + ((y - 27) / 21) ** 2 > 1.05 && !(y > 27 && y < 45 && dx < 23.5)) continue; if (y > 22 + Math.max(0, dx - 3) * .75 && dx < 16.5) continue; if (y > 47) continue; L.push([x, y, 4.1 + _hs(q, r, 7) * .8]); }
-      cap(32, 27, 20, 18, 18, 5, -2.4);
-      for (const [x0, y0, r] of L) { const s = _hs(x0 | 0, y0 | 0, 2) < .5 ? 1 : -1; for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const dx = (x - x0) / r, dy = (y - y0) / r, d = Math.hypot(dx, dy); if (d > 1) continue; let k = -(dx * .8 + dy * 1.1) * 1.7 + .3 - Math.max(0, y0 - 30) / 14; if (d > .8 && dx * .6 + dy > .1) k = -3; else { const a = Math.atan2(dy, dx * s); if (d > .34 && d < .62 && a > -.6 && a < 2.2) k -= 1.7; } if (x > 46) k -= .5; put(x, y, _pvHair(H, k), 5); } } break; }
+    case 'curly': { // живые кудри: каждая прядь закручена пружинкой, кончик загнут
+      const coil = (P0, w, pitch, k0 = 0, ph = 0) => {
+        const pt = []; let l = 0; for (let i = 0; i <= 60; i++) { const t = i / 60, q = 1 - t, [a, b, c] = P0, x = q * q * a[0] + 2 * q * t * b[0] + t * t * c[0], y = q * q * a[1] + 2 * q * t * b[1] + t * t * c[1]; if (i) l += Math.hypot(x - pt[i - 1][0], y - pt[i - 1][1]); pt.push([x, y, l]); }
+        const wig = pt.map(([x, y, l], i) => { const a = pt[Math.max(0, i - 1)], b = pt[Math.min(60, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = Math.sin((l / pitch + ph) * Math.PI) * w * .2; return [x - (b[1] - a[1]) / L * m, y + (b[0] - a[0]) / L * m, l]; });
+        const xs = wig.map(p => p[0]), ys = wig.map(p => p[1]);
+        for (let y = Math.max(0, Math.floor(Math.min(...ys) - w)); y <= Math.max(...ys) + w; y++) for (let x = Math.floor(Math.min(...xs) - w); x <= Math.max(...xs) + w; x++) {
+          let bd = 99, bi = 0; for (let i = 0; i <= 60; i++) { const d = Math.hypot(x - wig[i][0], y - wig[i][1]); if (d < bd) { bd = d; bi = i; } }
+          const t = bi / 60, a = wig[Math.max(0, bi - 1)], b = wig[Math.min(60, bi + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let u = ((x - wig[bi][0]) * -(b[1] - a[1]) + (y - wig[bi][1]) * (b[0] - a[0])) / L;
+          const ln = wig[bi][2], f0 = (ln + u * .75) / pitch + ph, f = f0 - Math.floor(f0), r = w / 2 * (.84 + .2 * Math.sin(Math.PI * f)) * (t > .8 ? 1 - (t - .8) * 2.2 : 1); if (bd > r) continue; u /= r;
+          let k = f < .2 ? -2.7 : f < .36 ? -.7 : f < .7 ? 1.3 : 0; if (f > .42 && f < .62 && Math.abs(u) < .45) k += 1; if (Math.abs(u) > .78) k -= 1.3;
+          k += k0 - Math.max(0, x - 38) / 13 - Math.max(0, y - 30) / 15 - (y < 14 ? -.5 : 0); put(x, y, _pvHair(H, k), 5); }
+      };
+      cap(32, 27, 20, 19, 19, 5, -2.2); m([[17, 17], [12, 27], [14, 42]], 9, { hl: 99, k: -2.2 });
+      // бока, макушка веером, чёлка внахлёст
+      for (const [P0, w, k, ph] of [
+        [[[15, 20], [6, 27], [10, 37]], 6.4, -.6, .1], [[[50, 20], [59, 27], [55, 37]], 6.4, -.8, .5], [[[17, 25], [9, 35], [14, 46]], 6.4, -.3, .6], [[[48, 25], [56, 35], [51, 46]], 6.4, -.7, .2], [[[19, 24], [14, 33], [18, 41]], 5.2, .1, .3], [[[46, 24], [51, 33], [47, 41]], 5.2, -.4, .7],
+        [[[21, 16], [11, 12], [8, 21]], 6.2, 0, .4], [[[44, 16], [54, 12], [57, 21]], 6.2, -.6, .2], [[[25, 13], [18, 6], [12, 13]], 6.2, .2, .1], [[[40, 13], [47, 6], [53, 13]], 6.2, -.3, .5], [[[29, 12], [27, 5], [19, 8]], 6, .2, .6], [[[36, 12], [38, 5], [46, 8]], 6, 0, .3], [[[32, 13], [34, 6], [30, 6]], 6, .3, .2],
+        [[[24, 11], [13, 16], [14, 29]], 6.4, .1, .3], [[[41, 11], [52, 16], [51, 29]], 6.4, -.4, .8], [[[27, 10], [18, 17], [20, 30]], 6.2, .3, .7], [[[38, 10], [47, 17], [45, 30]], 6.2, -.1, .1], [[[35, 9], [43, 16], [39, 28]], 6.2, .2, .5], [[[30, 9], [22, 16], [26, 27]], 6.2, .4, .2], [[[32, 8], [36, 16], [32, 26]], 6, .5, .6]]) coil(P0, w, 4.8, k, ph);
+      break; }
     case 'tail': cap(32, 28, 19.5, 19, 19); m([[17, 18], [14, 26], [15, 38]], 6, { hl: 4 }); lock([[42, 12], [36, 15], [23, 22], [17, 32]], 9, { hl: 9 }); lock([[42, 12], [38, 17], [30, 23], [24, 29]], 8.5, { hl: 8 }); lock([[42, 11], [42, 18], [37, 25], [33, 28]], 7, { hl: 5 }); lock([[42, 11], [47, 17], [49, 24], [50, 34]], 8, { hl: 5 }); box(48, 20, 3, 5, '#e8424a', 7); box(48, 20, 1, 4, '#ff8a80', 7); break;
     case 'scarf': { // платок, завязанный под подбородком, из-под него седые волны
       m([[33, 15], [27, 18], [20, 23], [17, 31]], 6.5, { hl: 4 }); m([[31, 16], [26, 20], [22, 23]], 4, { hl: 3, k: .6 });
@@ -8097,7 +8126,9 @@ function shopGame() {
       for (const it of items) it.y += it.v * dt;
       for (const h of helpers) {
         if (!h.goal || !items.includes(h.goal)) h.goal = items.filter(it => it.y > 40 && it.y < 140 && (ITEMS[it.k].good || (h.onion && Math.random() < 0.004)) && !helpers.some(o => o !== h && o.goal === it) && Math.abs(it.x - me.x) > 30).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] || null;
-        const gx = h.goal ? h.goal.x : h.home + Math.sin(T + h.home) * 14, d = gx - h.x;
+        let gx = h.goal ? h.goal.x : h.home + Math.sin(T + h.home) * 14;
+        for (const o of [...helpers.filter(o => o !== h), me]) if (Math.abs(gx - o.x) < 24 || Math.abs(h.x - o.x) < 22) { let sd = Math.sign(h.x - o.x) || (h.home < 160 ? -1 : 1); if (o.x + sd * 24 < 12 || o.x + sd * 24 > W - 12) sd = -sd; gx = o.x + sd * 24; } // ребята не стоят друг в друге
+        const d = gx - h.x;
         if (Math.abs(d) > 1.5) { h.x = clamp(h.x + Math.sign(d) * Math.min(Math.abs(d), 62 * dt), 12, W - 12); h.dir = Math.sign(d); h.isMoving = true; h.walkT += dt; } else { h.isMoving = false; h.walkT = 0; }
       }
       items = items.filter(it => {
