@@ -186,6 +186,13 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 /* заголовок: тонкие буквы, тёплый свет от кремового к золотому и мягкое сияние, как у окон */
 #title h1,#card .t,#pause h2{font-family:"Handjet",monospace;font-weight:600;color:transparent;text-shadow:none;background:linear-gradient(#fff6d0 20%,#ffd35c 80%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(.03em 0 0 #1a1024) drop-shadow(-.03em 0 0 #1a1024) drop-shadow(0 .03em 0 #1a1024) drop-shadow(0 -.03em 0 #1a1024) drop-shadow(0 0 .16em rgba(255,176,72,.55))}
 #title h1{font-size:clamp(32px,7.6cqw,122px);line-height:1;letter-spacing:.01em}
+/* заставка главы: за текстом живая сцена, сверху ночная тень, чтобы буквы читались */
+#card.pic{justify-content:flex-start;gap:.9cqw;padding:7.5cqw 4cqw 0;background:linear-gradient(rgba(16,10,40,.86),rgba(16,10,40,.72) 36%,rgba(16,10,40,.3) 58%,rgba(16,10,40,0) 72%)}
+#card .n{color:#ffe9c0;background:#4a2f7c;border:max(2px,.3cqw) solid #1a1024;box-shadow:inset 0 max(1px,.18cqw) 0 #8a64c8,inset 0 max(-1px,-.18cqw) 0 #2e1c56;padding:.12em .8em .16em;font-size:clamp(14px,2.5cqw,38px);letter-spacing:.06em}
+#card .t{font-size:clamp(28px,7.4cqw,118px)}
+#card .s{color:#fff4e0;opacity:1;text-shadow:.06em .06em 0 #1a1024,-.04em 0 0 #1a1024,0 -.04em 0 #1a1024;font-size:clamp(15px,2.9cqw,42px)}
+#card .ln{display:flex;align-items:center;gap:1.4cqw}#card .ln i{width:13cqw;height:max(2px,.32cqw);background:repeating-linear-gradient(90deg,#ffd35c 0 max(4px,.64cqw),transparent 0 max(8px,1.28cqw))}
+#card .ic canvas{display:block;width:4.1cqw;height:4.1cqw;image-rendering:pixelated}
 #title .save{font-weight:500;color:#8fe89a;font-size:clamp(15px,2.7cqw,34px)}#title .save::before{background:#8fe89a;width:.4em;height:.4em}
 #title .sub{font-weight:500;color:#f6ecdc;font-size:clamp(16px,2.9cqw,37px)}#title .ph{width:.8em;height:.69em;animation:none}#title .ph path{fill:#ff5a78}
 </style>
@@ -201,7 +208,7 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
       <div id="menu"></div>
       <div id="rot">Поверни телефон горизонтально — так удобнее</div>
     </div>
-    <div id="card" class="ov"><div class="n"></div><div class="t"></div><div class="s"></div></div>
+    <div id="card" class="ov"><div class="n"></div><div class="t"></div><div class="ln"><i></i><span class="ic"></span><i></i></div><div class="s"></div></div>
     <div id="phone" class="ov"><div class="ph"><div class="hd"><canvas id="phav" width="14" height="14"></canvas><span>Настя</span></div><div class="ms"></div><div class="ft"></div></div></div>
     <div id="letter" class="ov"></div>
     <div id="obj"></div>
@@ -9375,6 +9382,56 @@ function pxaBush(g, cx) {
     for (let y = Math.floor(top); y < b.y; y++) { const k = (b.y - y) / (b.y - top), dx = Q2(Math.sin(u * 20) * 1.5 * (1 - u / .7) * k); if (dx) g.drawImage(L, Math.max(0, (b.x - R) * 2), y * 2, R * 4, 2, x - R + dx, y, R * 2, 1); }
     g.restore(); }
 }
+
+</script>
+<script>
+// ===== Заставка главы: место и время года этой главы живьём, герои идут по кадру, сверху название =====
+// значки 13x13: свой для каждой главы
+const PXC_ICON = {
+  book: ['.............', '.oooooo.ooooo', '.oaaaaaoaaaao', '.oabbbaoabbao', '.oaaaaaoaaaao', '.oabbbaoabbao', '.oaaaaaoaaaao', '.oabbbaoabbao', '.oaaaaaoaaaao', '.occcccocccco', '..oooooooooo.', '.............', '.............'],
+  moon: ['....oooo.....', '..ooaaao.....', '.oaaaao....y.', '.oaaao.......', 'oaaaao...y...', 'oaaaao.......', 'oaaaao.....o.', 'oaaaaao...oao', '.oaaaaaoooao.', '.obaaaaaaaao.', '..obbaaaaoo..', '...ooobboo...', '......oo.....'],
+  sun: ['......y......', '.y....y....y.', '..y.ooooo.y..', '...oaaaaao...', '..oaaaaaaao..', '..oaaaaaaao..', 'yyoaaaaaaaoyy', '..oaaaaaabo..', '..oaaaaabbo..', '...oabbbbo...', '..y.ooooo.y..', '.y....y....y.', '......y......'],
+  leaf: ['.........oo..', '......ooobao.', '....ooaabaao.', '...oaaabaaao.', '..oaaaabaaao.', '..oabaabaao..', '.oaaabbaaao..', '.oaaaabaao...', '.oabbbaao....', '..oabaoo.....', '..oboo.......', '.obo.........', '.oo..........'],
+  pipe: ['...ooooooo...', '..oaaaaaaao..', '.oabbbbbbbao.', 'oabcccccccbao', 'oabccyccycbao', 'oabcyycyycbao', 'oabcccccccbao', 'oabcycycycbao', 'oabccyyyccbao', 'oabcccccccbao', '.oabbbbbbbao.', '..oaaaaaaao..', '...ooooooo...'],
+  snow: ['......a......', '....a.a.a....', '..a..aaa..a..', '...a..a..a...', '.a..a.a.a..a.', '..a..aaa..a..', 'aaaaaaaaaaaaa', '..a..aaa..a..', '.a..a.a.a..a.', '...a..a..a...', '..a..aaa..a..', '....a.a.a....', '......a......'],
+  flower: ['.....ooo.....', '....oaaao....', '..oooaaaooo..', '.oaaaobbbaao.', '.oaaabyybaao.', '.oaaabyybaao.', '..ooaobboao..', '...oaaoaao...', '....oogoo....', '......g.gg...', '..gg..ggg....', '...gggg......', '......g......'],
+  cup: ['...y...y.....', '....y...y....', '...y...y.....', '.ooooooooooo.', 'oaaaaaaaaaaao', '.oboooooooco.', '.obbbbbbbbco.', '.occcccccc o.', '..occcccc o..', '..obbbbbbco..', '..obbbbbbco..', '...ooooooo...', '.............'],
+  heart: ['.............', '..ooo...ooo..', '.oaaao.oaaao.', 'oayyaaoaaaaao', 'oayaaaaaaaaao', 'oaaaaaaaaaabo', 'oaaaaaaaaaabo', '.oaaaaaaaabo.', '..oaaaaaabo..', '...oaaaabo...', '....oaabo....', '.....obo.....', '......o......'],
+};
+const PXC_COL = { book: ['#fff4dc', '#8a84a8', '#e8604a'], moon: ['#ffeeb0', '#e8b860', '#fff6d0'], sun: ['#ffd84a', '#ff9a3a', '#ffb84a'], leaf: ['#f0902e', '#b8481e', '#f0c040'], pipe: ['#a8acc4', '#6a6e90', '#1a1430'], snow: ['#e4f4ff', '#a8d0f4', '#fff'], flower: ['#ff9ac0', '#d85a8a', '#fff'], cup: ['#fff4dc', '#f0a030', '#e0443a'], heart: ['#ff5a78', '#c02a58', '#ffd0dc'] };
+// w — откуда и куда идёт герой; остальные за ним
+const PXC = {
+  'Новенький': { ic: 'book', sc: () => rich(sceneHome(), 'day'), x: 480, cast: ['me'] },
+  'Год спустя': { ic: 'leaf', sc: () => rich(sceneHome(), 'day'), wt: 'leaves', x: 900, cast: ['me', 'danik'] },
+  'Прятки у 18-го дома': { ic: 'moon', sc: () => rich(sceneYard18(), 'night'), x: 420, cast: ['danik', 'me', 'nastya', 'dasha', 'fedya', 'vlad'] },
+  'Лето': { ic: 'sun', sc: () => rich(sceneSummer(), 'noon'), x: 620, cast: ['me', 'brother', 'nastya', 'danik', 'tema', 'ksyusha'] },
+  'Осень': { ic: 'leaf', sc: () => rich(scenePark(), 'autumn'), wt: 'leaves', x: 420, cast: ['me', 'nastya'] },
+  'Квест в трубе': { ic: 'pipe', sc: () => rich(scenePipes(), 'grey'), wt: 'leaves', x: 240, cast: ['danik', 'me', 'fedya'] },
+  'Зима с Егором': { ic: 'snow', sc: () => rich(sceneWinter(), 'snow'), wt: 'snow', x: 420, cast: ['me', 'egor'], winter: true },
+  'Весна': { ic: 'flower', sc: () => rich(sceneYard18({ day: true, mud: true }), 'day'), x: 480, cast: ['me', 'nastya', 'dasha', 'egor'], gap: 24 },
+  'Дошик': { ic: 'cup', sc: () => rich(sceneHerHouse(), 'sunset'), x: 330, cast: ['nastya', 'dasha', 'me'] },
+  'Сейчас': { ic: 'heart', sc: () => rich(sceneTitle(), 'title'), x: 120, cast: [] },
+};
+function pxcIcon(k) {
+  const c = document.createElement('canvas'), M = PXC_ICON[k], C = PXC_COL[k]; c.width = c.height = 13; const g = c.getContext('2d'), P = { o: '#1a1024', a: C[0], b: C[1], c: C[2], y: k === 'heart' ? '#ffd0dc' : k === 'pipe' ? '#ffd35c' : k === 'cup' ? '#ffffff' : '#ffd35c', g: '#5aa84a' };
+  M.forEach((r, y) => [...r].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return c;
+}
+chapterCard = async function (n, t, s) {
+  window.CARD_NOW = [n, t]; if (skipTo != null) return;
+  const c = $('card'), D = PXC[t], m0 = mode, q = k => c.querySelector(k);
+  q('.n').textContent = n; q('.t').textContent = t; q('.s').textContent = s; q('.n').style.display = n ? '' : 'none';
+  const ic = q('.ic'); ic.innerHTML = ''; if (D) ic.append(pxcIcon(D.ic));
+  let tick = null;
+  if (D) {
+    setScene(D.sc()); mode = 'blank'; if (D.wt) scene.weather = makeWeather(D.wt); scene.things = []; const gap = D.gap || 21; let lead = null;
+    D.cast.forEach((id, i) => { const a = addActor(id, D.winter ? winterLook(id) : LOOKS[id], D.x - i * gap, { dir: 1, idle: false }); if (!i) lead = a; walkTo(a, a.x + 420, 36); });
+    if (lead) { camTarget = { x: D.x + 30 }; const v = 30; tick = dt => { if (camTarget) camTarget.x += v * dt; }; } else { cam = D.x; camTarget = { x: D.x + W / 2 }; tick = dt => { if (camTarget) camTarget.x += 7 * dt; }; }
+    frameHooks.add(tick);
+  }
+  c.classList.toggle('pic', !!D); c.classList.add('on'); sndPlace('none');
+  await fade(0, false, .5); await waitPress(4.2); await fade(1, false, .5);
+  c.classList.remove('on'); if (tick) { frameHooks.delete(tick); camTarget = null; actors.length = 0; scene.weather = null; mode = m0; }
+};
 
 </script>
 <script>
