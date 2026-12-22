@@ -183,11 +183,11 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 @keyframes gl{50%{opacity:.62}}
 #settings .vr{transition:background .18s,color .18s}#settings .sp>*{position:relative}#settings .sp>.glide{position:absolute}
 @media (prefers-reduced-motion:reduce){.glide,#menu,#menu .btn,#pause .pw,#settings .sp{transition:none;animation:none}}
-/* заголовок: одна тонкая светлая надпись без градиента и цветной тени */
-#title h1{font-family:"Handjet",monospace;font-weight:500;font-size:clamp(32px,7.6cqw,92px);line-height:1;letter-spacing:.01em;color:#f3e6cc;background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none;text-shadow:0 .035em 0 #1a1024,.03em 0 0 #1a1024,-.03em 0 0 #1a1024,0 -.03em 0 #1a1024}
-#title .save{font-weight:500;color:#a9c8b0;font-size:clamp(15px,2.7cqw,34px)}#title .save::before{background:#a9c8b0;width:.4em;height:.4em}
-#title .sub{font-weight:500;color:#cfc4d8;font-size:clamp(16px,2.9cqw,37px)}#title .ph{width:.8em;height:.69em;animation:none}#title .ph path{fill:#d8707f}
-#card .t,#pause h2{font-family:"Handjet",monospace;font-weight:500;color:#f3e6cc;background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none}
+/* заголовок: тонкие буквы, тёплый свет от кремового к золотому и мягкое сияние, как у окон */
+#title h1,#card .t,#pause h2{font-family:"Handjet",monospace;font-weight:600;color:transparent;text-shadow:none;background:linear-gradient(#fff6d0 20%,#ffd35c 80%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(.03em 0 0 #1a1024) drop-shadow(-.03em 0 0 #1a1024) drop-shadow(0 .03em 0 #1a1024) drop-shadow(0 -.03em 0 #1a1024) drop-shadow(0 0 .16em rgba(255,176,72,.55))}
+#title h1{font-size:clamp(32px,7.6cqw,122px);line-height:1;letter-spacing:.01em}
+#title .save{font-weight:500;color:#8fe89a;font-size:clamp(15px,2.7cqw,34px)}#title .save::before{background:#8fe89a;width:.4em;height:.4em}
+#title .sub{font-weight:500;color:#f6ecdc;font-size:clamp(16px,2.9cqw,37px)}#title .ph{width:.8em;height:.69em;animation:none}#title .ph path{fill:#ff5a78}
 </style>
 </head>
 <body>
