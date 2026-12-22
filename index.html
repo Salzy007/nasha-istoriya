@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   font-family:"Tiny5",monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #app{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh;width:100vw}
 #screen{position:relative;width:min(100vw,calc(100dvh*16/9));aspect-ratio:16/9;container-type:inline-size;background:#000;overflow:hidden;flex:none}
-canvas#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .6s}
 #fade.white{background:#fff}
 .ov{position:absolute;inset:0;display:none}
@@ -979,8 +979,16 @@ function drawAva(g, F, o = {}) {
 // ===== Движок: экран, ввод, цикл, диалоги, актёры, звук =====
 const W = 320, H = 180, HIRES = 2;
 const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
+// рисуем в свой холст 640x360, на экран выводим увеличенным в целое число раз: иначе при движении пиксели то толще, то тоньше и фон рябит
+const ctx = (() => { const c = document.createElement('canvas'); c.width = W * HIRES; c.height = H * HIRES; return c.getContext('2d'); })();
 ctx.imageSmoothingEnabled = false;
+let _cvG = null, _cvK = 0;
+function fitCanvas() {
+  const r = cv.getBoundingClientRect(), k = clamp(Math.ceil(r.width * (window.devicePixelRatio || 1) / (W * HIRES) - .02), 1, 4);
+  if (k === _cvK) return; _cvK = k; cv.width = W * HIRES * k; cv.height = H * HIRES * k; _cvG = cv.getContext('2d'); _cvG.imageSmoothingEnabled = false;
+}
+function present() { if (!_cvG || !(_frameN++ % 30)) fitCanvas(); _cvG.drawImage(ctx.canvas, 0, 0, cv.width, cv.height); }
+let _frameN = 0;
 const $ = id => document.getElementById(id);
 
 function rng(seed) {
@@ -1437,15 +1445,24 @@ function updateExplore(dt) {
 
 // ---------- атмосфера: мягкое свечение ярких пикселей, виньетка, тёплая дымка (стиль референса)
 let _fxC = null, _fxG = null, _vig = null, _grade = null;
-function postFx(g) {
+// мягкое свечение: кадр уменьшаем по шагам вдвое (честное среднее), а сетка едет вместе с миром, поэтому при ходьбе ничего не мигает
+let _fxS = null;
+function postFx(g, cx = 0) {
   try {
-    if (!_fxC) { _fxC = document.createElement('canvas'); _fxC.width = 80; _fxC.height = 45; _fxG = _fxC.getContext('2d'); }
-    const night = (scene && scene.dark) ? Math.min(1, scene.dark * 1.6) : 0;
+    if (!_fxC) {
+      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.globalCompositeOperation = 'copy'; return q; };
+      _fxS = [mk(656, 368), mk(328, 184), mk(164, 92)]; _fxC = document.createElement('canvas'); _fxC.width = 82; _fxC.height = 46; _fxG = _fxC.getContext('2d');
+    }
+    const night = (scene && scene.dark) ? Math.min(1, scene.dark * 1.6) : 0, o = ((Math.round(cx * 2) % 8) + 8) % 8, q0 = _fxS[0];
+    // края продолжаем крайними пикселями, чтобы у рамки не темнело
+    q0.imageSmoothingEnabled = false; q0.globalCompositeOperation = 'copy'; q0.drawImage(g.canvas, 0, 0, 640, 360, o, 0, 640, 360); q0.globalCompositeOperation = 'source-over';
+    if (o) q0.drawImage(g.canvas, 0, 0, 1, 360, 0, 0, o, 360); q0.drawImage(g.canvas, 639, 0, 1, 360, 640 + o, 0, 16 - o, 360); q0.drawImage(q0.canvas, 0, 359, 656, 1, 0, 360, 656, 8);
+    _fxS[1].drawImage(q0.canvas, 0, 0, 328, 184); _fxS[2].drawImage(_fxS[1].canvas, 0, 0, 164, 92);
     _fxG.filter = 'contrast(1.9) brightness(0.8) saturate(1.3) blur(0.7px)';
-    _fxG.clearRect(0, 0, 80, 45); _fxG.drawImage(g.canvas, 0, 0, 80, 45);
+    _fxG.clearRect(0, 0, 82, 46); _fxG.drawImage(_fxS[2].canvas, 0, 0, 82, 46);
     _fxG.filter = 'none';
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (scene && scene.layer._hd ? 0.07 : 0.20) + 0.35 * night; g.imageSmoothingEnabled = true;
-    g.drawImage(_fxC, 0, 0, W, H); g.restore(); g.imageSmoothingEnabled = false;
+    g.drawImage(_fxC, -o / 2, 0, 328, 184); g.restore(); g.imageSmoothingEnabled = false;
     if (!_vig) { _vig = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); _vig.addColorStop(0, 'rgba(0,0,0,0)'); _vig.addColorStop(1, 'rgba(20,6,34,.36)'); }
     g.globalAlpha = scene && scene.rich ? (scene.rich.lamps ? 0 : scene.atmo ? (scene.atmo.vig ?? .2) : .5) : scene && scene.atmo ? (scene.atmo.vig ?? .25) : 1; g.fillStyle = _vig; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   } catch (e) { }
@@ -1536,7 +1553,7 @@ function drawWorld(g) {
   if (scene.tint) { g.fillStyle = scene.tint; g.fillRect(0, 0, W, H); }
   if (scene.atmo) atmoFx(g, cx);
   if (scene.rich) richFx(g, cx);
-  if (!scene.noFx) postFx(g);
+  if (!scene.noFx) postFx(g, cx);
   // эмоции и подсказки
   for (const a of list) if (a.emote) drawEmote(g, a.emote, Math.round(a.x - cx), Math.round(a.y - (a.draw ? 78 : 33) - (a.pose === 'sit' || a.pose === 'sitdown' ? -3 : 0)));
   if (mode === 'explore' && ex && !ex.busy) {
@@ -1641,6 +1658,7 @@ function frame(now) {
   ctx.setTransform(HIRES, 0, 0, HIRES, 0, 0);
   ctx.imageSmoothingEnabled = false;
   if (mode === 'mini' && mini) mini.draw(ctx); else drawWorld(ctx);
+  present();
   for (const k in pressed) pressed[k] = false;
   taps.length = 0;
   requestAnimationFrame(frame);
