@@ -1093,7 +1093,7 @@ async function chapterCard(n, t, s) {
   if (skipTo != null) return;
   const c = $('card');
   c.querySelector('.n').textContent = n; c.querySelector('.t').textContent = t; c.querySelector('.s').textContent = s;
-  c.classList.add('on');
+  c.classList.add('on'); sndPlace('none');
   await fade(0, false, 0.4);
   await waitPress(3.2);
   await fade(1, false, 0.5);
@@ -1549,6 +1549,7 @@ function drawWorld(g) {
   if (scene.front) { if (scene.front._hd) g.drawImage(scene.front, -cx, 0, scene.front.width / 2, scene.front.height / 2); else g.drawImage(scene.front, -cx, 0); }
   if (scene.animF) scene.animF(g, cx, T); // то, что лежит и летает перед людьми
   if (scene.weather) scene.weather(g, cx, T);
+  if (scene.wl) windLeaves(g, cx); // порыв ветра несёт листья через экран
   if (scene.dark) drawDark(g, cx, scene.dark, scene.lights || [], scene.extraLights ? scene.extraLights(cx) : []);
   if (scene.tint) { g.fillStyle = scene.tint; g.fillRect(0, 0, W, H); }
   if (scene.atmo) atmoFx(g, cx);
@@ -7380,11 +7381,11 @@ function hideSeekGame(names) {
       const near = sc.spots.find(s => Math.abs(s.x - me.x) < 16 && !checked[s.id]);
       m.near = near;
       if (hit('a') && near) {
-        checked[near.id] = true;
+        checked[near.id] = true; sfx('bush', { p: panAt(near.x) });
         const n = hid[near.id];
         if (near.door) { sfx('bad'); toast('В этом подъезде тихо…', 1); }
         else if (n) {
-          found++; sfx('good');
+          found++; sfx('good'); sndGiggle(['danik', 'vlad', 'tema', 'fedya'].includes(n) ? 2 : 0, { d: .3, p: panAt(near.x) });
           const a = A(n); a.hidden = false; a.x = near.x + 6; a.dir = -1; emote(a, '!', 1.2);
           toast(`Нашли ${ACC[n]}!`);
           seekLast = [n];
@@ -7395,7 +7396,7 @@ function hideSeekGame(names) {
       if (hintT <= 0 && time < 55) {
         hintT = 5;
         const left = sc.spots.filter(s => hid[s.id] && !checked[s.id]);
-        if (left.length) { const s = left[Math.floor(r() * left.length)]; m.rustle = { x: s.x, t: 0.9 }; sfx('whoosh'); }
+        if (left.length) { const s = left[Math.floor(r() * left.length)]; m.rustle = { x: s.x, t: 0.9 }; sfx('bush', { p: panAt(s.x), v: 1.2 }); }
       }
       if (m.rustle && (m.rustle.t -= dt) <= 0) m.rustle = null;
       const mm = Math.max(0, Math.ceil(time)); hud(`Найдено: ${found}/${names.length} · ${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')}`);
@@ -7433,7 +7434,7 @@ function shopGame() {
   const helpers = [{ look: LOOKS.dasha, x: 60, dir: 1, walkT: 0, isMoving: false, home: 60 }, { look: LOOKS.fedya, x: 260, dir: -1, walkT: 0, isMoving: false, home: 260, onion: true }];
   let items = [], spawn = 0.3, got = 0, time = 45, need = 16;
   const m = {
-    rk: 'mshop',
+    rk: 'mshop', snd: 'shop',
     start() { hud(`Корзина: 0/${need}`); objective('Ловим всей компанией! Лук не брать'); music('fun'); },
     update(dt) {
       time -= dt;
@@ -7446,6 +7447,8 @@ function shopGame() {
         const k = Math.random() < 0.22 ? 5 : Math.floor(Math.random() * 5);
         items.push({ k, x: 14 + Math.random() * (W - 28), y: 18, v: 55 + Math.random() * 35 + (45 - time) });
       }
+      sndWalk(me, me.isMoving, me.walkT * 1.4, () => sndStep('tile', { p: (me.x - 160) / 160 }));
+      for (const h of helpers) sndWalk(h, h.isMoving, h.walkT, () => sndStep('tile', { v: .35, p: (h.x - 160) / 160 }));
       for (const it of items) it.y += it.v * dt;
       for (const h of helpers) {
         if (!h.goal || !items.includes(h.goal)) h.goal = items.filter(it => it.y > 40 && it.y < 140 && (ITEMS[it.k].good || (h.onion && Math.random() < 0.004)) && !helpers.some(o => o !== h && o.goal === it) && Math.abs(it.x - me.x) > 30).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] || null;
@@ -7456,11 +7459,13 @@ function shopGame() {
         if (it.y > 144 && it.y < 158) {
           const who = Math.abs(it.x - me.x) < 13 ? 'me' : helpers.find(h => Math.abs(it.x - h.x) < 11);
           if (who) {
+            sfx(['crinkle', 'clunk', 'clunk', 'crinkle', 'crinkle', 'cloth'][it.k], { p: (it.x - 160) / 160 });
             if (ITEMS[it.k].good) { got++; sfx('pick'); if (who !== 'me' && Math.random() < 0.3) toast(who.look === LOOKS.dasha ? 'Даша: Есть!' : 'Федя: Поймал!', 0.7); }
             else { got = Math.max(0, got - 1); sfx('bad'); toast(who === 'me' ? 'Лук?! Зачем мне лук?' : who.onion ? 'Даша: Федя! Опять лук?!' : 'Лук?! Кто его взял?', 1.2); }
             return false;
           }
         }
+        if (it.y >= 172 && !it.fell) { it.fell = true; sfx('clunk', { v: .3, r: .7, p: (it.x - 160) / 160 }); }
         return it.y < 190;
       });
       hud(`Корзина: ${got}/${need} · ${Math.max(0, Math.ceil(time))}`);
@@ -7497,7 +7502,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   const ORD = ['Первое', 'Второе', 'Третье'];
   const top = () => pile[pile.length - 1];
   const ok = c => c.c === top().c || c.n === top().n;
-  const draw1 = p => { if (!deck.length) { const t = pile.pop(); deck = pile.sort(() => Math.random() - 0.5); pile = [t]; } if (deck.length) p.hand.push(deck.pop()); };
+  const draw1 = p => { sfx('card', { r: .85, v: .8 }); if (!deck.length) { const t = pile.pop(); deck = pile.sort(() => Math.random() - 0.5); pile = [t]; } if (deck.length) p.hand.push(deck.pop()); };
   const say = (s, t = 1.4) => { msg = s; msgT = t; };
   function play(p, i) {
     const c = p.hand.splice(i, 1)[0]; pile.push(c); sfx('card'); lastPlay = { p: P.indexOf(p), t: 0.3 };
@@ -7516,8 +7521,8 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   }
   const ctext = (g, s, cx, y, c, sz = 8) => otext(g, s, Math.round(cx - textW(s, sz) / 2), y, c, sz);
   const m = {
-    rk: 'mtable',
-    start() { objective('Цвет или число как на столе. Играем до последнего'); hud('Уно в беседке'); music('day'); },
+    rk: 'mtable', snd: 'summer',
+    start() { for (let i = 0; i < 9; i++) sfx('card', { d: .15 + i * .11, v: .7 }); objective('Цвет или число как на столе. Играем до последнего'); hud('Уно в беседке'); music('day'); },
     update(dt) {
       if (msgT > 0) msgT -= dt;
       if (lastPlay && (lastPlay.t -= dt) <= 0) lastPlay = null;
@@ -7618,12 +7623,12 @@ function ballGame(full = false) {
     const rally = Math.min(0.35, (sOur + sTheir) * 0.03);
     const [hx, hy] = holdAt(p, HOLD);
     ball = { sx: hx, sy: hy - 2, tx, ty: GROUND - 18, t: 0, dur: 1.35 - rally + Math.random() * 0.25, h: 55 + Math.random() * 25, catcher, from: p };
-    p.follow = .22; sfx('whoosh');
+    p.follow = .22; sfx('ballhit', { p: (p.x - 160) / 160 }); sfx('whoosh', { v: .6, d: .04 });
     for (const q of all) q.fumble = null;
   }
   const m = {
-    rk: 'mball',
-    start() { hud('Мы 0 : 0 Они'); objective('Лови мяч, когда под ним жёлтая метка'); music('energy'); },
+    rk: 'mball', snd: 'court',
+    start() { sfx('whistle', { v: .8, d: .3 }); hud('Мы 0 : 0 Они'); objective('Лови мяч, когда под ним жёлтая метка'); music('energy'); },
     update(dt) {
       // я
       let mv = 0; if (keys.left) mv -= 1; if (keys.right) mv += 1;
@@ -7644,9 +7649,10 @@ function ballGame(full = false) {
         if (p.go) { p.x += Math.sign(d) * Math.min(Math.abs(d), sp * dt); p.isMoving = true; p.walkT += dt; p.dir = Math.sign(d); }
         else { p.isMoving = false; p.walkT = 0; p.dir = p.side < 0 ? 1 : -1; }
       }
+      for (const p of all) sndWalk(p, p.isMoving, p.walkT * (p === me ? 1.25 : 1), () => sndStep('sand', { v: p === me ? .9 : .3, p: (p.x - 160) / 160 }));
       if (msgT > 0) msgT -= dt;
       if (done) { if ((endT -= dt) <= 0) { objective(null); m.done(sOur > sTheir ? 6 : 3); } return; }
-      if (drop) { drop.t += dt; drop.vy += 260 * dt; drop.x += drop.vx * dt; drop.y += drop.vy * dt; if (drop.y > GROUND - 3 && drop.vy > 0) { drop.y = GROUND - 3; drop.vy *= -.55; drop.vx *= .7; } }
+      if (drop) { drop.t += dt; drop.vy += 260 * dt; drop.x += drop.vx * dt; drop.y += drop.vy * dt; if (drop.y > GROUND - 3 && drop.vy > 0) { if (drop.vy > 28) sfx('ballbounce', { v: clamp(drop.vy / 110, .15, 1), p: (drop.x - 160) / 160 }); drop.y = GROUND - 3; drop.vy *= -.55; drop.vx *= .7; } }
       if (hold) { if (!hold.p.isMoving) hold.p.dir = face_(hold.p); if ((hold.t += dt) >= HOLD) { const p = hold.p; hold = null; throwFrom(p); } }
       else if (!ball) { if ((wait_ -= dt) <= 0) { drop = null; take(serve); } }
       else {
@@ -7654,16 +7660,16 @@ function ballGame(full = false) {
         if (ball.t >= 1) {
           const c = ball.catcher, ok = Math.abs(c.x - ball.tx) < 13;
           if (ok) {
-            c.jump = 0.3; sfx(c === me ? 'good' : 'pick');
+            c.jump = 0.3; sfx('ballhit', { v: .85, r: .86, p: (c.x - 160) / 160 }); sfx(c === me ? 'good' : 'pick');
             if (c === me) { myCatch++; say(['Поймал!', 'Есть!', 'Красиво!', 'Мой!'][myCatch % 4]); }
             else say(`${NM.get(c)} ловит!`, 0.7);
             ball = null; take(c); // поймал: мяч остаётся в руках
           } else {
-            sfx('bad'); drop = { x: ball.tx, y: ball.ty, vx: (ball.tx - ball.sx) * .25, vy: 40, t: 0 };
+            sfx('bad'); sfx('whistle', { v: .55, d: .45 }); drop = { x: ball.tx, y: ball.ty, vx: (ball.tx - ball.sx) * .25, vy: 40, t: 0 };
             if (c.side < 0) { sTheir++; say(c === me ? 'Мимо! Очко им' : `${NM.get(c)} не поймала! Очко им`, 1.1); serve = theirs[Math.floor(Math.random() * theirs.length)]; }
             else { sOur++; say(`${NM.get(c)} промахнулся! Очко нам`, 1.1); serve = helpers[Math.floor(Math.random() * helpers.length)]; }
             ball = null; wait_ = 1.0;
-            if (sOur >= WIN || sTheir >= WIN) { done = true; endT = 1.8; say(sOur > sTheir ? 'Мы выиграли!' : 'Они выиграли…', 1.8); }
+            if (sOur >= WIN || sTheir >= WIN) { done = true; endT = 1.8; sfx('whistle', { d: 1 }); for (let i = 0; i < 3; i++) sndGiggle(i, { d: .3 + i * .15, p: i * .4 - .4 }); say(sOur > sTheir ? 'Мы выиграли!' : 'Они выиграли…', 1.8); }
           }
         }
         // соперники и Настя с Ксюшей иногда ошибаются
@@ -7716,7 +7722,8 @@ function sledGame() {
   const kids = [['fedya', 80, 0], ['ksyusha', 248, 2], ['danik', 194, 4]].map(([id, x, ph]) => ({ id, x, home: x, ph, y: 74, path: [], lean: 0, tube: id === 'fedya' })), meR = { id: 'me', x: 160, path: [], turn: 1 }; // ватрушка только у Феди
   const m = {
     rk: 'msnow',
-    start() { hud('Сердечки: 0'); objective('Съезжай на попе: ◀ ▶ объезжай ёлки, собирай сердечки'); music('energy'); },
+    snd: 'sled',
+    start() { sndGiggle(0, { d: .4, p: .5 }); sndGiggle(2, { d: .8, p: -.5 }); hud('Сердечки: 0'); objective('Съезжай на попе: ◀ ▶ объезжай ёлки, собирай сердечки'); music('energy'); },
     update(dt) {
       time -= dt;
       const spd = spin > 0 ? 45 : 80 + (35 - time) * 1.6;
@@ -7724,6 +7731,7 @@ function sledGame() {
       let mv = 0; if (keys.left) mv -= 1; if (keys.right) mv += 1;
       for (const t of taps) { m.tapX = t.x; m.tapT = 0.35; }
       if (m.tapT > 0) { m.tapT -= dt; mv = Math.abs(m.tapX - x) > 4 ? Math.sign(m.tapX - x) : 0; }
+      if (mv && mv !== m.lm) sfx('snowroll', { v: .45, p: (x - 160) / 160 }); m.lm = mv;
       vx = clamp(vx + mv * 420 * dt - vx * 3 * dt, -120, 120);
       if (spin > 0) spin -= dt;
       x = clamp(x + vx * dt, 34, W - 34);
@@ -7742,7 +7750,7 @@ function sledGame() {
       obs = obs.filter(o => {
         if (Math.abs(o.y - PY) < 9 && Math.abs(o.x - x) < (o.t === 'heart' ? 13 : 12)) {
           if (o.t === 'heart') { hearts++; got = .4; sfx('pick'); return false; }
-          if (spin <= 0) { spin = 0.9; meR.turn = o.x > x ? -1 : 1; sfx('bad'); toast(o.t === 'tree' ? 'Ой, ёлка!' : o.t === 'snowman' ? 'Прости, снеговик!' : 'Кочка!', 0.8); o.hit = true; }
+          if (spin <= 0) { spin = 0.9; meR.turn = o.x > x ? -1 : 1; sfx('bad'); sfx('thud'); sfx(o.t === 'tree' ? 'branch' : 'snowhit', { d: .02 }); sfx('snowhit', { d: .3, v: .6 }); sfx('gasp', { v: .8 }); toast(o.t === 'tree' ? 'Ой, ёлка!' : o.t === 'snowman' ? 'Прости, снеговик!' : 'Кочка!', 0.8); o.hit = true; }
         }
         return o.y < H + 60;
       });
@@ -7863,21 +7871,25 @@ function pipeRunGame() {
   const friends = ['nastya', 'dasha', 'ksyusha', 'vlad'];
   const jump = () => { if (py === 0 && stun <= 0) { vy = -150; sfx('jump'); } };
   const m = {
-    rk: 'mpipe',
+    rk: 'mpipe', snd: 'pipe',
     start() { hud('Беги! Пробел — прыжок'); objective('Прыгай через лужи и ящики — Пробел / ▲'); music('tense'); },
     update(dt) {
       if (over) return;
       if (hit('a') || hit('up')) jump();
       if (taps.length) jump();
       stun = Math.max(0, stun - dt);
-      age += dt; if (hits > seen) { seen = hits; lunge = 1; } lunge = Math.max(0, lunge - dt * 1.4);
+      age += dt; if (hits > seen) { seen = hits; lunge = 1; m.cry = true; } lunge = Math.max(0, lunge - dt * 1.4);
       if (age > 1.5 && (beatT -= dt) <= 0) { beatT = .95; sfx('pulse'); }
       spd += ((stun > 0 ? 28 : 105) - spd) * Math.min(1, dt * 3);
       dist += spd * dt;
-      vy += 480 * dt; py += vy * dt; if (py >= 0) { py = 0; vy = 0; } 
+      vy += 480 * dt; const air = py < 0; py += vy * dt; if (py >= 0) { py = 0; vy = 0; if (air) { sndStep('wet', { v: 1.4 }); sfx('land', { v: .7 }); } }
+      // топот по мокрому бетону: я и ребята позади
+      if (py === 0) sndPace('prun', Math.floor(age * (stun > 0 ? 2.5 : 5.4)), () => sndStep('wet')); friends.forEach((id, i) => { if (i < 2) sndPace('pfr' + i, Math.floor(age * 5 + i * .37), () => sndStep('wet', { v: .32, p: -.3 - i * .15 })); });
+      // сущность: хрипит, рычит и скребёт когтями по стенам, на рывке кричит
+      { const near = clamp((age - .6) / 2.5, 0, 1) * (1 - clamp((dist - (LEN - 420)) / 260, 0, 1)); if (near > .1 && (m.mt = (m.mt ?? .4) - dt) <= 0) { m.mt = 1.2 + Math.random() * 1.1; const k = m.mk = ((m.mk ?? 2) + 1 + Math.floor(Math.random() * 2)) % 3; sfx(['m_rasp', 'm_growl', 'm_scrape'][k], { v: near * (.8 + Math.random() * .3), p: -.8 }); } if (m.cry) { m.cry = false; if (near > .1) sfx('m_shriek', { p: -.6 }); } }
       for (const o of obs) {
         const ox = o.x - dist + 60;
-        if (!o.hit && ox > 52 && ox < 66 && py > -((o.t === 'puddle') ? 5 : 11)) { o.hit = true; hits++; stun = 0.7; sfx('bad'); toast(o.t === 'puddle' ? 'Бултых!' : o.t === 'crate' ? 'Ящик!' : 'Об трубу!', 0.7); }
+        if (!o.hit && ox > 52 && ox < 66 && py > -((o.t === 'puddle') ? 5 : 11)) { o.hit = true; hits++; stun = 0.7; sfx('bad'); sfx(o.t === 'puddle' ? 'splash' : o.t === 'crate' ? 'crate' : 'clang'); toast(o.t === 'puddle' ? 'Бултых!' : o.t === 'crate' ? 'Ящик!' : 'Об трубу!', 0.7); }
       }
       tail = 14 + Math.min(4, hits) * 2 - dist / LEN * 6;
       hud(`Выход: ${Math.min(100, Math.round(dist / (LEN - 80) * 100))}% · ошибок: ${hits}`);
@@ -7928,11 +7940,11 @@ function snowFightGame() {
     const a = p.aim, x = p.x + p.dir * 9, y = GY - 19 + p.py, d = Math.abs(a.x - x), T2 = clamp(d / (p === me ? 190 : 140), .35, .95);
     const tx = a === me ? a.x : clamp(a.x + a.dir * 55 * T2 * .6, 14, W - 14), ty = GY - 9;
     balls.push({ x, y, vx: (tx - x) / T2, vy: (ty - y - .5 * G * T2 * T2) / T2, from: p, trail: [] });
-    p.rel = .2; sfx('whoosh');
+    p.rel = .2; sfx('snowthrow', { v: p === me ? 1 : .5, p: (p.x - 160) / 160 });
   };
-  const splash = (x, y) => puffs.push({ x, y, t: 0 });
+  const splash = (x, y) => puffs.push({ x, y, t: 0 }), i3 = p => ['danik', 'vlad', 'tema', 'fedya'].includes(p.id) ? 2 : 0;
   const m = {
-    rk: 'msnow',
+    rk: 'msnow', snd: 'winter',
     start() { hud('Сбито: 0'); objective('◀ ▶ беги · ▲ прыжок через снежки · Пробел — кинуть'); music('energy'); },
     update(dt) {
       time -= dt; me.cd -= dt; inv = Math.max(0, inv - dt);
@@ -7940,7 +7952,9 @@ function snowFightGame() {
       if (me.hit <= 0) { me.x = clamp(me.x + mv * 85 * dt, 12, W - 12); if (mv && me.wind <= 0) me.dir = mv; }
       me.moving = mv !== 0 && me.hit <= 0;
       if (hit('up') && me.py === 0 && me.hit <= 0) { me.vy = -150; sfx('jump'); }
-      me.vy += 480 * dt; me.py += me.vy * dt; if (me.py >= 0) { me.py = 0; me.vy = 0; }
+      { const air = me.py < 0; me.vy += 480 * dt; me.py += me.vy * dt; if (me.py >= 0) { me.py = 0; me.vy = 0; if (air) sndStep('snow', { v: 1.4, p: (me.x - 160) / 160 }); } }
+      if (me.moving && me.py === 0) sndPace('sf', Math.floor(time * 4), () => sndStep('snow', { p: (me.x - 160) / 160 }));
+      foes.forEach((f, i) => { if (f.hit <= 0 && f.wind <= 0 && f.rel <= 0) sndPace('sf' + i, Math.floor(time * 3.2 + i * .29), () => sndStep('snow', { v: .22, p: (f.x - 160) / 160 })); });
       if (hit('a') && me.cd <= 0 && me.hit <= 0 && me.wind <= 0) {
         let n = null, bd = 1e9; for (const f of foes) { const d = Math.abs(f.x - me.x); if (f.hit <= 0 && d < bd) { bd = d; n = f; } }
         if (n) { startThrow(me, n, .14); me.cd = .4; }
@@ -7969,12 +7983,12 @@ function snowFightGame() {
         for (const p of all()) {
           if (p === b.from || p.hit > 0 || (p === me && inv > 0)) continue;
           if (Math.abs(b.x - p.x) < 7 && Math.abs(b.y - (GY - 10 + p.py)) < 11) {
-            splash(b.x, b.y); sfx('pop'); p.hit = p.hitLen = p === me ? .8 : 1.4; p.fall = Math.sign(b.vx) || 1;
+            splash(b.x, b.y); sfx('snowhit', { p: (b.x - 160) / 160 }); sfx('land', { d: .16, v: .7, p: (b.x - 160) / 160 }); if (p !== me && Math.random() < .35) sndGiggle(i3(p), { v: .5, d: .1, p: (b.x - 160) / 160 }); p.hit = p.hitLen = p === me ? .8 : 1.4; p.fall = Math.sign(b.vx) || 1;
             if (p === me) { inv = 1.8; toast('Подсекли!', 0.6); } else if (b.from === me) score++;
             return false;
           }
         }
-        if (b.y > GY) { splash(b.x, GY); return false; }
+        if (b.y > GY) { splash(b.x, GY); sfx('snowhit', { v: .4, p: (b.x - 160) / 160 }); return false; }
         return b.x > -10 && b.x < W + 10;
       });
       for (const p of puffs) p.t += dt; puffs = puffs.filter(p => p.t < .35);
@@ -8062,6 +8076,430 @@ function drawInside(g, s) { pxInside(g, s); }
 
 </script>
 <script>
+// ===== Звуки мира: шаги по разным поверхностям, природа, машины, двери, звери, предметы =====
+// Все звуки считаются кодом один раз и хранятся готовыми кусочками, файлов нет. Музыка живёт отдельно и не меняется.
+const SND_SR = 32000;
+const _sr = (() => { let s = 90210; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; })();
+const _nz = () => _sr() * 2 - 1, _rr = (a, b) => a + (b - a) * _sr(), TAU = Math.PI * 2;
+const _len = t => new Float32Array(Math.ceil(t * SND_SR));
+// фильтр второго порядка; частота может меняться по ходу звука (функция от доли 0..1)
+function _bq(x, type, f, q = .7) {
+  const n = x.length, y = new Float32Array(n), dyn = typeof f === 'function'; let b0, b1, b2, a1, a2, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  const set = fr => {
+    const w = TAU * Math.min(SND_SR * .47, Math.max(15, fr)) / SND_SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+    if (type === 'lp') { b0 = b2 = (1 - c) / 2 / a0; b1 = (1 - c) / a0; } else if (type === 'hp') { b0 = b2 = (1 + c) / 2 / a0; b1 = -(1 + c) / a0; } else { b0 = al / a0; b1 = 0; b2 = -al / a0; }
+    a1 = -2 * c / a0; a2 = (1 - al) / a0;
+  };
+  if (!dyn) set(f);
+  for (let i = 0; i < n; i++) { if (dyn && !(i & 31)) set(f(i / n)); const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
+const _mix = (o, x, t = 0, g = 1) => { const s = Math.round(t * SND_SR); for (let i = 0; i < x.length && i + s < o.length; i++) if (i + s >= 0) o[i + s] += x[i] * g; return o; };
+// шумовой удар: быстрый подъём и спад
+function _burst(o, t, dur, type, f, q, g, att = .002) {
+  const n = Math.ceil(dur * 1.6 * SND_SR), x = new Float32Array(n), A = Math.max(1, att * SND_SR), D = dur * SND_SR / 3.2;
+  for (let i = 0; i < n; i++) x[i] = _nz(); const y = _bq(x, type, f, q); for (let i = 0; i < n; i++) y[i] *= (i < A ? i / A : Math.exp(-(i - A) / D)) * (i > n * .85 ? (n - i) / (n * .15) : 1);
+  return _mix(o, y, t, g);
+}
+// звонкие затухающие тона (металл, стекло, дерево)
+function _modes(o, t, list, g = 1, att = .0006) {
+  const s = Math.round(t * SND_SR), A = Math.max(1, att * SND_SR);
+  for (const [f, a, d, f2] of list) { let ph = 0; const n = Math.ceil(d * 5 * SND_SR); for (let i = 0; i < n && i + s < o.length; i++) { const k = Math.exp(-i / (d * SND_SR)); ph += TAU * (f2 ? f2 + (f - f2) * k : f) / SND_SR; if (i + s >= 0) o[i + s] += Math.sin(ph) * a * g * k * Math.min(1, i / A); } }
+  return o;
+}
+// россыпь мелких щелчков: снег, листья, трава, пузырьки
+function _grains(o, t, dur, n, lo, hi, g, shape = k => Math.sin(k * Math.PI), ring = .0025) {
+  for (let i = 0; i < n; i++) { const k = _sr(), a = shape(k) * (.25 + .75 * _sr() * _sr()) * g; if (a <= 0) continue; const f = lo * Math.pow(hi / lo, _sr()); _modes(o, t + k * dur, [[f, a, ring * _rr(.5, 1.6)], [f * _rr(1.4, 2.1), a * .5, ring * .5]], 1, .0002); }
+  return o;
+}
+// голос: гармоники с формантами, дрожью и хрипом — кот, крик, рык, ворона, собака
+function _voice(o, t, dur, f0, forms, amp, { jit = .01, rough = 0, noise = 0, tilt = 1.1, max = 40 } = {}) {
+  const n = Math.ceil(dur * SND_SR), s = Math.round(t * SND_SR); let ph = 0, j = 0, jt = 0, rg = 1, rt = 1; const H = [];
+  const nx = new Float32Array(n); for (let i = 0; i < n; i++) nx[i] = _nz();
+  const F0 = forms(.5), nb = noise ? F0.map((_, q) => _bq(nx, 'bp', k => forms(k)[q][0], 3)) : [];
+  let fr = f0(0), hs = 0;
+  for (let i = 0; i < n; i++) {
+    const k = i / n;
+    if (!(i & 63)) { jt = _nz() * jit; const fm = forms(k); fr = f0(k); hs = Math.min(max, Math.floor(SND_SR * .45 / fr)); for (let h = 1; h <= hs; h++) { let e = 0; for (const [ff, bw, a] of fm) { const u = (h * fr - ff) / bw; e += a / (1 + u * u); } H[h] = e / Math.pow(h, tilt); } }
+    j += (jt - j) * .02; const p0 = ph; ph += fr * (1 + j) / SND_SR; if (rough && Math.floor(ph) !== Math.floor(p0)) rt = 1 - rough * _sr(); rg += (rt - rg) * .05;
+    let v = 0; const w = TAU * (ph % 1); for (let h = 1; h <= hs; h++) v += Math.sin(w * h) * H[h];
+    for (let q = 0; q < nb.length; q++) v += nb[q][i] * F0[q][2] * noise * 3;
+    if (i + s < o.length) o[i + s] += v * rg * amp(k);
+  }
+  return o;
+}
+const _bell = (a, b) => k => Math.min(1, k / a) * Math.min(1, (1 - k) / b); // плавный вход и выход
+// выравнивание громкости по самому громкому отрезку 40 мс (низ, который почти не слышен, не считаем)
+function _norm(o, lv = .2) {
+  const x = _bq(o, 'hp', 180, .7), w = Math.round(.04 * SND_SR); let s = 0, m = 0; for (let i = 0; i < x.length; i++) { s += x[i] * x[i]; if (i >= w) s -= x[i - w] * x[i - w]; if (s > m) m = s; }
+  const k = lv / Math.max(1e-6, Math.sqrt(m / w)); let pk = 0; for (let i = 0; i < o.length; i++) { o[i] *= k; pk = Math.max(pk, Math.abs(o[i])); }
+  if (pk > 1.6) for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] / 1.2) * 1.2;
+  const f = Math.min(o.length, 200); for (let i = 0; i < f; i++) o[o.length - 1 - i] *= i / f; return o;
+}
+// бесшовная петля: хвост плавно вливается в начало
+function _loop(o, fade = .5) { const f = Math.round(fade * SND_SR), n = o.length - f, r = o.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; r[i] = o[i] * Math.sqrt(k) + o[n + i] * Math.sqrt(1 - k); } return r; }
+const _pink = n => { const o = new Float32Array(n); let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { const w = _nz(); a = .997 * a + .03 * w; b = .963 * b + .075 * w; c = .57 * c + .25 * w; o[i] = a + b + c + w * .05; } return o; };
+
+// ---------- рецепты: имя -> функция, которая считает один вариант ----------
+const SND = {
+  // шаги: пятка, перекат, носок
+  st_concrete() { const o = _len(.26); _modes(o, 0, [[_rr(150, 180), .5, .012, 80]]); _burst(o, 0, .035, 'bp', _rr(900, 1250), .8, 1.1, .001); _burst(o, .001, .012, 'bp', 3200, 1, .5, .0005); const t = _rr(.065, .085); _burst(o, t, .05, 'bp', _rr(1900, 2700), .8, .45, .012); _grains(o, t, .07, 7, 3500, 7500, .1); return o; },
+  st_tile() { const o = _len(.3), f = _rr(.94, 1.07); _modes(o, 0, [[980 * f, .3, .012], [1730 * f, .22, .009], [2900 * f, .14, .006], [190, .35, .014, 100]]); _burst(o, 0, .018, 'bp', 2600, .8, .5, .0006); _burst(o, _rr(.07, .085), .04, 'bp', 3300, .9, .28, .008); return o; },
+  st_wood() { const o = _len(.3), f = _rr(.92, 1.08); _modes(o, 0, [[165 * f, .8, .028, 120], [310 * f, .42, .02], [540 * f, .25, .014], [870 * f, .12, .009]]); _burst(o, 0, .03, 'bp', 1200, .7, .35, .001); const t = _rr(.07, .09); _modes(o, t, [[230 * f, .22, .018], [610 * f, .1, .01]]); _burst(o, t, .035, 'bp', 1700, .8, .16, .006); return o; },
+  st_grass() { const o = _len(.34); _modes(o, 0, [[110, .35, .02, 70]]); _burst(o, 0, .09, 'bp', _rr(2300, 3000), .6, .42, .012); _burst(o, .06, .13, 'bp', _rr(3600, 5000), .7, .32, .035); _grains(o, 0, .2, 46, 2400, 8000, .16); return o; },
+  st_snow() { // хруст: ледяные зёрна сминаются под подошвой, с тихим скрипом
+    const o = _len(.42), D = _rr(.19, .24); _modes(o, 0, [[130, .3, .025, 75]]); _burst(o, 0, .07, 'bp', 520, .7, .7, .006);
+    _grains(o, 0, D, 150, 900, 3600, .34, k => Math.pow(Math.sin(Math.min(1, k * 1.12) * Math.PI), .7), .0032); _grains(o, .02, D, 70, 3600, 9000, .16);
+    const p = _rr(190, 250); let t = .03; while (t < D) { _burst(o, t, .006, 'bp', _rr(1250, 1500), 4, .55 * Math.sin(t / D * Math.PI), .0006); t += 1 / (p * (1 + t * 1.8)) * _rr(.8, 1.25); } return o;
+  },
+  st_leaves() { const o = _len(.42); _modes(o, 0, [[120, .25, .02, 80]]); _burst(o, 0, .06, 'bp', 1500, .6, .3, .004); _grains(o, 0, .28, 64, 1700, 6500, .55, k => Math.pow(1 - k, .8) * Math.min(1, k * 14), .0042); _grains(o, .03, .26, 60, 5000, 11000, .24); _burst(o, .05, .16, 'bp', 4600, .6, .16, .05); return o; },
+  st_sand() { const o = _len(.34); _modes(o, 0, [[115, .4, .024, 70]]); _burst(o, 0, .06, 'bp', 1100, .6, .5, .006); _burst(o, .03, .14, 'bp', _rr(2800, 3800), .6, .5, .04); _grains(o, 0, .2, 60, 2500, 7000, .1); return o; },
+  st_mud() { const o = _len(.36); _burst(o, 0, .06, 'lp', 600, .8, .8, .004); _burst(o, .03, .15, 'bp', k => 380 + 900 * k, 3, .9, .03); for (let i = 0; i < 6; i++) { const f = _rr(300, 800); _modes(o, .05 + _sr() * .16, [[f, .3, .012, f * 1.7]]); } return o; },
+  st_wet() { const o = _len(.4); _mix(o, SND.st_concrete(), 0, .7); _burst(o, .005, .11, 'bp', 2700, .6, .45, .01); for (let i = 0; i < 9; i++) { const f = _rr(700, 2200); _modes(o, .02 + _sr() * .2, [[f, .16, .008, f * 1.5]]); } return o; },
+  // двери
+  door_open() { const o = _len(.75); _modes(o, 0, [[1450, .3, .02], [2600, .22, .014], [410, .4, .02]]); _burst(o, 0, .02, 'bp', 2100, 1, .5, .0006); _modes(o, .085, [[1150, .28, .02], [3100, .14, .01]]); let t = .16; while (t < .62) { const k = (t - .16) / .46; _burst(o, t, .007, 'bp', 620 + 380 * k, 9, .8 * Math.sin(k * Math.PI), .001); t += 1 / _rr(62, 92); } return o; },
+  door_close() { const o = _len(.6); _burst(o, 0, .1, 'bp', 700, .7, .18, .07); _modes(o, .1, [[95, 1.2, .07, 60], [210, .6, .04], [420, .3, .025]]); _burst(o, .1, .05, 'lp', 1300, .7, 1, .001); _modes(o, .15, [[1500, .24, .02], [2750, .16, .014]]); _burst(o, .15, .02, 'bp', 2300, 1, .3, .0006); return o; },
+  door_metal() { const o = _len(1.1); _burst(o, 0, .09, 'bp', 600, .7, .15, .06); _modes(o, .08, [[82, 1.3, .1, 55], [176, .7, .12], [331, .5, .15], [587, .32, .13], [942, .2, .09], [1490, .12, .06]]); _burst(o, .08, .05, 'lp', 1700, .7, 1, .001); _modes(o, .15, [[1900, .2, .02], [3200, .12, .014]]); return o; },
+  door_shop() { const o = _len(.8); const m = _len(.62); for (let i = 0; i < m.length; i++) { const t = i / SND_SR; m[i] = Math.sin(TAU * (118 * t + 30 * t * t)) * .12; } _mix(o, m.map((v, i) => v * _bell(.15, .25)(i / m.length))); _burst(o, 0, .55, 'bp', k => 700 + 900 * Math.sin(k * 3), .8, .55, .2); _modes(o, .55, [[160, .4, .03]]); _burst(o, .55, .03, 'lp', 1500, .7, .35, .001); return o; },
+  jingle() { const o = _len(1.4); for (const [t, f] of [[0, 2093], [.1, 2637], [.19, 2349], [.3, 3136]]) _modes(o, t, [[f, .3, .22], [f * 2.76, .12, .09], [f * 5.4, .05, .03]]); return o; },
+  intercom() { const o = _len(.95); for (const [t, f] of [[0, 1900], [.2, 1900], [.4, 1900]]) { const n = .11 * SND_SR, s = t * SND_SR | 0; for (let i = 0; i < n; i++) o[i + s] += Math.sin(TAU * f * i / SND_SR) * .3 * _bell(.05, .1)(i / n); } _modes(o, .68, [[1300, .4, .02], [240, .6, .03]]); _burst(o, .68, .03, 'bp', 1800, .8, .6, .001); return o; },
+  knock() { const o = _len(.3), f = _rr(.96, 1.05); _modes(o, 0, [[185 * f, 1, .035, 140], [330 * f, .55, .025], [610 * f, .3, .016]]); _burst(o, 0, .018, 'bp', 1500, .8, .5, .0006); return o; },
+  liftdoor() { const o = _len(.95); const x = _pink(.85 * SND_SR); _mix(o, _bq(x, 'bp', k => 420 + 260 * k, 1.2).map((v, i, a) => v * _bell(.1, .15)(i / a.length)), 0, 1); for (let i = 0; i < 9; i++) _burst(o, .06 + i * .085, .012, 'bp', _rr(900, 1500), 3, .28, .001); _modes(o, .84, [[140, .8, .04], [420, .3, .03]]); _burst(o, .84, .03, 'lp', 1400, .7, .6, .001); return o; },
+  liftding() { const o = _len(1.5); _modes(o, 0, [[1318, .5, .35], [2636, .14, .16], [5300, .05, .05]]); return o; },
+  button() { const o = _len(.12); _modes(o, 0, [[900, .3, .008], [2400, .2, .005]]); _burst(o, 0, .012, 'bp', 2600, 1, .5, .0005); _burst(o, .055, .009, 'bp', 3300, 1, .28, .0005); return o; },
+  // школа
+  schoolbell() { // электрический звонок: молоточек часто бьёт по чашке
+    const o = _len(2.9); let t = 0; while (t < 1.95) { const a = _rr(.75, 1) * Math.min(1, t * 9 + .4); _modes(o, t, [[1175, .16 * a, .09], [2660, .2 * a, .12], [4210, .13 * a, .07], [6050, .06 * a, .03]]); _burst(o, t, .006, 'bp', 3800, .9, .18 * a, .0004); t += 1 / _rr(25, 27); }
+    _modes(o, t, [[1175, .14, .3], [2660, .17, .26], [4210, .07, .12]]); return o;
+  },
+  paper() { const o = _len(.5); _grains(o, 0, .4, 90, 1900, 8500, .35, k => Math.abs(Math.sin(k * 9)) * (1 - k * .6), .0022); _burst(o, 0, .12, 'bp', 3900, .7, .3, .03); _burst(o, .18, .15, 'bp', 3100, .7, .24, .04); return o; },
+  card() { const o = _len(.2); _burst(o, 0, .045, 'bp', _rr(3300, 4300), .7, .5, .012); _burst(o, .05, .018, 'bp', 1700, .8, .7, .0008); _modes(o, .05, [[260, .3, .01]]); return o; },
+  scratch() { const o = _len(.45); for (const t of [0, .1, .19, .3]) _burst(o, t, .07, 'bp', _rr(2300, 3700), 1.8, _rr(.5, .9), .02); return o; },
+  rubber() { const o = _len(.4); let t = 0; while (t < .3) { const k = t / .3; _burst(o, t, .006, 'bp', 700 + 500 * Math.sin(k * 5), 8, .9 * Math.sin(k * Math.PI), .001); t += 1 / _rr(170, 260); } return o; },
+  tick() { const o = _len(.08); _modes(o, 0, [[2300, .3, .004], [4100, .2, .003]]); return o; },
+  // пепси, магазин
+  can() { // щелчок ключа, «пшш» и шипение пузырьков
+    const o = _len(1.8); _modes(o, 0, [[2350, .4, .012], [4300, .3, .009], [820, .3, .01]]); _burst(o, 0, .012, 'bp', 3300, .9, .8, .0004);
+    _modes(o, .11, [[1750, .5, .016], [3650, .35, .012], [620, .4, .012]]); _burst(o, .11, .02, 'bp', 2600, .8, 1.1, .0004); _burst(o, .118, .34, 'hp', 3300, .7, .85, .008);
+    _grains(o, .22, 1.45, 260, 3800, 10500, .13, k => Math.pow(1 - k, 1.5), .0016); return o;
+  },
+  gulp() { const o = _len(1.05); for (const t of [0, .33, .64]) { _modes(o, t, [[210, .9, .035, 430], [390, .3, .02, 640]], 1, .006); _burst(o, t + .02, .05, 'bp', 760, 2, .35, .01); } return o; },
+  fridge() { const o = _len(.9); _burst(o, 0, .05, 'lp', 900, .8, .9, .003); _burst(o, .03, .22, 'bp', 520, 1, .4, .05); for (let i = 0; i < 5; i++) _modes(o, .2 + i * .085 + _sr() * .03, [[_rr(2300, 3900), .13, .03], [_rr(4300, 6000), .06, .015]]); return o; },
+  register() { const o = _len(1.35); const s = 0, n = .1 * SND_SR; for (let i = 0; i < n; i++) o[i + s] += Math.sin(TAU * 1980 * i / SND_SR) * .28 * _bell(.04, .08)(i / n); _modes(o, .28, [[2100, .3, .16], [3480, .22, .13], [5230, .1, .07]]); _burst(o, .26, .06, 'lp', 1500, .8, .6, .002); for (let i = 0; i < 9; i++) { const f = _rr(3400, 6200); _modes(o, .46 + i * .06 + _sr() * .05, [[f, .13, .03], [f * 1.53, .08, .02]]); } return o; },
+  beep() { const o = _len(.12), n = .1 * SND_SR | 0; for (let i = 0; i < n; i++) o[i] = Math.sin(TAU * 1980 * i / SND_SR) * .3 * _bell(.04, .08)(i / n); return o; },
+  crinkle() { const o = _len(.38); _grains(o, 0, .3, 85, 2600, 9500, .45, k => Math.abs(Math.sin(k * 11 + .6)) * (1 - k * .5), .002); _burst(o, 0, .1, 'bp', 4600, .7, .2, .01); return o; },
+  clunk() { const o = _len(.22); _modes(o, 0, [[540, .5, .022], [1240, .28, .016], [2700, .12, .01]]); _burst(o, 0, .018, 'bp', 1600, .8, .4, .0008); return o; },
+  printer() { // каретка ходит туда-сюда, шаговый мотор подаёт бумагу
+    const o = _len(2.5); for (let p = 0; p < 6; p++) { const t = .05 + p * .4, x = _len(.33), up = p % 2; for (let i = 0; i < x.length; i++) { const k = i / x.length, q = i / SND_SR, f = up ? 420 + 90 * k : 510 - 90 * k; x[i] = (Math.sign(Math.sin(TAU * f * q)) * .09 + _nz() * .1) * _bell(.08, .1)(k); } _mix(o, _bq(x, 'bp', 1500, .7), t, 1.4); for (let i = 0; i < 4; i++) _burst(o, t + .335 + i * .013, .008, 'bp', 1900, 1.5, .4, .0005); }
+    _mix(o, _bq(_pink(o.length), 'bp', 700, .8).map((v, i, a) => v * _bell(.05, .1)(i / a.length)), 0, .35); return o;
+  },
+  // телефон
+  dial() { const o = _len(2.5); for (const t of [0, 1.45]) { const n = .85 * SND_SR | 0, s = t * SND_SR | 0; for (let i = 0; i < n; i++) o[i + s] += (Math.sin(TAU * 425 * i / SND_SR) + .25 * Math.sin(TAU * 850 * i / SND_SR)) * .3 * _bell(.02, .03)(i / n); } return o; },
+  ring() { const o = _len(1.3); const m = [1319, 1568, 1976, 1568, 1319, 1568, 1976]; m.forEach((f, i) => _modes(o, i * .13, [[f, .3, .09], [f * 2, .1, .05]], 1, .003)); return o; },
+  msg() { const o = _len(.5); _modes(o, 0, [[1175, .35, .06], [2350, .08, .03]], 1, .003); _modes(o, .09, [[1760, .35, .1], [3520, .08, .04]], 1, .003); return o; },
+  type() { const o = _len(.07); _modes(o, 0, [[1500, .3, .005], [3000, .15, .003]]); _burst(o, 0, .008, 'bp', 2700, 1, .3, .0005); return o; },
+  // предметы и движения
+  whoosh() { const o = _len(.34); _burst(o, 0, .22, 'bp', k => 700 + 1500 * Math.sin(k * 2.6), 1.1, 1, .07); return o; },
+  jump() { const o = _len(.24); _burst(o, 0, .12, 'bp', k => 500 + 1300 * k, .9, .7, .03); _modes(o, 0, [[190, .3, .02, 300]]); return o; },
+  land() { const o = _len(.3); _modes(o, 0, [[105, 1, .04, 62]]); _burst(o, 0, .06, 'lp', 1100, .7, .8, .001); return o; },
+  thud() { const o = _len(.45); _modes(o, 0, [[88, 1.3, .07, 48], [170, .5, .03]]); _burst(o, 0, .08, 'lp', 700, .7, 1.1, .001); _burst(o, .04, .1, 'bp', 1400, .7, .2, .02); return o; },
+  cloth() { const o = _len(.4); _burst(o, 0, .14, 'bp', 1300, .6, .5, .05); _burst(o, .11, .13, 'bp', 2100, .7, .35, .05); return o; },
+  chair() { const o = _len(.55); let t = 0; while (t < .42) { const k = t / .42; _burst(o, t, .008, 'bp', 950 + 330 * Math.sin(k * 5), 9, .7 * Math.sin(k * Math.PI), .001); t += 1 / _rr(75, 120); } _modes(o, .44, [[180, .5, .03]]); return o; },
+  leaves() { const o = _len(.75); _grains(o, 0, .62, 190, 1800, 8500, .5, k => Math.min(1, k * 9) * Math.pow(1 - k, .9), .0038); _burst(o, 0, .32, 'bp', 4200, .6, .32, .06); return o; },
+  bush() { const o = _len(.6); for (const t of [0, .15, .3]) { _burst(o, t, .14, 'bp', _rr(2900, 4600), .7, .5, .04); _grains(o, t, .18, 40, 2600, 9000, .28); } return o; },
+  branch() { const o = _len(.6); let t = 0; while (t < .45) { const k = t / .45; _burst(o, t, .01, 'bp', 420 + 170 * Math.sin(k * 4), 7, .9 * Math.sin(k * Math.PI), .001); t += 1 / _rr(38, 62); } return o; },
+  bars() { const o = _len(.5); let t = 0; while (t < .22) { _burst(o, t, .008, 'bp', 1500 + 500 * t, 10, .6, .001); t += 1 / _rr(80, 120); } _modes(o, .02, [[410, .28, .09], [1130, .16, .06], [2210, .08, .04]]); return o; },
+  tape() { const o = _len(.45); _burst(o, 0, .2, 'bp', k => 2100 + 1700 * k, 1.6, .9, .02); _burst(o, .27, .03, 'bp', 1300, .8, .7, .001); return o; },
+  pop() { const o = _len(.5); _burst(o, 0, .014, 'hp', 500, .7, 3, .0002); _modes(o, 0, [[230, 1, .02, 90]]); _burst(o, .004, .13, 'bp', 1300, .6, .5, .002); return o; },
+  // снег и вода
+  snowthrow() { const o = _len(.3); _burst(o, 0, .17, 'bp', k => 900 + 1800 * Math.sin(k * 2.8), 1.2, 1, .05); return o; },
+  snowhit() { const o = _len(.4); _burst(o, 0, .05, 'lp', 900, .7, 1.2, .001); _modes(o, 0, [[125, .7, .03, 70]]); _grains(o, 0, .24, 110, 1100, 5500, .34, k => Math.pow(1 - k, 1.6), .003); _burst(o, .02, .16, 'bp', 3300, .6, .26, .01); return o; },
+  snowroll() { const o = _len(.62); for (const t of [0, .19, .37]) _mix(o, SND.st_snow(), t, _rr(.7, 1)); _burst(o, 0, .4, 'bp', 480, .8, .45, .1); return o; },
+  splash() { const o = _len(.75); _burst(o, 0, .09, 'bp', 900, .6, 1, .002); _burst(o, .01, .34, 'bp', k => 4200 - 2200 * k, .6, .7, .015); for (let i = 0; i < 26; i++) { const f = _rr(500, 1900); _modes(o, .04 + _sr() * .45, [[f, .2 * _sr(), .012, f * 1.6]]); } return o; },
+  mudsplat() { const o = _len(.8); _modes(o, 0, [[85, 1.4, .06, 45]]); _burst(o, 0, .1, 'lp', 650, .8, 1.5, .001); _burst(o, .015, .28, 'bp', k => 1300 - 800 * k, 1.3, .9, .01); for (let i = 0; i < 22; i++) { const f = _rr(260, 950); _modes(o, .05 + _sr() * .5, [[f, .3 * _sr(), .014, f * 1.7]]); } return o; },
+  scrub() { const o = _len(.5); for (const t of [0, .15, .3]) _burst(o, t, .12, 'bp', _rr(1500, 2700), .9, .8, .035); for (let i = 0; i < 6; i++) { const f = _rr(600, 1500); _modes(o, _sr() * .4, [[f, .13, .009, f * 1.5]]); } return o; },
+  drip() { const o = _len(.3), f = _rr(900, 1700); _modes(o, 0, [[f, .5, .02, f * 1.55], [f * 2.1, .12, .01]], 1, .002); return o; },
+  noodles() { const o = _len(.85); for (const t of [0, .4]) { _burst(o, t, .3, 'bp', k => 900 + 1500 * k, 2.6, .8, .06); let q = t; while (q < t + .3) { _burst(o, q, .008, 'bp', _rr(1200, 2400), 3, .28, .001); q += _rr(.018, .035); } } return o; },
+  // мяч: удар по камере мяча — глухой «бум» и короткий резиновый звон
+  ballhit() { const o = _len(.32), f = _rr(.95, 1.06); _modes(o, 0, [[205 * f, 1, .035, 160], [415 * f, .5, .028], [760 * f, .3, .02], [1240 * f, .12, .012]]); _burst(o, 0, .016, 'bp', 1900, .8, .9, .0004); return o; },
+  ballbounce() { const o = _len(.34), f = _rr(.93, 1.05); _modes(o, 0, [[125 * f, 1.1, .045, 92], [262 * f, .6, .035], [530 * f, .25, .022], [930 * f, .12, .014]]); _burst(o, 0, .014, 'lp', 1500, .8, .7, .0006); return o; },
+  whistle() { const o = _len(.75), n = o.length; let p = 0, p2 = 0; for (let i = 0; i < n; i++) { const t = i / SND_SR, tr = Math.sin(TAU * 34 * t), on = t < .16 || (t > .24 && t < .68) ? 1 : 0, e = on * (t < .16 ? _bell(.08, .15)(t / .16) : _bell(.05, .12)((t - .24) / .44)); p += TAU * (2850 + 95 * tr) / SND_SR; p2 += TAU * (3010 + 95 * tr) / SND_SR; o[i] = (Math.sin(p) + .7 * Math.sin(p2) + _nz() * .12) * .25 * e * (.8 + .2 * tr); } return o; },
+  crate() { const o = _len(.5); _modes(o, 0, [[140, 1.1, .045, 95], [370, .6, .03], [690, .4, .02], [1130, .2, .014]]); _burst(o, 0, .03, 'bp', 1500, .7, .9, .0006); for (let i = 0; i < 5; i++) _burst(o, .04 + _sr() * .14, .012, 'bp', _rr(1200, 3000), 2, .5, .0005); return o; },
+  clang() { const o = _len(1.5); _modes(o, 0, [[233, .5, .2], [517, .42, .28], [871, .3, .24], [1392, .22, .17], [2230, .14, .1], [3470, .08, .05]]); _burst(o, 0, .02, 'bp', 1900, .7, .7, .0005); return o; },
+  // машины
+  cardoor() { const o = _len(.55); _modes(o, 0, [[78, 1.4, .06, 50], [165, .8, .035], [390, .3, .02]]); _burst(o, 0, .055, 'lp', 1000, .7, 1.2, .0008); _modes(o, .035, [[1350, .2, .016], [2500, .1, .01]]); return o; },
+  carlatch() { const o = _len(.4); _modes(o, 0, [[1150, .4, .014], [2250, .25, .01], [310, .4, .018]]); _burst(o, 0, .02, 'bp', 1700, .8, .7, .0006); _burst(o, .06, .2, 'bp', 640, 2, .2, .07); return o; },
+  carstart() { // стартер, двигатель схватывает и держит обороты
+    const o = _len(2.6); let ph = 0; for (let i = 0; i < o.length; i++) { const t = i / SND_SR, k = t < .75 ? 0 : Math.min(1, (t - .75) / .12), f = t < .75 ? 0 : 34 + 46 * Math.exp(-(t - .95) * (t - .95) * 9) ; ph += f / SND_SR; const c = 1 - (ph % 1); o[i] = t < .75 ? (Math.sin(TAU * (92 * t)) * .3 + _nz() * .16) * (.55 + .45 * Math.sin(TAU * 8.5 * t)) : (c * c * 1.1 - .37 + _nz() * .14 * c) * k * _bell(.001, .22)(t / 2.6); }
+    return _bq(_bq(o, 'lp', 900, .7), 'hp', 50, .7);
+  },
+  crosswalk() { const o = _len(1.5); for (let i = 0; i < 7; i++) { const n = .055 * SND_SR | 0, s = i * .2 * SND_SR | 0; for (let q = 0; q < n; q++) o[q + s] += Math.sin(TAU * 1050 * q / SND_SR) * .3 * _bell(.08, .15)(q / n); } return o; },
+  // звери
+  meow(v = 0) { // «мя-ау»: рот закрыт, открывается, закрывается
+    const d = [.72, .5, .9, .62][v % 4], p = [1, 1.16, .92, 1.07][v % 4], o = _len(d + .05);
+    return _voice(o, 0, d, k => p * (k < .3 ? 520 + 330 * Math.sin(k / .3 * Math.PI / 2) : 850 - 400 * Math.pow((k - .3) / .7, 1.25)), k => { const a = k < .16 ? k / .16 : k < .5 ? 1 : Math.max(0, 1 - (k - .5) / .5); return [[500 + 620 * a, 190, 1], [1250 + 850 * a, 260, .75 * (.25 + a)], [3300, 420, .3 * a]]; }, k => Math.pow(_bell(.12, .4)(k), .8) * .5, { jit: .016, noise: .05, tilt: .75 });
+  },
+  purr() { const o = _len(1.9), n = o.length; const x = _pink(n); for (let i = 0; i < n; i++) { const t = i / SND_SR, br = t % .95 < .48 ? 1 : .72, p = Math.pow(Math.max(0, Math.sin(TAU * 25 * t * (br === 1 ? 1 : .92))), 3); o[i] = x[i] * p * br; } return _bq(_bq(o, 'bp', 330, .6), 'hp', 90, .7); },
+  yowl() { const o = _len(1.05); return _voice(o, 0, 1, k => 620 + 520 * Math.sin(Math.min(1, k * 1.5) * Math.PI / 2) + 60 * Math.sin(k * 38) - 260 * Math.max(0, k - .7) * 3, k => [[1050, 260, 1], [2250, 330, .8], [3700, 480, .4]], k => _bell(.06, .3)(k) * .5, { jit: .06, rough: .35, noise: .16, tilt: .5 }); },
+  chin(v = 0) { // шиншилла: мягкое тонкое «уик», иногда двойное
+    const two = v % 3 === 1, o = _len(two ? .34 : .2), one = (t, p) => _voice(o, t, .11, k => p * (1250 + 850 * Math.sin(k * 2.5)), () => [[1900, 900, 1], [3600, 900, .4]], k => _bell(.15, .45)(k) * .4, { jit: .012, noise: .05, tilt: 1.3, max: 8 });
+    one(0, [1, .92, 1.12][v % 3]); if (two) one(.16, 1.1); return o;
+  },
+  nibble() { const o = _len(.55); let t = 0; while (t < .46) { _burst(o, t, .014, 'bp', _rr(2100, 3800), 1.4, _rr(.5, 1), .0008); _grains(o, t, .03, 5, 2800, 7500, .28); t += _rr(.06, .085); } return o; },
+  scurry() { const o = _len(.12); _burst(o, 0, .016, 'bp', _rr(1900, 2700), 1, .6, .001); _burst(o, .05, .014, 'bp', _rr(2100, 3000), 1, .45, .001); return o; },
+  caw(v = 0) { const n = 2 + v % 2, o = _len(n * .42); for (let i = 0; i < n; i++) _voice(o, i * .4, .27, k => (415 + 60 * Math.sin(k * 3)) * (1 - i * .03), () => [[1150, 260, 1], [1850, 320, .8], [3100, 520, .3]], k => _bell(.08, .35)(k) * .5, { jit: .05, rough: .7, noise: .3, tilt: .3 }); return o; },
+  bark(v = 0) { const n = 1 + v % 3, o = _len(n * .38 + .1); for (let i = 0; i < n; i++) _voice(o, i * .36 + _sr() * .03, .16, k => 390 - 170 * k, () => [[720, 260, 1], [1350, 300, .55]], k => _bell(.06, .55)(k) * .6, { jit: .04, rough: .45, noise: .25, tilt: .6 }); return _bq(o, 'lp', 1700, .7); },
+  bird(v = 0) { // воробьи чирикают, синица поёт в две ноты
+    const o = _len(1.25); if (v % 4 === 3) { for (let i = 0; i < 3; i++) { _modes(o, i * .34, [[4550, .3, .05, 4450]], 1, .012); _modes(o, i * .34 + .16, [[3550, .32, .06, 3500]], 1, .012); } return o; }
+    let t = 0; for (let i = 0; i < 2 + v % 4; i++) { const f = _rr(3000, 3900), d = _rr(.05, .085), n = d * SND_SR | 0, s = t * SND_SR | 0; let p = 0; for (let q = 0; q < n && q + s < o.length; q++) { const k = q / n; p += TAU * f * (1 + .42 * Math.sin(k * Math.PI) - .16 * k) / SND_SR; o[q + s] += (Math.sin(p) + .18 * Math.sin(p * 2)) * .3 * Math.sin(k * Math.PI); } t += d + _rr(.07, .2); } return o;
+  },
+  owl() { const o = _len(1.7); for (const [t, d] of [[0, .32], [.6, .16], [.82, .75]]) _voice(o, t, d, k => 372 + 14 * Math.sin(k * 3), () => [[380, 200, 1], [760, 200, .12]], k => _bell(.2, .4)(k) * .4, { jit: .006, noise: .03, tilt: 1.4, max: 4 }); return o; },
+  // люди
+  scream(v = 0) { const p = [1, 1.18, .9][v % 3], o = _len(1.05); return _voice(o, 0, 1, k => p * (640 + 420 * Math.min(1, k * 7) - 190 * k) * (1 + .022 * Math.sin(k * 42)), k => [[980 + 120 * k, 210, 1], [1650, 260, .75], [3150, 420, .5]], k => _bell(.05, .3)(k) * .5, { jit: .025, rough: .12, noise: .1, tilt: .55 }); },
+  gasp() { const o = _len(.45); _burst(o, 0, .28, 'bp', k => 1100 + 1300 * k, 1.4, 1, .16); return o; },
+  giggle(v = 0) { const o = _len(.95), p = [430, 480, 215, 250][v % 4]; for (let i = 0; i < 5; i++) _voice(o, i * .15, .1, k => p * (1.16 - i * .045 - .14 * k), () => [[820, 190, 1], [1450, 240, .6], [2700, 380, .25]], k => _bell(.15, .5)(k) * .5 * (1 - i * .12), { jit: .02, noise: .28, tilt: .8, max: 24 }); return o; },
+  kiss() { const o = _len(.3); _burst(o, 0, .05, 'bp', k => 1500 + 900 * k, 2.4, .5, .03); _burst(o, .062, .02, 'bp', 2500, 1.7, 1, .0006); _modes(o, .062, [[950, .25, .01, 1500]]); return o; },
+  // сущность в трубе
+  m_rasp(v = 0) { // хриплый вдох и выдох: связки щёлкают неровно
+    const d = 1.9, o = _len(d + .2), n = o.length, ex = new Float32Array(n); let t = 0; while (t < d) { const k = t / d, a = (k < .42 ? Math.sin(k / .42 * Math.PI) * .7 : Math.sin((k - .42) / .58 * Math.PI)); const s = t * SND_SR | 0; for (let i = 0; i < 380 && i + s < n; i++) ex[i + s] += _nz() * a * Math.exp(-i / 90) * _rr(.6, 1); t += 1 / (k < .42 ? _rr(34, 58) : _rr(17, 33)); }
+    for (let i = 0; i < n; i++) ex[i] += _nz() * .09 * Math.max(0, Math.sin(i / n * Math.PI * 2.1)); const s = 1 + (v % 3 - 1) * .12; for (const [f, q, g] of [[430, 4, 1], [980, 5, .8], [2150, 5, .45]]) _mix(o, _bq(ex, 'bp', k => f * s * (k < .42 ? 1.18 : 1 - .18 * k), q), 0, g * 3); return o;
+  },
+  m_growl(v = 0) { const d = 1.7, o = _len(d + .1), p = [58, 49, 66][v % 3]; return _voice(o, 0, d, k => p * (1 + .32 * Math.sin(k * 3.1)) , k => [[270 + 130 * Math.sin(k * 3), 120, 1], [690 + 260 * k, 170, .7], [1750, 320, .3]], k => _bell(.22, .4)(k) * .5, { jit: .11, rough: .85, noise: .22, tilt: .35, max: 60 }); },
+  m_scrape(v = 0) { // когти по бетону и железу: залипает и срывается
+    const d = 1.3, o = _len(d + .3), f0 = [1, .82, 1.2][v % 3]; let t = 0; while (t < d) { const k = t / d, a = Math.sin(k * Math.PI) * _rr(.4, 1), f = f0 * (1500 + 1100 * k + 260 * Math.sin(k * 21)); _modes(o, t, [[f, .22 * a, .007], [f * 1.58, .17 * a, .006], [f * 2.41, .12 * a, .004]]); _burst(o, t, .006, 'bp', 4300, 1, .2 * a, .0005); t += 1 / _rr(105, 230); } return o;
+  },
+  m_shriek() { const o = _len(1.35); _voice(o, 0, 1.25, k => 330 + 780 * Math.sin(Math.min(1, k * 2.2) * Math.PI / 2) - 520 * Math.max(0, k - .45), k => [[900, 300, 1], [1900, 380, .9], [3300, 520, .7]], k => _bell(.05, .5)(k) * .5, { jit: .12, rough: .75, noise: .32, tilt: .2 }); _voice(o, .02, 1.2, k => 155 + 70 * Math.sin(k * 3), () => [[520, 260, 1], [1300, 320, .6]], k => _bell(.05, .5)(k) * .4, { jit: .12, rough: .8, noise: .2, tilt: .4 }); return o; },
+  pulse() { const o = _len(.5); _modes(o, 0, [[62, 1.2, .06, 46], [124, .35, .03]], 1, .006); _modes(o, .19, [[55, .9, .07, 42], [110, .25, .03]], 1, .006); return o; },
+};
+// сколько разных вариантов и во сколько раз громче или тише обычного
+const SND_V = { st_concrete: [6, .5], st_tile: [5, 0.62], st_wood: [5, 0.58], st_grass: [6, .5], st_snow: [6, .72], st_leaves: [6, .62], st_mud: [5, 0.72], st_sand: [5, .5], st_wet: [6, .55], door_open: [1, .7], door_close: [1, .95], door_metal: [1, 0.8], door_shop: [1, .7], jingle: [1, .4], intercom: [1, 0.55], knock: [3, 1.3], liftdoor: [1, .7], liftding: [1, 0.7], button: [1, 0.75],
+  schoolbell: [1, .85], paper: [3, .65], card: [5, .7], scratch: [3, 0.55], rubber: [3, 0.75], tick: [2, 0.2], can: [1, 1.15], gulp: [1, 0.95], fridge: [1, .7], register: [1, .7], beep: [1, .3], crinkle: [3, .6], clunk: [3, .7], printer: [1, .6], dial: [1, 0.5], ring: [1, .5], msg: [1, 0.65], type: [3, 0.45],
+  whoosh: [3, .55], jump: [2, .5], land: [2, 0.42], thud: [2, 0.75], cloth: [2, 0.62], chair: [1, 0.65], leaves: [4, .85], bush: [3, .7], branch: [2, 0.8], bars: [3, 0.75], tape: [3, .6], pop: [3, 1.25], snowthrow: [3, .6], snowhit: [4, 0.8], snowroll: [3, .8], splash: [2, 1], mudsplat: [1, 0.85], scrub: [3, .7], drip: [5, 0.42], noodles: [2, 0.65],
+  ballhit: [4, 1.25], ballbounce: [3, 0.85], whistle: [1, 0.6], crate: [2, 1.1], clang: [2, .8], cardoor: [1, 0.75], carlatch: [1, .7], carstart: [1, .8], crosswalk: [1, 0.65],
+  meow: [4, .6], purr: [1, 0.65], yowl: [1, .7], chin: [3, .5], nibble: [3, .75], scurry: [3, .4], caw: [2, 0.4], bark: [3, 0.36], bird: [8, 0.26], owl: [1, 0.32], scream: [3, .75], gasp: [2, .45], giggle: [4, 0.75], kiss: [1, .6], m_rasp: [3, 1], m_growl: [3, 1], m_scrape: [3, .7], m_shriek: [1, 1.25], pulse: [1, 0.75] };
+
+// ---------- длинные петли: природа и помещения ----------
+const SNDL = {
+  wind() { return _loop(_bq(_pink(9 * SND_SR), 'lp', 1500, .5), 1); },
+  road() { return _loop(_pink(3 * SND_SR), .5); },
+  engine() { const n = 2 * SND_SR, o = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SND_SR, a = 1 - (42 * t % 1), b = 1 - (84 * t % 1); o[i] = a * a * .8 + b * b * .35 - .4 + _nz() * .1 * a; } return _bq(o, 'lp', 620, .7); },
+  leaf() { const o = _len(7); _grains(o, 0, 7, 620, 2300, 9000, .4, k => .3 + .7 * Math.pow(Math.sin(k * 19) * .5 + .5, 2), .003); _mix(o, _bq(_pink(o.length), 'bp', 4200, .6), 0, .5); return _loop(o, .6); },
+  crickets() { const o = _len(8.5); for (const [f, per, ph, a] of [[4320, .62, 0, .22], [4710, .78, .3, .15], [4050, 1.13, .55, .1]]) for (let t = ph; t < 8.4; t += per * _rr(.97, 1.03)) for (let q = 0; q < 4; q++) { const s = (t + q * .034) * SND_SR | 0, n = .021 * SND_SR | 0; for (let i = 0; i < n && i + s < o.length; i++) o[i + s] += Math.sin(TAU * f * i / SND_SR) * a * Math.sin(i / n * Math.PI); } return _loop(o, .5); },
+  brook() { const o = _len(6.6); for (let i = 0; i < 900; i++) { const f = _rr(380, 1700); _modes(o, _sr() * 6.4, [[f, .13 * _sr(), _rr(.008, .022), f * _rr(1.2, 1.7)]], 1, .001); } _mix(o, _bq(_pink(o.length), 'bp', 1500, .5), 0, .75); return _loop(o, .5); },
+  tap() { const o = _len(4.5); _mix(o, _bq(_pink(o.length), 'bp', 2600, .6), 0, 1); for (let i = 0; i < 260; i++) { const f = _rr(700, 2200); _modes(o, _sr() * 4.3, [[f, .1 * _sr(), .01, f * 1.4]]); } return _loop(o, .4); },
+  rain() { const o = _len(6.5); _grains(o, 0, 6.4, 1500, 1500, 7500, .3, () => 1, .0018); _mix(o, _bq(_pink(o.length), 'hp', 1400, .6), 0, .5); return _loop(o, .5); },
+  hum() { const n = 4 * SND_SR, o = new Float32Array(n), x = _pink(n); for (let i = 0; i < n; i++) { const t = i / SND_SR; o[i] = Math.sin(TAU * 100 * t) * .3 + Math.sin(TAU * 200 * t) * .2 + Math.sin(TAU * 300 * t) * .09 + Math.sin(TAU * 50 * t) * .2 + x[i] * .22; } return _bq(o, 'lp', 900, .6); },
+  lift() { const n = 3 * SND_SR, o = new Float32Array(n), x = _pink(n); for (let i = 0; i < n; i++) { const t = i / SND_SR; o[i] = (Math.sin(TAU * 73 * t) * .5 + Math.sin(TAU * 146 * t) * .3 + Math.sin(TAU * 219 * t) * .2) * (.85 + .15 * Math.sin(TAU * 5 * t)) + x[i] * .4; } return _bq(o, 'lp', 700, .6); },
+  drone() { const n = 8 * SND_SR, o = new Float32Array(n), x = _bq(_pink(n), 'bp', 210, 2.5); for (let i = 0; i < n; i++) { const t = i / SND_SR; o[i] = x[i] * 2 + (Math.sin(TAU * 41 * t) + .8 * Math.sin(TAU * 43.25 * t) + .5 * Math.sin(TAU * 61.5 * t)) * .28 + Math.sin(TAU * 123.5 * t) * .06 * (1 + Math.sin(TAU * .25 * t)); } return _loop(o, .8); },
+  press() { const o = _len(4); for (let t = 0; t < 4; t += .5) { _burst(o, t, .05, 'lp', 700, .8, .5, .002); _burst(o, t + .14, .1, 'bp', 1700, 1, .28, .03); _burst(o, t + .32, .03, 'bp', 1100, 1.5, .4, .001); } _mix(o, _bq(_pink(o.length), 'bp', 340, .8), 0, .5); return o; },
+  slide() { const o = _len(3.4); _mix(o, _bq(_pink(o.length), 'bp', 1300, .5), 0, 1); _grains(o, 0, 3.3, 420, 1300, 5200, .22, () => 1, .0028); return _loop(o, .4); },
+};
+// ровная громкость петли
+const _normL = (o, lv) => { const x = _bq(o, 'hp', 120, .7); let s = 0; for (const v of x) s += v * v; const k = lv / Math.max(1e-6, Math.sqrt(s / x.length)); for (let i = 0; i < o.length; i++) o[i] *= k; return o; };
+
+// ---------- проигрывание ----------
+let _fx = null; const _sb = {}, _sl = {}, _sq = []; // шина звуков, готовые варианты, петли, очередь подготовки
+function _bufOf(x) { const b = AC.createBuffer(1, x.length, SND_SR); b.getChannelData(0).set(x); return b; }
+function _get(name, only) { if (only != null) { const q = _sb[name] || (_sb[name] = []); return q[only] || (q[only] = _bufOf(_norm(SND[name](only)))); } const v = SND_V[name] || [1, 1], a = _sb[name] || (_sb[name] = []); let i = Math.floor(Math.random() * v[0]); if (a.length > 1 && i === a.last) i = (i + 1) % v[0]; if (!a[i]) { const have = a.findIndex(Boolean); if (have >= 0) i = have; else a[i] = _bufOf(_norm(SND[name](i))); } a.last = i; return a[i]; } // варианты дозревают в очереди, чтобы игра не дёргалась
+function _getL(name) { return _sl[name] || (_sl[name] = _bufOf(_normL(SNDL[name](), .1))); }
+const IR = {}; // отзвук помещений
+function _ir(kind) {
+  if (IR[kind]) return IR[kind]; const [d, lp, pre] = { stairs: [1.3, 2600, .008], pipe: [2.1, 1900, .012], hall: [.55, 4200, .006], room: [.28, 3800, .003] }[kind], n = Math.ceil(d * SND_SR), R0 = AC.sampleRate, N = Math.floor(n * R0 / SND_SR), b = AC.createBuffer(2, N, R0); // отзвук обязан быть на частоте самого устройства
+  for (let c = 0; c < 2; c++) { const x = new Float32Array(n); for (let i = pre * SND_SR | 0; i < n; i++) x[i] = _nz() * Math.exp(-5.5 * i / n); const y = _bq(x, 'lp', k => lp * (1 - .6 * k) + 300, .6); let e = 0; for (const v of y) e += v * v; e = Math.sqrt(SND_SR / R0 / e); const q = b.getChannelData(c); for (let i = 0; i < N; i++) { const u = i * SND_SR / R0, j = Math.floor(u), w = u - j; q[i] = (y[j] * (1 - w) + (y[j + 1] || 0) * w) * e; } }
+  return IR[kind] = b;
+}
+function sndInit() {
+  if (_fx || !AC || !master) return !!_fx;
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .16; // не даёт громким местам хрипеть
+  master.disconnect(); master.connect(lim); lim.connect(AC.destination);
+  const bus = AC.createGain(), amb = AC.createGain(), send = AC.createGain(), wet = AC.createGain(), conv = AC.createConvolver(); bus.gain.value = .25; amb.gain.value = .155; wet.gain.value = 0; conv.normalize = false;
+  bus.connect(master); amb.connect(master); bus.connect(send); send.connect(conv); conv.connect(wet); wet.connect(master);
+  _fx = { bus, amb, conv, wet, rv: null, key: null, nodes: [], lim, ev: {}, step: 0, wind: null };
+  for (const k in SND_V) for (let i = 0; i < SND_V[k][0]; i++) _sq.push([k, i]);
+  for (const k in SNDL) _sq.push([k, -1]);
+  const pump = () => { const t0 = performance.now(); while (_sq.length && performance.now() - t0 < 5) { const [k, i] = _sq.shift(); if (i < 0) { _getL(k); continue; } const a = _sb[k] || (_sb[k] = []); if (!a[i]) a[i] = _bufOf(_norm(SND[k](i))); } if (_sq.length) setTimeout(pump, 40); };
+  setTimeout(pump, 120); return true;
+}
+const _sndErr = e => { if (window.SND_DEBUG) console.error('SND ' + e.stack); }; // звук никогда не останавливает игру
+// один звук: v громкость, p место в кадре от -1 до 1, r высота, d задержка
+function snd(name, { v = 1, p = 0, r = 1, d = 0, far = 0, vary = .05, only = null } = {}) {
+  try {
+    if (!AC || AC.state !== 'running' || skipTo != null || !SND[name] || !sndInit()) return null;
+    const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + d; s.buffer = _get(name, only); s.playbackRate.value = r * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * (SND_V[name] || [1, 1])[1];
+    let out = s; if (far) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = far; s.connect(f); out = f; }
+    out.connect(g); if (p && AC.createStereoPanner) { const q = AC.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * .75; g.connect(q); q.connect(_fx.bus); } else g.connect(_fx.bus);
+    s.start(t); return { s, g };
+  } catch (e) { _sndErr(e); return null; }
+}
+const panAt = x => clamp((x - cam - W / 2) / (W * .62), -1, 1); // x в мире
+// проезд машины: шины и мотор нарастают, проносятся мимо и стихают
+function sndCar(dur = 1.6, { v = 1, dir = 1, big = 1, far = 0 } = {}) {
+  try {
+    if (!AC || AC.state !== 'running' || skipTo != null || !sndInit()) return; const t = AC.currentTime, m = t + dur * .5, e = t + dur + .9, pan = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(), out = AC.createGain(); out.gain.value = far ? v * 2.6 : v; pan.connect(out); out.connect(far ? _fx.amb : _fx.bus);
+    if (pan.pan) { pan.pan.setValueAtTime(-.8 * dir, t); pan.pan.linearRampToValueAtTime(.8 * dir, t + dur); }
+    for (const [n, type, f, q, g] of [['road', 'bandpass', far || 950, .45, 1.5], ['engine', 'lowpass', 520, .7, 1.1 * big]]) {
+      const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = _getL(n); s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f * .6, t); fl.frequency.linearRampToValueAtTime(f * 1.35, m); fl.frequency.linearRampToValueAtTime(f * .55, e); fl.Q.value = q;
+      s.playbackRate.setValueAtTime(1.12, t); s.playbackRate.setValueAtTime(1.12, m - dur * .1); s.playbackRate.linearRampToValueAtTime(.88, m + dur * .14);
+      a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g * .16, t + dur * .28); a.gain.exponentialRampToValueAtTime(g, m); a.gain.exponentialRampToValueAtTime(g * .14, m + dur * .34); a.gain.exponentialRampToValueAtTime(.0001, e);
+      s.connect(fl); fl.connect(a); a.connect(pan); s.start(t); s.stop(e + .05);
+    }
+  } catch (e) { _sndErr(e); }
+}
+// ---------- что звучит в каком месте ----------
+// step: по чему идём; loops: [петля, громкость, фильтр, его частота]; ev: [звук, раз в сколько секунд, громкость, глухота]; rv: отзвук; wind: сила порывов
+const AMB = {
+  day: { step: 'concrete', loops: [['wind', .34, 'lp', 620], ['road', .07, 'lp', 240]], ev: [['bird', [1.6, 5], 1], ['bark', [22, 50], .7, 900], ['CAR', [14, 30], .16]], wind: .5 },
+  autumn: { step: 'leaves', loops: [['wind', .42, 'lp', 700], ['leaf', .1]], ev: [['caw', [9, 22], 1, 2600], ['bird', [6, 14], .6]], wind: 1 },
+  autumnyard: { step: 'concrete', leaf: 1, loops: [['wind', .4, 'lp', 680], ['leaf', .07], ['road', .06, 'lp', 240]], ev: [['caw', [10, 24], .9, 2600], ['bird', [5, 12], .7], ['CAR', [16, 32], .14]], wind: .9 },
+  summer: { step: 'concrete', loops: [['wind', .26, 'lp', 620], ['road', .1, 'lp', 300]], ev: [['bird', [1.2, 4], 1.1], ['CAR', [8, 17], .22], ['bark', [25, 55], .6, 900]], wind: .4 },
+  night: { step: 'concrete', loops: [['crickets', .15], ['wind', .22, 'lp', 480], ['road', .06, 'lp', 220]], ev: [['bark', [14, 34], .8, 800], ['owl', [22, 48], .8], ['CAR', [18, 36], .12]], wind: .35 },
+  nightautumn: { step: 'concrete', leaf: 1, loops: [['wind', .42, 'lp', 560], ['leaf', .06], ['road', .05, 'lp', 220]], ev: [['bark', [16, 36], .8, 800], ['CAR', [18, 36], .12]], wind: 1 },
+  winter: { step: 'snow', loops: [['wind', .6, 'bp', 520], ['road', .075, 'lp', 220]], ev: [['bark', [20, 45], .6, 750], ['CAR', [20, 40], .1]], wind: 1 },
+  title: { step: 'concrete', loops: [['wind', .24, 'lp', 460], ['road', .18, 'lp', 280]], ev: [['CAR', [6, 14], .16]], wind: .3 },
+  road: { step: 'grass', loops: [['wind', .4, 'lp', 700], ['leaf', .05], ['road', .16, 'lp', 360]], ev: [['CAR', [3, 7.5], .42], ['caw', [12, 26], .9, 2600]], wind: 1 },
+  pipes: { step: 'grass', wet: 1, loops: [['wind', .32, 'lp', 640], ['brook', .42, null, 0, [262, 380]], ['road', .1, 'lp', 300]], ev: [['CAR', [5, 12], .24], ['caw', [14, 30], .8, 2200]], wind: .8 },
+  pipe: { step: 'wet', rv: 'pipe', wet: .55, loops: [['drone', .5], ['brook', .07, 'lp', 900]], ev: [['drip', [.5, 2.1], 1.5], ['CAR', [9, 18], .12]] },
+  shop: { step: 'tile', rv: 'hall', wetv: .22, loops: [['hum', .26]], ev: [['beep', [5, 13], .35], ['clunk', [9, 22], .18, 1600]] },
+  toy: { step: 'wood', rv: 'room', wetv: .25, loops: [['hum', .16]], ev: [] },
+  typo: { step: 'tile', rv: 'room', wetv: .25, loops: [['hum', .16], ['press', .3, 'lp', 1500]], ev: [] },
+  klass: { step: 'wood', rv: 'hall', wetv: .28, loops: [['hum', .1], ['road', .1, 'lp', 260]], ev: [['tick', [1, 1], 1], ['paper', [7, 16], .28, 3500], ['bird', [6, 15], .35, 2600], ['chair', [16, 32], .22, 1800]] },
+  wc: { step: 'tile', rv: 'stairs', wetv: .3, loops: [['hum', .16], ['tap', .3]], ev: [['drip', [1.5, 4], 1]] },
+  stairs: { step: 'concrete', rv: 'stairs', wetv: .42, loops: [['hum', .2], ['wind', .07, 'lp', 400]], ev: [['door_metal', [24, 50], .12, 500], ['bark', [35, 70], .25, 500]] },
+  lift: { step: 'wood', rv: 'room', wetv: .3, loops: [['lift', .455]], ev: [] },
+  tambur: { step: 'concrete', rv: 'hall', wetv: .35, loops: [['hum', .18]], ev: [['door_metal', [20, 40], .1, 450]] },
+  room: { step: 'wood', rv: 'room', wetv: .14, loops: [['hum', .15]], ev: [] },
+  oldyard: { step: 'concrete', leaf: 1, loops: [['wind', .46, 'lp', 640], ['leaf', .08], ['road', .05, 'lp', 240]], ev: [['caw', [7, 16], 1, 2600]], wind: 1 },
+  car: { step: 'concrete', loops: [['road', .42, 'lp', 330], ['engine', .34, 'lp', 300], ['rain', .2]], ev: [['CAR', [6, 13], .2]] },
+  court: { step: 'sand', loops: [['wind', .24, 'lp', 620], ['road', .08, 'lp', 300]], ev: [['bird', [1.5, 5], 1], ['CAR', [10, 20], .16]], wind: .4 },
+  sled: { step: 'snow', loops: [['slide', .7], ['wind', .77, 'bp', 760]], ev: [] },
+};
+const SCN_AMB = { sceneHome: 'day', sceneYard18: 'day', sceneHomeWinter: 'winter', sceneWinter: 'winter', sceneToHill: 'winter', sceneSummer: 'summer', scenePark: 'autumn', sceneHerHouse: 'autumnyard', sceneTypoStreet: 'autumnyard', sceneRoadTop: 'road', scenePipes: 'pipes', scenePipeInside: 'pipe', sceneShopIn: 'shop', sceneToyShop: 'toy', sceneTypo: 'typo', sceneClass: 'klass', sceneWC: 'wc', sceneStairs: 'stairs', sceneMyRoomPix: 'room', sceneMyRoom: 'room', sceneTitle: 'title' };
+// время года берём из номера главы: 1 — сентябрь, 4 — осень, 6 — весна
+function _season(s, n, o) {
+  const ch = typeof progress === 'object' && progress ? progress.ch : 0, fall = ch === 3, spring = ch === 5, night = n === 'sceneHome' && o.night || n === 'sceneYard18' && !o.day;
+  if (night) s.snd = fall ? 'nightautumn' : 'night';
+  else if (fall && (n === 'sceneHome' || n === 'sceneYard18')) s.snd = 'autumnyard';
+  else if (n === 'sceneHerHouse' && !fall) s.snd = 'day';
+  s.wl = { sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
+}
+for (const n in SCN_AMB) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a), o = a[0] || {}; s.nm = n; s.snd = SCN_AMB[n]; _season(s, n, o); return s; }; }
+let sndOver = null; // отдельное место поверх сцены: лифт, салон машины
+const sndPlace = k => { sndOver = k; };
+{ const _set = setScene; setScene = function (...a) { sndOver = null; return _set.apply(this, a); }; }
+const sndKey = () => sndOver || (mode === 'mini' && mini && mini.snd) || (scene && scene.snd) || null;
+
+function _ambStart(key) {
+  const t = AC.currentTime; for (const n of _fx.nodes) { n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, .35); n.s.stop(t + 2.2); } _fx.nodes = []; _fx.wind = null; _fx.ev = {};
+  const a = AMB[key]; if (!a) { _fx.wet.gain.setTargetAtTime(0, t, .2); return; }
+  for (const [name, v, ty, f, at] of a.loops) {
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = _getL(name); s.loop = true; let out = s, fl = null;
+    if (ty) { fl = AC.createBiquadFilter(); fl.type = ty === 'bp' ? 'bandpass' : 'lowpass'; fl.frequency.value = f; fl.Q.value = ty === 'bp' ? 1.1 : .6; s.connect(fl); out = fl; }
+    out.connect(g); g.connect(_fx.amb); g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(at ? 0 : v, t, .6); s.start(t, Math.random() * s.buffer.duration);
+    const n = { s, g, fl, f, v, at, name }; _fx.nodes.push(n); if (name === 'wind' || name === 'leaf') (_fx.wind || (_fx.wind = [])).push(n);
+  }
+  for (const [n, [lo, hi]] of a.ev) _fx.ev[n] = lo * .4 + Math.random() * (hi - lo);
+  if (a.rv) { if (_fx.rv !== a.rv) { _fx.rv = a.rv; _fx.conv.buffer = _ir(a.rv); } _fx.wet.gain.setTargetAtTime(a.wetv ?? a.wet ?? .3, t, .1); } else _fx.wet.gain.setTargetAtTime(0, t, .1);
+}
+// ---------- ветер: общий порыв для звука и для листьев ----------
+const gust = { x: 0, k: 0, t: 0, next: 4, len: 4 };
+function _gustTick(dt) {
+  gust.x += gust.k * 95 * dt;
+  if (gust.t > 0) { gust.t -= dt; const q = 1 - gust.t / gust.len; gust.k = Math.pow(Math.sin(clamp(q, 0, 1) * Math.PI), 1.4); if (gust.t <= 0) { gust.k = 0; gust.next = 6 + Math.random() * 9; } }
+  else if ((gust.next -= dt) <= 0) gust.t = gust.len = 3.4 + Math.random() * 2;
+}
+// ---------- шаги ----------
+let _stepT = 0; const _stepW = new Map();
+function surfAt(x, y) {
+  if (!scene) return 'concrete'; const a = AMB[sndKey()] || {}, n = scene.nm, me = A('me');
+  if (me && me.x === x && me.look && me.look.id === 'me_wet' && a.step !== 'tile') return 'wet'; // промокшие кроссовки хлюпают
+  if (n === 'sceneRoadTop' && x > 520) return 'wood'; if (n === 'sceneYard18' && scene.mud && x > 312 && x < 362) return 'mud';
+  if (n === 'scenePipes' && x > 235 && x < 410) return 'wet';
+  return a.step || 'concrete';
+}
+function sndStep(surf, { v = 1, p = 0, leaf = 0, r = 1 } = {}) {
+  if (!AC) return; const t = AC.currentTime; if (t - _stepT < .035) return; _stepT = t; snd('st_' + surf, { v, p, r, vary: .08 }); if (leaf && Math.random() < .55) snd('st_leaves', { v: v * .45 * leaf, p, d: .01 });
+}
+// шагающие: ключ, идёт ли, время ходьбы; звук в момент, когда нога встаёт на землю
+function sndWalk(key, on, walkT, f) { if (!on) { _stepW.delete(key); return; } const n = Math.floor(walkT * 3.5), l = _stepW.get(key); if (l !== n) { _stepW.set(key, n); if (l != null) f(); } }
+// то же для движений, где ноги переставляет сама сцена: звук, когда меняется номер шага
+const _pace = new Map(); function sndPace(key, n, f) { if (_pace.get(key) === n) return; const first = !_pace.has(key); _pace.set(key, n); if (!first || n === 0) f(); }
+function sndRun(surf, o) { snd('st_' + surf, o); }
+// смешок: 0, 1 — девочки, 2, 3 — мальчики
+function sndGiggle(i, o = {}) { snd('giggle', Object.assign({ only: i }, o)); }
+const _hvy = { danik: .95, vlad: .93, fedya: .9, tema: .95, me: 1, nastya: 1.12, dasha: 1.12, ksyusha: 1.14, brother: 1.05, egor: .95, granny: .9 };
+{ const _upd = updateActors; updateActors = function (dt) {
+  _upd(dt); if (!AC || skipTo != null || mode === 'blank') return;
+  const key = AMB[sndKey()] || {}, crowd = actors.filter(a => a.isMoving && a.id !== 'me').length;
+  for (const a of actors) if (a.look && !a.draw) sndWalk(a, a.isMoving && !a.hidden && (a.jT == null), a.walkT, () => {
+    const p = panAt(a.x), off = Math.max(0, Math.abs(a.x - cam - W / 2) - W / 2); if (off > 60) return;
+    if (a.tube) snd('snowroll', { v: .3, p });
+    sndStep(surfAt(a.x, a.y), { v: (a.id === 'me' ? 1 : .55 / Math.sqrt(Math.max(1, crowd * .6))) * (1 - off / 70), p, leaf: key.leaf || 0, r: _hvy[a.id] || 1 });
+  });
+}; }
+
+// ---------- каждый кадр: место, ветер, редкие звуки ----------
+let _sndNext = 0, _catT = 2.5;
+function sndTick(dt) {
+  _gustTick(Math.min(dt, .05));
+  if (!AC || AC.state !== 'running' || skipTo != null || !sndInit()) return;
+  const key = sndKey(); if (key !== _fx.key) { _fx.key = key; _ambStart(key); }
+  const a = AMB[key]; if (!a) return; const t = AC.currentTime;
+  if (t > _sndNext) { _sndNext = t + .12;
+    if (_fx.wind && a.wind) for (const n of _fx.wind) { const k = gust.k * a.wind; n.g.gain.setTargetAtTime(n.v * (1 + k * (n.name === 'leaf' ? 5 : 2.1)), t, .25); if (n.fl) n.fl.frequency.setTargetAtTime(n.f * (1 + k * .9 + .12 * Math.sin(T * .7)), t, .3); }
+    for (const n of _fx.nodes) if (n.at) { const d = Math.min(...n.at.map(x => Math.abs(x - cam - W / 2))); n.g.gain.setTargetAtTime(n.v * clamp(1.15 - d / 260, .12, 1), t, .2); } // вода у труб слышна ближе
+  }
+  { const c = A('cat'); if (c && !c.hidden && Math.abs(c.x - cam - W / 2) < W / 2 + 20 && (_catT -= Math.min(dt, .05)) <= 0) { _catT = 6 + Math.random() * 9; snd('meow', { p: panAt(c.x) }); } }
+  for (const [n, [lo, hi], v, far] of a.ev) if ((_fx.ev[n] -= Math.min(dt, .05)) <= 0) { _fx.ev[n] = lo + Math.random() * (hi - lo); if (n === 'CAR') sndCar(2.6 + Math.random() * 1.6, { v, dir: Math.random() < .5 ? 1 : -1, far: 520 }); else snd(n, { v, far, p: Math.random() * 1.6 - .8 }); }
+}
+frameHooks.add(dt => { try { sndTick(dt); } catch (e) { _sndErr(e); } });
+
+// фразы, за которыми в жизни слышен звук
+const CUES = [[/прозвенел звонок/, () => snd('schoolbell', { v: .6 })], [/^Привет, кот/, () => snd('meow', { d: .5 })], [/мне мама звонит/, () => snd('ring', { v: .8 })], [/Кто там шуршит/, () => snd('paper')]];
+{ const _say = say; say = function (n, t, m) { if (skipTo == null && t) for (const [re, f] of CUES) if (re.test(t)) f(); return _say(n, t, m); }; }
+
+// ---------- старые короткие сигналы: предметные звучат по-настоящему, игровые остаются прежними ----------
+const SFX_MAP = { whoosh: 'whoosh', card: 'card', knock: 'knock', pop: 'pop', chew: 'nibble', squeak: 'chin', kiss: 'kiss', scream: 'scream', pour: 'gulp', pulse: 'pulse', jump: 'jump', land: 'land' };
+{ const _sfx0 = sfx; sfx = function (k, o) { if (skipTo != null) return; const n = SFX_MAP[k] || (SND[k] ? k : null); if (n) { if (AC && AC.state === 'running') snd(n, o); return; } _sfx0(k); }; }
+// двери: у каждой свой голос
+{ const _md = moveDoor; moveDoor = function (name, to, dur) {
+  const f = sfx; sfx = () => { }; let r; try { r = _md(name, to, dur); } finally { sfx = f; }
+  const d = DOORS[name], p = d ? panAt(d.x) : 0;
+  if (name === 'her') { if (to) { snd('intercom', { p }); snd('door_open', { p, d: .62, r: .8 }); } else snd('door_metal', { p, d: .15 }); }
+  else if (name === 'euroopt' || name === 'vitalur') { snd('door_shop', { p }); if (to) snd('jingle', { p, d: .25, v: .7 }); }
+  else if (name === 'typo') { snd(to ? 'door_open' : 'door_close', { p, d: to ? 0 : .15 }); if (to) snd('jingle', { p, d: .1 }); }
+  else snd(to ? 'door_open' : 'door_metal', { p, d: to ? 0 : .15, v: to ? 1 : .8 });
+  return r;
+}; }
+// прыжок и приземление звучат той поверхностью, на которой стоим
+{ const _uj = updateJump; updateJump = function (dt) { const me = A('me'), was = me && me.jT; const f = sfx; sfx = k => { if (k !== 'blip') f(k); }; try { _uj(dt); } finally { sfx = f; }
+  if (me && was != null && me.jT == null) { sndStep(surfAt(me.x, me.y), { v: 1.5, p: panAt(me.x) }); snd('land', { v: .55 }); } }; }
+
+// ---------- листья на ветру: летят через весь экран, когда налетает порыв ----------
+const WINDC = { fall: ['#e88a2a', '#d0482e', '#f0c040', '#c4601e', '#e8a83a'], green: ['#7ab84a', '#a8d060', '#5a9a3c'], spring: ['#ffc0d8', '#ffe4ee', '#a8d868'] };
+// листок крупнее обычного: обводка, светлая и тёмная половинки, прожилка и черешок; четыре положения в полёте
+const LEAF_F = [
+  ['....ooo..', '..oohhho.', '.ohhhvco.', 'ohhvvcco.', 'ohvccco..', '.occoo...', 'o.oo.....'],
+  ['..ooooo..', 'oohhhhhoo', 'ovvvvvvvo', '.ooccooo.', '...oo....'],
+  ['.ooo.....', '.ohhhoo..', '.ocvhhho.', '.occvvhho', '..occcvho', '...ooccoo', '.....oo.o'],
+  ['..oo.', '.ohho', 'ohhvo', 'ohvco', 'ohvco', '.ovco', '.oco.', '..o..', '..o..'],
+];
+const _leafC = {};
+function windLeaf(g, x, y, c, f, z = 1) {
+  const k = c + f; let s = _leafC[k];
+  if (!s) { const R = LEAF_F[f], w = R[0].length, h = R.length, [a, q] = mkHD(w / 2, h / 2), M = { o: shadeMix(c, '#3a1030', .72), h: _lift(c, .28), c, v: shadeMix(c, '#5a2038', .35) }; R.forEach((r, j) => [...r].forEach((t, i) => { if (M[t]) { q.fillStyle = M[t]; q.fillRect(i / 2, j / 2, .5, .5); } })); s = _leafC[k] = { a, w: w / 2, h: h / 2 }; }
+  const m = z > 1.12 ? 1.5 : 1; g.drawImage(s.a, Math.round(x * 2) / 2, Math.round(y * 2) / 2, s.w * m, s.h * m);
+}
+const _wl = []; let _wlT = 0;
+function windLeaves(g, cx) {
+  const kind = scene.wl, dt = clamp(T - _wlT, 0, .05); _wlT = T;
+  const [pal, n0, n1] = { fall: ['fall', 4, 20], few: ['fall', 2, 11], green: ['green', 1, 5], spring: ['spring', 2, 9], snow: [null, 0, 34] }[kind], want = n0 + (n1 - n0) * gust.k;
+  if (_wl.sc !== scene) { _wl.length = 0; _wl.sc = scene; }
+  if (_wl.length < want && Math.random() < dt * (pal ? 1.2 + gust.k * 9 : gust.k * 40)) _wl.push({ x: cx + (gust.k > .25 || Math.random() < .5 ? -8 : Math.random() * W), y: gust.k > .25 ? 20 + Math.random() * 120 : -6, z: .7 + Math.random() * .6, p: Math.random() * 6.28, c: pal ? WINDC[pal][Math.floor(Math.random() * WINDC[pal].length)] : null, vy: 9 + Math.random() * 9, s: 0 });
+  for (let i = _wl.length - 1; i >= 0; i--) { const l = _wl[i]; l.s += (gust.k * 118 - l.s) * Math.min(1, dt * 1.6); l.p += dt * (3 + l.s * .05); l.x += (10 + l.s) * l.z * dt; l.y += (l.vy * (1 - gust.k * .55) + Math.sin(l.p) * (9 + l.s * .22)) * dt; if (l.x - cx > W + 12 || l.x - cx < -40 || l.y > 176) { _wl.splice(i, 1); continue; } if (l.c) windLeaf(g, l.x - cx, l.y, l.c, Math.floor(l.p * 1.1) % 4, l.z); else { F(g, l.x - cx, l.y, 1 + l.s * .03, .5, 'rgba(255,255,255,.75)'); F(g, l.x - cx, l.y, 1, 1, '#ffffff'); } }
+}
+
+</script>
+<script>
 // ===== Сюжет =====
 const SAVE_KEY = 'malinovka_story_v1';
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { ch: 0 }; } catch (e) { return { ch: 0 }; } }
@@ -8102,12 +8540,12 @@ async function classLesson1() {
   const tch = classActor('teacher', LOOKS.teacher, 64, { dir: 1 });
   classActor('vlad', LOOKS.vlad, 143, { y: SEATY, pose: 'sit' }); classActor('danik', LOOKS.danik, 199, { dir: 1, y: SEATY, pose: 'sit' }); classActor('kid', Object.assign({}, LOOKS.egor, { id: 'kid', top: '#3a5a8a' }), 255, { dir: 1, y: SEATY, pose: 'sit' });
   music('day');
-  await fade(0);
+  sfx('schoolbell', { v: .75 }); await fade(0);
   await talk([[null, 'Первый урок. Математика. Все давно знали, где чьё место.'], ['Татьяна Александровна', 'Тишина. Я Татьяна Александровна, ваша классная. У нас новенький. Проходи, садись вон туда, на свободное место.']]);
   objective('Пройди к свободной парте →');
   await explore({ targets: ['desk'] });
   objective(null);
-  me.x = 299; me.y = SEATY; me.pose = 'sit'; me.dir = 1; face(tch, me);
+  me.x = 299; me.y = SEATY; me.pose = 'sit'; me.dir = 1; sfx('chair'); sfx('cloth', { d: .35 }); face(tch, me);
   await talk([['Татьяна Александровна', 'Представься классу. Коротко.']]);
   const ic = await choose(['Я Андрей. Мы переехали на Малиновку.', '…Андрей.']);
   emote('vlad', '…', 2); emote('kid', 'note', 2);
@@ -8116,7 +8554,7 @@ async function classLesson1() {
   const mc = await choose(['56', '54', '48']);
   if (mc === 0) { sfx('good'); await talk([['Татьяна Александровна', 'Верно. Хоть кто-то сегодня учил таблицу.'], [null, 'Кто-то на задней парте уважительно присвистнул.']]); }
   else { sfx('bad'); emote('kid', 'sweat', 1.5); await talk([['Татьяна Александровна', 'Почти. Пятьдесят шесть. Повтори таблицу умножения, Андрей.'], [null, 'Задние парты тихо засмеялись. Стало ужасно неловко.']]); }
-  sfx('select'); toast('Звонок!', 1);
+  sfx('schoolbell'); for (const d of [1.5, 1.9, 2.4]) sfx('chair', { d, v: .8, p: d - 2 }); sfx('paper', { d: 2.1 }); toast('Звонок!', 1);
   await talk([[null, 'Урок закончился. Все сразу вышли в коридор, а я задержался собирать тетради.']]);
   await fade(1); closeDlg();
 }
@@ -8127,26 +8565,26 @@ async function classLesson2() {
   const tch = classActor('teacher', LOOKS.teacher, 64, { dir: 1 });
   classActor('vlad', LOOKS.vlad, 143, { y: SEATY, pose: 'sit' }); classActor('kid', Object.assign({}, LOOKS.egor, { id: 'kid', top: '#3a5a8a' }), 199, { dir: 1, y: SEATY, pose: 'sit' });
   music('day');
-  await fade(0);
+  sfx('schoolbell', { v: .75 }); await fade(0);
   await talk([[null, 'Новый учебный год. Я снова сижу за той же партой, только теперь за соседней сидит Даник.'], ['Татьяна Александровна', 'Откройте тетради. Пишем число.']]);
   face(dn, me); emote(dn, 'note', 1.5);
   await talk([['Даник', '(шёпотом) Эй. Лови записку.', 'smirk']]);
   await passThing(dn, me, 'note');
   objective('Развернуть записку — Пробел');
-  await waitPress(); sfx('card'); objective(null);
+  await waitPress(); sfx('paper'); objective(null);
   await talk([[null, 'На клочке тетрадного листа было написано: «Ты чего вечно один? Давай после уроков вместе домой? Я Даник».']]);
   const nc = await choose(['Написать: «Давай».', 'Написать: «Не знаю…»']);
-  sfx('card');
+  sfx('paper'); sfx('scratch', { d: .25 });
   face(tch, me); emote(tch, '!', 1.2);
   await talk([['Татьяна Александровна', 'Так. Кто там шуршит на задней парте?'], ['Даник', 'Никто! Это ветер.', 'smirk'], ['Татьяна Александровна', 'В закрытом классе. Ну-ну.', 'smirk']]);
   await talk(nc === 0 ? [['Даник', '(шёпотом) Отлично!']] : [['Даник', '(шёпотом) Ничего, всё равно пойдём.']]);
-  sfx('select'); toast('Звонок!', 1);
+  sfx('schoolbell'); for (const d of [1.2, 1.5]) sfx('chair', { d, p: d - 1.4 }); toast('Звонок!', 1);
   await fade(1); closeDlg();
 }
 // ---------- Пролог: прощание со старым домом ----------
 function animT(dur, fn) { return new Promise(r => { let t = 0; const f = dt => { t += dt / dur; fn(Math.min(1, t)); if (t >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); }
 async function prologue() {
-  setScene(rich(sceneTitle(), 'title')); actors.length = 0; mode = 'cut';
+  setScene(rich(sceneTitle(), 'title')); actors.length = 0; mode = 'cut'; sndPlace('oldyard');
   music(null);
   let phase = 1, door = 0, fadeMe = 1, ax = 60, pose = 'stand', adir = 1, shown = true, zoom = 1.0, drive = 0, panY = 0, leaves = [];
   for (let i = 0; i < 14; i++) leaves.push({ x: Math.random() * 320, y: Math.random() * 120, v: 6 + Math.random() * 8, p: Math.random() * 6 });
@@ -8158,7 +8596,7 @@ async function prologue() {
       sky(g, 0, 150);
       drawOldHouse(g, 4 - zoom * 0, 150 + panY, 1.04);
       pxOldRoad(g, 156 + panY);
-      for (const l of leaves) { const lx = (l.x + Math.sin(T * 0.8 + l.p) * 6) % 320, ly = (l.y + T * l.v) % 175; pxLeaf(g, lx, ly, '#e8a03a', Math.sin(T * 3 + l.p) > 0 ? 1 : 0); }
+      for (const l of leaves) { const lx = (l.x + gust.x + Math.sin(T * 0.8 + l.p) * 6) % 320, ly = (l.y + T * l.v) % 175; pxLeaf(g, lx, ly, '#e8a03a', Math.sin(T * 3 + l.p) > 0 ? 1 : 0); }
       car(g, 214, 160);
       if (door > 0) pxCarDoor(g, 214, 160, door);
       if (shown) { g.globalAlpha = fadeMe; drawMan(g, LOOKS.me, pose, adir, ax - 9, 172 - 27 - (1 - fadeMe) * 6); g.globalAlpha = 1; }
@@ -8193,20 +8631,20 @@ async function prologue() {
   await talk([['Я', 'Иду, пап…', 'sad']]);
   closeDlg();
   pose = 'walk1';
-  await animT(3.2, k => { ax = 60 + k * 148; pose = Math.floor(k * 14) % 2 ? 'walk1' : 'walk2'; if (k > 0.5 && k < 0.52) { pose = 'sad'; } });
+  await animT(3.2, k => { ax = 60 + k * 148; pose = Math.floor(k * 14) % 2 ? 'walk1' : 'walk2'; sndPace('pro', Math.floor(k * 14), () => sndStep('concrete', { p: (ax - 160) / 160, leaf: .8 })); if (k > 0.5 && k < 0.52) { pose = 'sad'; } });
   pose = 'stand'; adir = -1; await wait(0.4); adir = 1;
   await talk([[null, 'Я в последний раз обернулся на свой дом.']]);
   pose = 'sad'; await wait(1.4);
   closeDlg(); pose = 'stand';
   // подхожу к машине, открываю дверь, сажусь и захлопываю
-  await animT(.8, k => { ax = 208 + k * 30; pose = Math.floor(k * 4) % 2 ? 'walk1' : 'walk2'; }); pose = 'stand';
-  sfx('pick'); await animT(.45, k => { door = k; }); await wait(.25);
-  await animT(.55, k => { ax = 238 + k * 16; fadeMe = 1 - k; pose = 'walk1'; }); shown = false; await wait(.25);
-  await animT(.3, k => { door = 1 - k; }); door = 0; sfx('knock');
-  await wait(0.8);
+  await animT(.8, k => { ax = 208 + k * 30; pose = Math.floor(k * 4) % 2 ? 'walk1' : 'walk2'; sndPace('pro2', Math.floor(k * 4), () => sndStep('concrete', { p: .4 })); }); pose = 'stand';
+  sfx('carlatch', { p: .4 }); await animT(.45, k => { door = k; }); await wait(.25);
+  await animT(.55, k => { ax = 238 + k * 16; fadeMe = 1 - k; pose = 'walk1'; }); shown = false; sfx('cloth', { p: .4 }); await wait(.25);
+  await animT(.3, k => { door = 1 - k; }); door = 0; sfx('cardoor', { p: .4 });
+  await wait(0.6); sfx('carstart', { p: .3 }); await wait(1.3);
   await fade(1, false, 0.8);
   // --- в машине
-  phase = 3; pose = 'sad'; drive = 0; dlg.auto = true; // в машине реплики листаются сами
+  phase = 3; pose = 'sad'; drive = 0; dlg.auto = true; // в машине реплики листаются сами sndPlace('car');
   await fade(0, false, 0.8);
   // поездка не останавливается: окошко диалога идёт поверх движения
   const drv = animT(34, k => { drive = Math.min(1, k * 1.1); });
@@ -8222,7 +8660,7 @@ async function prologue() {
   await talk([[null, 'Впереди была Малиновка.']]); closeDlg();
   await drv;
   await fade(1, false, 1.2);
-  overlayHook = null; phase = 0; dlg.auto = false; music(null);
+  overlayHook = null; sndPlace('none'); phase = 0; dlg.auto = false; music(null);
 }
 function shadeMix(a, b, t) { const A = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), B = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 async function ch1() {
@@ -8269,7 +8707,7 @@ async function ch1() {
   await talk([['Я', 'Привет. Можно с вами?'], ['Влад', 'А? Да мы тут про своё… Потом как-нибудь.', 'calm'], [null, 'Это «потом» так и не наступило. По крайней мере, в тот год.']]);
   objective(null);
   // --- декабрь: домой один
-  await fade(1); closeDlg();
+  sfx('schoolbell', { v: .5, far: 2600, vary: 0 }); await fade(1); closeDlg();
   setScene(rich(sceneHomeWinter(), 'snow'), 1380);
   me = addActor('me', winterLook('me'), 1512, { dir: -1 }); // та же дорога, что и в школу, только обратно
   focus(me);
@@ -8283,14 +8721,14 @@ async function ch1() {
   objective(null);
   // --- май: лавочка во дворе
   await fade(1); closeDlg();
-  setScene(rich(sceneHome(), 'day'));
+  setScene(rich(sceneHome(), 'day')); scene.wl = 'spring';
   me = addActor('me', LOOKS.me, 339, { y: 159, pose: 'sit', dir: -1 }); // по центру лавочки
   catActor(300);
   music('day');
   focus(me);
   await fade(0);
   await talk([[null, 'Май.'], [null, 'Я часто сидел на этой лавочке. Кот из соседнего подъезда стал моим единственным постоянным собеседником.'], ['Я', 'Ну что, кот. Год прошёл.', 'sad']]);
-  emote('cat', 'note', 1.4);
+  emote('cat', 'note', 1.4); sfx('purr');
   await wait(1.4);
   await fade(1); closeDlg();
   await chapterCard('', 'Год спустя', 'Мне 12. Снова сентябрь.');
@@ -8359,7 +8797,7 @@ function passThing(from, to, kind, dur = 0.6) {
       from.gest = h && { near: h, far: [from.x + d * 3, from.y - 5] };
       to.gest = k > .45 ? { near: [tx, ty], far: [tx + d * 2, ty + 1] } : null;
       if (!thrown && k >= 0) { thrown = true; sfx('whoosh'); }
-      if (k >= 1.15) { frameHooks.delete(f); overlayHook = hook; from.gest = to.gest = null; from.holdUp = false; sfx('pick'); emote(to, '!', 0.7); res(); }
+      if (k >= 1.15) { frameHooks.delete(f); overlayHook = hook; from.gest = to.gest = null; from.holdUp = false; sfx(kind === 'note' ? 'paper' : 'clunk'); emote(to, '!', 0.7); res(); }
     };
     frameHooks.add(f);
   });
@@ -8369,7 +8807,7 @@ function passThing(from, to, kind, dur = 0.6) {
 function settle(a, x, y, dur = .55) {
   if (skipTo != null) { a.x = x; a.y = y; return Promise.resolve(); }
   const x0 = a.x, y0 = a.y; let t = 0;
-  return new Promise(res => { const f = dt => { t = Math.min(1, t + dt / dur); a.x = x0 + (x - x0) * t; a.y = y0 + (y - y0) * t; a.dir = Math.sign(x - x0) || a.dir; a.pose = Math.floor(t * 4) % 2 ? 'walk1' : 'walk2'; if (t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
+  return new Promise(res => { const f = dt => { t = Math.min(1, t + dt / dur); a.x = x0 + (x - x0) * t; a.y = y0 + (y - y0) * t; a.dir = Math.sign(x - x0) || a.dir; a.pose = Math.floor(t * 4) % 2 ? 'walk1' : 'walk2'; sndPace(a, Math.floor(t * 4 * dur / .55), () => sndStep(surfAt(a.x, a.y), { p: panAt(a.x), v: .8 })); if (t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
 }
 function reachTo(a, x, y, dur = 0.55, atPeak) {
   return new Promise(res => {
@@ -8441,7 +8879,7 @@ async function ch2() {
   const nastya = A('nastya');
   for (const [id] of gang) if (id !== 'nastya') A(id).hidden = true;
   danik.hidden = true;
-  await fade(1, false, 0.4);
+  for (let i = 0; i < 7; i++) sndRun('concrete', { d: i * .13, v: .55 - i * .05, p: i % 2 ? .5 : -.5 }); sfx('bush', { d: .5, p: .6 }); sfx('bush', { d: .9, p: -.5, v: .7 }); await fade(1, false, 0.4);
   closeDlg();
   me.x = 300; nastya.x = 284; me.dir = 1; nastya.follow = me; nastya.gap = 16;
   await fade(0, false, 0.4);
@@ -8510,15 +8948,15 @@ async function ch2() {
   const pk = await choose(['Пепси. Баночку.', 'Может, сок?']);
   if (pk === 1) await talk([['Даник', 'Сок — это для малышей. Бери Пепси.'], ['Я', 'Ладно, убедил. Пепси.', 'calm']]);
   else await talk([['Даник', 'Классика. Баночка — самое то.']]);
-  sfx('pick'); me.hold = 'can';
+  sfx('fridge'); sfx('clunk', { d: .55 }); me.hold = 'can';
   await talk([[null, 'Я достал из холодильника баночку Пепси. Ледяную, вся в капельках.']]);
   objective('Оплати на кассе →');
   await explore({ targets: ['kassa'] });
   objective(null);
   const csh = A('cashier'); face(csh, me); face(me, csh);
   await talk([['Кассир', 'Добрый вечер. Это всё?'], ['Я', 'Да. Только баночка.', 'calm']]);
-  me.holdUp = true; sfx('blip'); await wait(0.4); me.holdUp = false; csh.pose = 'phone'; sfx('select'); await wait(0.7); csh.pose = 'stand';
-  sfx('good');
+  me.holdUp = true; sfx('beep', { vary: 0 }); await wait(0.4); me.holdUp = false; csh.pose = 'phone'; for (const d of [0, .14, .3]) sfx('type', { d }); await wait(0.7); csh.pose = 'stand';
+  sfx('register');
   await talk([['Кассир', 'Пакет нужен?'], ['Я', 'Не, спасибо. Так донесу.'], [null, 'Холодная баночка Пепси в руке. Самая обычная покупка, которую я почему-то запомнил.']]);
   await fade(1, false, 0.4); closeDlg();
   scene = yard; actors.length = 0; actors.push(...yardActors); cam = yardCam;
@@ -8535,7 +8973,7 @@ async function ch2() {
   if (pc === 1) await talk([['Настя', 'Ну и жадина.', 'smirk'], ['Я', 'Ладно-ладно, держи. Я не жадина.', 'shame']]);
   else await talk([['Я', 'Держи.', 'shy']]);
   await passCan(me, nst);
-  nst.holdUp = true; await wait(0.5); nst.holdUp = false; await wait(0.3); nst.holdUp = true; sfx('pour'); await wait(0.6); nst.holdUp = false;
+  nst.holdUp = true; sfx('can', { p: panAt(nst.x) * .5, vary: 0 }); await wait(0.9); nst.holdUp = false; await wait(0.3); nst.holdUp = true; sfx('pour'); await wait(0.6); nst.holdUp = false;
   emote(nst, 'note', 1.2);
   await wait(0.8);
   await talk([['Настя', 'Спасибо. Не жадина. Запомню.', 'happy']]);
@@ -8566,7 +9004,7 @@ async function ch2() {
       face(nst, das); await wait(0.25); hat.by = null; sfx('whoosh');
       await fly(...hands(nst), ...hands(das), 0.4, 14); hat.by = das;
       await say('Даша', 'Держи, дерево!'); closeDlg(); face(das, { x: HX }); await wait(0.25); hat.by = null; sfx('whoosh');
-      await fly(...hands(das), HX + 8, 88, 0.7, 30);
+      await fly(...hands(das), HX + 8, 88, 0.7, 30); sfx('bush'); sfx('leaves', { v: .5, d: .1 });
       await talk([['Федя', 'Опять?! Ну девочки!', 'scared'], ['Настя', 'Достанешь — твоя.', 'smirk']]);
       scene.things.find(t => t.id === 'hattree').hidden = false;
       objective('Помоги Феде: подойди к дереву');
@@ -8574,12 +9012,12 @@ async function ch2() {
       scene.things.find(t => t.id === 'hattree').hidden = true;
       for (let k = 0; k < 5; k++) {
         objective(`Тряси дерево — жми Пробел (${5 - k})`);
-        await waitPress(); sfx('whoosh');
+        await waitPress(); sfx('branch', { v: .7 }); sfx('leaves', { d: .03 });
         const hx = hat.x; for (let i = 0; i < 4; i++) { hat.x = hx + (i % 2 ? 2 : -2); await wait(0.04); } hat.x = hx;
         toast('Шух!', 0.3);
       }
       objective(null);
-      await fly(HX + 8, 88, fed.x, fed.y - 27, 0.6, 6);
+      await fly(HX + 8, 88, fed.x, fed.y - 27, 0.6, 6); sfx('cloth');
       hat.on = false; fed.look = FEDYA_HAT; overlayHook = null; sfx('good');
       await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh']]);
     }
@@ -8622,27 +9060,27 @@ async function hideRound2(me, danik) {
   objective(null);
   scene.things.splice(scene.things.findIndex(t => t.id === 'nychka'), 1);
   danik.follow = fed.follow = null; me.moving = danik.moving = fed.moving = false;
-  await fade(1, false, 0.4); closeDlg();
+  sfx('door_open', { r: .85 }); sfx('door_metal', { d: .75 }); await fade(1, false, 0.4); await wait(.35); closeDlg();
   for (const a of [ks, vl, ...others]) { a.hidden = true; a.tx = null; }
 
   // подъезд: лифт, тамбур
   const s = { stage: 'lobby', floor: 1, anim: null, knock: 0, empty: true, who: [[LOOKS.me, 160, 1], [LOOKS.danik, 136, 1], [LOOKS.fedya, 112, 1]] };
-  overlayHook = g => drawInside(g, s);
+  overlayHook = g => drawInside(g, s); sndPlace('stairs');
   const slide = dur => new Promise(res => { let t = 0; s.anim = 0; const f = dt => { t += dt / dur; s.anim = Math.min(1, t); if (t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
   await fade(0, false, 0.4);
   objective('Вызови лифт — Пробел');
-  await waitPress(); objective(null); sfx('select'); await slide(0.6); await wait(0.3);
-  await fade(1, false, 0.3); s.stage = 'lift'; s.anim = null; s.who = [[LOOKS.me, 190, -1], [LOOKS.danik, 160, 1], [LOOKS.fedya, 130, 1]]; await fade(0, false, 0.3);
-  await talk([['Федя', 'Жми девятый.']]);
-  for (let f = 2; f <= 9; f++) { await wait(0.38); s.floor = f; sfx('blip'); }
-  sfx('select');
-  await fade(1, false, 0.3); s.stage = 'landing'; s.who = [[LOOKS.me, 178, 1], [LOOKS.danik, 156, 1], [LOOKS.fedya, 134, 1]]; await fade(0, false, 0.3);
+  await waitPress(); objective(null); sfx('button'); sfx('liftding', { d: .15, v: .6 }); sfx('liftdoor', { d: .25 }); await slide(0.6); await wait(0.3);
+  await fade(1, false, 0.3); s.stage = 'lift'; sndPlace('lift'); sfx('liftdoor'); s.anim = null; s.who = [[LOOKS.me, 190, -1], [LOOKS.danik, 160, 1], [LOOKS.fedya, 130, 1]]; await fade(0, false, 0.3);
+  await talk([['Федя', 'Жми девятый.']]); sfx('button');
+  for (let f = 2; f <= 9; f++) { await wait(0.38); s.floor = f; sfx('clunk', { v: .35, r: .7 }); }
+  sfx('liftding'); sfx('liftdoor', { d: .3 });
+  await fade(1, false, 0.3); s.stage = 'landing'; sndPlace('stairs'); s.who = [[LOOKS.me, 178, 1], [LOOKS.danik, 156, 1], [LOOKS.fedya, 134, 1]]; await fade(0, false, 0.3);
   objective('Открой дверь тамбура — Пробел');
-  await waitPress(); objective(null); sfx('whoosh'); await slide(0.6);
+  await waitPress(); objective(null); sfx('door_open'); await slide(0.6);
   await fade(1, false, 0.4);
-  s.stage = 'tambur'; s.anim = null; s.who = [[LOOKS.me, 112, 1], [LOOKS.danik, 160, 1], [LOOKS.fedya, 208, -1]];
+  s.stage = 'tambur'; sndPlace('tambur'); sfx('door_metal', { v: .8 }); s.anim = null; s.who = [[LOOKS.me, 112, 1], [LOOKS.danik, 160, 1], [LOOKS.fedya, 208, -1]];
   await fade(0, false, 0.4);
-  const laugh = async () => { s.emo = ['note', 'note', 'note']; sfx('heart'); await wait(1.1); s.emo = null; };
+  const laugh = async () => { s.emo = ['note', 'note', 'note']; for (const [i, p] of [[2, -.4], [3, .1], [2, .5]].entries()) sndGiggle(p[0], { p: p[1], d: i * .16 }); await wait(1.1); s.emo = null; };
   await talk([
     [null, 'Тамбур на девятом. Тесно, пахнет картошкой и старыми лыжами.'],
     ['Федя', 'Имба, а не нычка. Тут вообще никогда не находят.', 'smirk'],
@@ -8666,7 +9104,7 @@ async function hideRound2(me, danik) {
   await talk([['Ксюша', 'Да нет там никого.'], ['Влад', 'Ладно, пошли проверим электробудку.'], [null, 'Шаги стихли, лифт уехал вниз.'], ['Федя', 'Ушли…'], ['Я', 'Я чуть не умер.', 'shame']]);
   await laugh();
   await talk([[null, 'Прошло минут пятнадцать. Мы так себя и не выдали.']]);
-  s.who[1][3] = 'phone'; sfx('select'); await wait(0.5);
+  s.who[1][3] = 'phone'; sfx('type'); sfx('dial', { d: .15, v: .8, vary: 0 }); await wait(0.5);
   await talk([
     ['Даник', 'Алло. Ну что, всех нашли?'],
     ['Влад', '(в трубке) Всех, кроме вас троих. Весь двор обошли! Вы где вообще?'],
@@ -8679,7 +9117,7 @@ async function hideRound2(me, danik) {
 
   // выходим втроём, остальные ждут у подъезда
   await fade(1, false, 0.5); closeDlg();
-  overlayHook = null;
+  overlayHook = null; sndPlace(null); sfx('door_metal');
   me.x = podX; danik.x = podX - away * 18; fed.x = podX - away * 36;
   [vl, ks, ...others].forEach((a, i) => { a.hidden = false; a.tx = null; a.follow = null; a.y = GROUND; a.x = clamp(podX + away * (30 + i * 17), 10, 1330); face(a, me); });
   face(me, vl); face(danik, vl); face(fed, vl); cam = clamp(me.x - W / 2, 0, yard.w - W);
@@ -8732,10 +9170,10 @@ async function ch3() {
   await explore({ targets: ['light'], maxX: 678 });
   objective(null);
   await talk([['Данила', 'Красный.'], ['Даник', 'Ждём. Тут машины носятся.']]);
-  ss.tl.car = 0; sfx('whoosh');
+  ss.tl.car = 0; sndCar(1.44, { v: 1.1 });
   await new Promise(r => { const f = dt => { ss.tl.car += dt * 0.9; if (ss.tl.car > 1.3) { ss.tl.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   await wait(0.6);
-  ss.tl.red = false; sfx('good');
+  ss.tl.red = false; sfx('crosswalk', { vary: 0 });
   await talk([['Настя', 'Зелёный! Пошли.']]);
   objective('Переходи дорогу и иди в Евроопт →');
   banter([['ksyusha', 'Я уже хочу чего-нибудь холодного.'], ['tema', 'А я чего-нибудь хрустящего.'], ['me', 'Данил, не отставай.'], ['brother', 'Я тут, тут.']]);
@@ -8861,14 +9299,14 @@ async function ch4() {
   await walkTo(nas, 404, 60);
   const throwLeaves = async (to, n) => { // зачерпываю из кучи, замахиваюсь и бросаю охапку
     face(me, to);
-    await reachTo(me, park.pileX - 6, me.y - 1, .55, () => { sfx('card'); park.pile = Math.max(.35, park.pile - .2); });
-    face(me, to); const d = Math.sign(to.x - me.x) || 1; me.gest = { near: [me.x + d * 7, me.y - 17], far: [me.x + d * 8, me.y - 15] }; sfx('whoosh');
+    await reachTo(me, park.pileX - 6, me.y - 1, .55, () => { sfx('leaves', { p: panAt(me.x) }); park.pile = Math.max(.35, park.pile - .2); });
+    face(me, to); const d = Math.sign(to.x - me.x) || 1; me.gest = { near: [me.x + d * 7, me.y - 17], far: [me.x + d * 8, me.y - 15] }; sfx('whoosh'); sfx('leaves', { d: .55, v: n > 10 ? 1.3 : .9, p: panAt(to.x) });
     for (let i = 0; i < n * 2; i++) park.lf.push({ x: me.x + d * 8 + Math.random() * 4, y: me.y - 18 + Math.random() * 4, c: LEAFC[i % 5], vx: (to.x - me.x - d * 8) / .6 + (Math.random() - .5) * 34, vy: -62 - Math.random() * 26, g: 150, p: Math.random() * 6, rest: 163 + Math.random() * 9, age: 0, to: i % 2 ? to : null });
     await wait(.25); me.gest = null; await wait(.5); pxLeafDress(to, n); await wait(.35);
   };
   const shakeOff = async (a, sec) => { // отряхивается: листья слетают по одному и ложатся на землю
-    a.shake = true; sfx('card'); const n = a.leafs.length;
-    for (let i = 0; i < n; i++) { const l = a.leafs.pop(); park.lf.push({ x: a.x + l.x, y: a.y + l.y, c: l.c, vx: (Math.random() - .5) * 60, vy: -22 - Math.random() * 20, g: 70, p: i, rest: 163 + Math.random() * 9, age: 0 }); if (i % 5 === 4) sfx('card'); await wait(sec / n); }
+    a.shake = true; sfx('cloth'); sfx('leaves', { v: .8, p: panAt(a.x) }); const n = a.leafs.length;
+    for (let i = 0; i < n; i++) { const l = a.leafs.pop(); park.lf.push({ x: a.x + l.x, y: a.y + l.y, c: l.c, vx: (Math.random() - .5) * 60, vy: -22 - Math.random() * 20, g: 70, p: i, rest: 163 + Math.random() * 9, age: 0 }); if (i % 5 === 4) sfx('leaves', { v: .45, p: panAt(a.x) }); await wait(sec / n); }
     a.shake = false; a.leafs = null;
   };
   objective('Кидайся листьями — жми Пробел (3)');
@@ -9003,7 +9441,7 @@ async function phoneScene() {
   if (skipTo != null) return;
   const ph = $('phone'), ms = ph.querySelector('.ms'), ft = ph.querySelector('.ft');
   ms.innerHTML = ''; ft.innerHTML = '';
-  ph.classList.add('on');
+  ph.classList.add('on'); sndPlace('room');
   { const av = $('phav'), ag = av.getContext('2d'); ag.imageSmoothingEnabled = false; ag.fillStyle = '#f6d9c4'; ag.fillRect(0, 0, 14, 14); av.width = av.height = 32; ag.imageSmoothingEnabled = false; ag.fillStyle = '#f6b8c8'; ag.fillRect(0, 0, 32, 32); drawManHead(ag, LOOKS.nastya, 'stand', 1, 0, 0, 32); }
   await fade(0, false, 0.4);
   const add = (s, me, typing) => { const d = document.createElement('div'); d.className = 'm' + (me ? ' me' : '') + (typing ? ' typing' : ''); d.textContent = s; ms.appendChild(d); ms.scrollTop = 1e6; return d; };
@@ -9014,9 +9452,9 @@ async function phoneScene() {
     const mark = () => bs.forEach((b, i) => b.classList.toggle('sel', i === sel)); mark();
     const h = () => { if (hit('up') || hit('left')) { sel = (sel + bs.length - 1) % bs.length; mark(); } if (hit('down') || hit('right')) { sel = (sel + 1) % bs.length; mark(); } if (hit('a')) done(sel); };
     frameHooks.add(h);
-    function done(i) { frameHooks.delete(h); ft.innerHTML = ''; sfx('select'); res(i); }
+    function done(i) { frameHooks.delete(h); ft.innerHTML = ''; for (let k = 0; k < 6; k++) sfx('type', { d: k * .075 }); sfx('msg', { d: .5, v: .6, r: 1.25 }); res(i); }
   });
-  const her = async s => { const t = add('печатает…', false, true); await wait(1.1); t.remove(); add(s, false); sfx('pick'); await wait(0.5); };
+  const her = async s => { const t = add('печатает…', false, true); await wait(1.1); t.remove(); add(s, false); sfx('msg', { vary: 0 }); await wait(0.5); };
   await wait(0.6);
   const a = await pickP(['Дошла?', 'Ты дома?']);
   add(['Дошла?', 'Ты дома?'][a], true); await wait(0.4);
@@ -9031,7 +9469,7 @@ async function phoneScene() {
   sfx('heart');
   await wait(1.4);
   await fade(1, false, 0.5);
-  ph.classList.remove('on');
+  ph.classList.remove('on'); sndPlace('none');
 }
 
 
@@ -9060,13 +9498,13 @@ async function yorikScene() {
   await walkTo(sn, 272, 50); await moveDoor('stairs', 1); sn.hidden = true; await moveDoor('stairs', 0);
   await wait(1.4);
   sn.x = 272; sn.hold = null; await comeOut('stairs', sn);
-  let held = true;
+  let held = true; sfx('squeak', { d: 1.2 });
   overlayHook = (g, cx, t) => { if (held) // Ерик у неё на руках так же, как потом на улице
     drawYorik(g, Math.round(sn.x - 2 * sn.dir - cx), Math.round(sn.y - 2 - Math.sin(t * 3)), t, { dir: -sn.dir, k: .66, held: true });
   };
   await walkTo(sn, 205, 40); face(sn, sm); face(sm, sn);
   await talk([['Настя', 'Знакомься. Это Ерик. Моя шиншилла.'], ['Я', 'Ничего себе. Он такой мягкий.', 'awe'], ['Ерик', 'Пи-пи?', 'wow'], ['Настя', 'Пойдём гулять? Ему полезно на свежем воздухе.']]);
-  await fade(1, false, 0.5); closeDlg();
+  sfx('door_metal', { d: .3, v: .6 }); await fade(1, false, 0.5); closeDlg();
   held = false; overlayHook = null;
   // двор осенью
   setScene(rich(sceneHerHouse(), 'sunset'), 320);
@@ -9080,11 +9518,11 @@ async function yorikScene() {
     for (const l of leaves) { const k = Math.min(1, l.t); pxLeaf(g, l.x - cx, l.y - Math.sin(k * 3.14) * 6, l.c, 1); }
     yk.x = fn.x - 2 * fn.dir; yk.dir = -fn.dir; drawYorik(g, Math.round(yk.x - cx), Math.round(fn.y - 2 - Math.sin(tt * 3)), tt, yk);
   };
-  await fade(0, false, 0.5);
+  sfx('squeak', { d: .9 }); await fade(0, false, 0.5);
   await talk([[null, 'Мы вынесли Ерика на улицу. Настя держала его на руках.'], ['Настя', 'Я его на землю не ставлю. Он у меня не очень здоровый, ему нельзя простужаться.'], ['Настя', 'Зато листья с деревьев ему можно. Попробуй покормить.']]);
   for (let k = 0; k < 3; k++) {
     objective(`Покорми Ерика листом — жми Пробел (${3 - k})`);
-    await waitPress(); sfx('pick');
+    await waitPress(); sfx('leaves', { v: .55 });
     const l = { x: fm.x + 8, y: fm.y - 14, t: 0, c: k % 2 ? '#e8b52c' : '#e2762a' }; leaves.push(l);
     await new Promise(res => { const f = dt => { l.t += dt * 2.2; l.x = lerp(fm.x + 8, yk.x + 4, Math.min(1, l.t)); l.y = lerp(fm.y - 14, yk.y - 6, Math.min(1, l.t)); if (l.t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
     leaves.length = 0; yk.chew = true; yk.hop = false; sfx('heart');
@@ -9152,12 +9590,12 @@ async function pipesQuest() {
   const bc = await choose(['Красные', 'Разноцветные', 'Чёрные, чтобы страшнее']);
   const BCOL = bc === 2 ? '#1c1c22' : '#d2202a';
   await talk(bc === 2 ? [['Даник', 'Чёрные? Мрачновато, но мне нравится.']] : [['Даник', 'Подойдут. Главное, чтобы громко лопались.']]);
-  sfx('pick');
+  sfx('rubber');
   objective('Оплати на кассе →');
   await explore({ targets: ['kassa'] });
   objective(null);
   await talk([['Кассир', 'Шарики? Праздник, что ли?'], ['Федя', 'Типа того. Только очень громкий.']]);
-  sfx('good');
+  sfx('register');
   await fade(1, false, 0.4); closeDlg();
   // улица: типография — отдельное здание, куда идём после Виталюра
   setScene(rich(sceneTypoStreet(), 'day'), 0);
@@ -9185,11 +9623,11 @@ async function pipesQuest() {
   };
   await talk([['Даник', 'Нажимай на печать.']]);
   // нажатие, которым закрывается фраза Даника, и есть «Печать»: фото поехало сразу
-  pr = .12; sfx('select');
-  await new Promise(r => { sfx('whoosh'); const f = dt => { pr += dt / 2.4; if (Math.floor(pr * 14) % 2 === 0 && Math.random() < .08) sfx('card'); if (pr >= 1) { pr = 1; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  pr = .12; sfx('button');
+  await new Promise(r => { sfx('printer', { vary: 0 }); const f = dt => { pr += dt / 2.4; if (pr >= 1) { pr = 1; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   emote(dn, '!', 1);
   await talk([['Федя', 'Смотри-смотри, выезжает!']]);
-  objective('Возьми фото — Пробел'); await waitPress(); objective(null); await reachTo(me, 252, me.y - 12, .6, () => { sfx('pick'); taken = true; });
+  objective('Возьми фото — Пробел'); await waitPress(); objective(null); await reachTo(me, 252, me.y - 12, .6, () => { sfx('paper'); taken = true; });
   // крупный план фото
   { let z = 0; const prevHook = overlayHook;
     overlayHook = (g) => { z = Math.min(1, z); R(g, 0, 0, W, H, 'rgba(0,0,0,.6)'); pxJeffBig(g, 104, 12 + Math.round((1 - z) * 30)); };
@@ -9202,7 +9640,7 @@ async function pipesQuest() {
   objective(null);
   overlayHook = null;
   await talk([['Печатник', 'Цветная печать. С вас два рубля.'], ['Я', 'Вот, мелочью.', 'shy']]);
-  sfx('good');
+  sfx('register');
   await talk([['Печатник', 'Спасибо. Хорошего праздника.'], ['Даник', 'Теперь к трубе.']]);
   await fade(1, false, 0.4); closeDlg();
   // дорога к трубе: сворачиваем с дороги, спускаемся по склону и обсуждаем
@@ -9239,11 +9677,11 @@ async function pipesQuest() {
   objective('Подойди к трубе →');
   await explore({ targets: ['pipe'] });
   objective('Повесь картинку — Пробел'); await waitPress(); objective(null); await walkTo(me, 276, 45);
-  await reachTo(me, 266, me.y - 19, .7, () => { sfx('card'); prep.poster = true; }); emote(fd, 'note', 1.2);
+  await reachTo(me, 266, me.y - 19, .7, () => { sfx('paper'); sfx('tape', { d: .15 }); prep.poster = true; }); emote(fd, 'note', 1.2);
   for (let k = 0; k < 3; k++) { objective(`Расклей «Беги отсюда» — Пробел (${3 - k})`); await waitPress(); objective(null); await walkTo(me, 297 + k * 12, 45);
-    await reachTo(me, 306 + k * 12, me.y - 14, .5, () => { sfx('card'); prep.signs++; }); }
+    await reachTo(me, 306 + k * 12, me.y - 14, .5, () => { sfx('tape'); prep.signs++; }); }
   objective('Прячь шарики в трубе — Пробел'); await waitPress(); objective(null); await walkTo(me, 372, 55);
-  await reachTo(me, 385, me.y - 8, .7, () => { sfx('pick'); prep.balloons = true; });
+  await reachTo(me, 385, me.y - 8, .7, () => { sfx('rubber'); sfx('rubber', { d: .4, r: 1.2 }); prep.balloons = true; });
   objective(null);
   await talk([['Даник', 'Идеально. Мы с Федей залезем в трубу и будем лопать шарики.'], ['Федя', 'А ты веди всех. И рассказывай страшно.'], ['Я', 'Понял.']]);
   dn.follow = null; fd.follow = null;
@@ -9253,7 +9691,7 @@ async function pipesQuest() {
   await talk([[null, 'Теперь надо позвать остальных. Я достал телефон.']]);
   me.pose = 'phone';
   const callL = [['Настя', 'Настя, привет. Приходи к трубе у дороги, там кое-что есть.', 'Ладно. А что там?', 'Сюрприз. Приходи сверху, от дороги.'], ['Даша', 'Даш, ты где? Мы тут у трубы, идите к нам.', 'О, интересно. Я иду.', 'Только никому не говори, что я звал.'], ['Ксюша', 'Ксюш, приходи к трубе у дороги, прикол покажу.', 'Опять что-то придумали?', 'Увидишь. Захвати Влада.'], ['Влад', 'Влад, мы у трубы за дорогой. Идёшь?', 'Через пять минут буду.', 'Давай, ждём наверху.']];
-  for (const [nm, l1, l2, l3] of callL) { sfx('select'); await talk([['Я', l1], [nm, l2], ['Я', l3]]); sfx('pick'); }
+  for (const [nm, l1, l2, l3] of callL) { sfx('dial', { v: .7, vary: 0 }); await talk([['Я', l1], [nm, l2], ['Я', l3]]); sfx('button'); }
   me.pose = 'stand';
   await fade(1, false, 0.4); closeDlg();
   // встречаю всех наверху, у дороги
@@ -9315,11 +9753,11 @@ async function pipesQuest() {
   await talk([['Ксюша', 'Тут какая-то бумажка… «Беги отсюда»?', 'wow'], ['Влад', 'Это кто-то прикалывается.', 'smirk'], ['Даша', 'Я хочу назад…']]);
   await explore({ reach: 330 });
   me.moving = false;
-  await wait(0.3);
+  sfx('m_scrape', { v: .8, p: .5 }); await wait(0.45);
   // джампскер
   const flash = { t: 0 };
   const ov = overlayHook; overlayHook = (g, cx, T2) => { if (ov) ov(g, cx, T2); if (flash.t > 0) R(g, 0, 0, W, H, 'rgba(255,255,255,' + Math.min(1, flash.t) + ')'); };
-  flash.t = 1; sfx('scream');
+  flash.t = 1; sfx('scream'); sfx('scream', { d: .1, p: -.5, r: 1.1 }); sfx('gasp');
   for (const a of actors) emote(a, '!', 1.8);
   await wait(0.12); for (let i = 0; i < 6; i++) { flash.t -= 0.15; await wait(0.04); } flash.t = 0;
   await talk([['Даша', 'АААА! Там лицо!'], ['Ксюша', 'Кто это?!', 'scared'], ['Настя', 'Это Джефф-убийца! Я его узнала!']]);
@@ -9337,7 +9775,7 @@ async function pipesQuest() {
   await talk([['Влад', 'Что-то лопнуло! Бежим!!', 'scared'], ['Даша', 'Я первая!', 'scared']]);
   closeDlg();
   overlayHook = null; flash.t = 0;
-  await fade(1, false, 0.3);
+  for (let i = 0; i < 6; i++) sndRun('wet', { d: i * .11, p: .1 * i }); await fade(1, false, 0.3);
   const rp = runMini(pipeRunGame());
   await fade(0, false, 0.3);
   const rr = await rp;
@@ -9382,28 +9820,28 @@ async function treeStunt(hm, hn, ids) {
   ]);
   hm.idle = false;
   await walkTo(hm, TX, 50); hm.dir = 1;
-  sfx('whoosh');
+  sfx('jump'); sfx('cloth');
   let t = 0;
-  await new Promise(r => { const f = dt => { t += dt / 1.5; hm.lift = -Math.round(Math.min(1, t) * 46); hm.pose = Math.floor(t * 10) % 2 ? 'walk1' : 'walk2'; if (t >= 1) { hm.pose = 'stand'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  await new Promise(r => { const f = dt => { t += dt / 1.5; hm.lift = -Math.round(Math.min(1, t) * 46); hm.pose = Math.floor(t * 10) % 2 ? 'walk1' : 'walk2'; sndPace('tree', Math.floor(t * 5), () => { sfx('scratch', { v: 1.1 }); sfx('branch', { v: .45 }); }); if (t >= 1) { hm.pose = 'stand'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   for (const id of ids) emote(A(id), '!', 1.4);
   await say('Ксюша', 'Ого, он реально лезет!'); closeDlg();
   // перебираюсь на ветку и вишу на руках
   const hook = overlayHook;
   // тело висит под веткой, руки уходят вверх за головой; по ветке продвигаюсь перехватами
-  hm.x = 468; hm.pose = 'hang'; hm.grip = { l: 463, r: 473, y: BY }; sfx('blip');
-  for (const st of [1, 2, 3]) for (const side of ['r', 'l']) { const g0 = hm.grip[side], x1 = hm.x, l1 = hm.lift, l2 = Math.min(-35, l1 + 4); let q = 0; await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .22); hm.grip[side] = g0 + 6 * q; hm.x = x1 + 3 * q; hm.lift = l1 + (l2 - l1) * q; if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); sfx('card'); }
+  hm.x = 468; hm.pose = 'hang'; hm.grip = { l: 463, r: 473, y: BY }; sfx('branch');
+  for (const st of [1, 2, 3]) for (const side of ['r', 'l']) { sfx('cloth', { v: .8 }); if (side === 'l') sfx('branch', { v: .6 }); const g0 = hm.grip[side], x1 = hm.x, l1 = hm.lift, l2 = Math.min(-35, l1 + 4); let q = 0; await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .22); hm.grip[side] = g0 + 6 * q; hm.x = x1 + 3 * q; hm.lift = l1 + (l2 - l1) * q; if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); sfx('card'); }
   const HX = hm.x;
   await talk([['Даник', 'Ха-ха, смотрите, он повис!'], ['Даша', 'Как обезьяна на ветке!', 'laugh']]);
   t = 0;
-  await new Promise(r => { const f = dt => { t += dt; hm.x = HX + Math.sin(t * 5) * 3; if (Math.floor(t * 5) % 3 === 0 && Math.sin(t * 5) > 0.98) sfx('whoosh'); if (t > 2.2) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  await new Promise(r => { const f = dt => { t += dt; hm.x = HX + Math.sin(t * 5) * 3; if (Math.floor(t * 5) % 3 === 0 && Math.sin(t * 5) > 0.98) sfx('branch', { v: .8 }); if (t > 2.2) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   emote(hn, 'sweat', 1.5);
   await talk([['Ксюша', 'Слезай, убьёшься!', 'scared'], ['Я', 'Сейчас. Смотрите, как надо.', 'smirk']]);
   // прыжок вниз
-  hm.grip = null; hm.pose = 'stand'; sfx('whoosh');
+  hm.grip = null; hm.pose = 'stand'; sfx('whoosh'); sfx('leaves', { v: .7 });
   t = 0;
   const x0 = hm.x;
   await new Promise(r => { const f = dt => { t += dt / 0.5; const k = Math.min(1, t); hm.lift = -Math.round(35 * (1 - k * k)); hm.x = x0 + 10 * k; if (k >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
-  hm.lift = 0; sfx('bad');
+  hm.lift = 0; sfx('thud'); sndStep('concrete', { v: 1.4 });
   const dust = { t: 0 };
   const hook2 = overlayHook;
   overlayHook = (g, cx, T2) => { if (hook2) hook2(g, cx, T2); if (dust.t < 0.6) { const k = dust.t / 0.6, x = Math.round(hm.x - cx + 7); for (const d of [-9, -4, 5, 10]) F(g, x + d * (1 + k), hm.y - 2 - k * 4, 3.5, 2, 'rgba(235,214,176,' + (1 - k).toFixed(2) + ')'); } };
@@ -9498,29 +9936,29 @@ async function ch5() {
   await talk([[null, 'Я начал катать большой ком для основания.']]);
   egor.follow = null; walkTo(egor, SX - 92, 45); await walkTo(me, SX - 66, 45); me.dir = 1; face(egor, me); rollB = { x: SX - 56, r: 3 };
   for (let k = 1; k <= 4; k++) {
-    objective(`Катим нижний ком: жми Пробел (${5 - k})`); await waitPress(); sfx('pick');
+    objective(`Катим нижний ком: жми Пробел (${5 - k})`); await waitPress(); sfx('snowroll');
     { const x0 = rollB.x, r0 = rollB.r; await anim(.35, q => { rollB = { x: x0 + (SX - 56 + k * 14 - x0) * q, r: r0 + (3 + k * 1.25 - r0) * q }; me.x += (rollB.x - rollB.r - 7 - me.x) * Math.min(1, q * 2); me.pose = Math.floor(q * 3 + k) % 2 ? 'walk1' : 'walk2'; push(me, 1); }); }
   }
-  me.pose = 'stand'; me.gest = null; rollB = null; sm = 1; sfx('good'); objective(null);
+  me.pose = 'stand'; me.gest = null; rollB = null; sm = 1; sfx('good'); sfx('snowhit', { v: .7 }); objective(null);
   // 2. Настя катит средний ком
   await talk([[null, 'Настя молча принялась катать второй ком. Мы старались не смотреть друг на друга.']]);
   await walkTo(nas, SX + 79, 55); nas.dir = -1; nas.y = GROUND;
-  await anim(1.6, k => { rollB = { x: SX + 70 - k * 42, r: 2 + k * 4.5 }; nas.x = rollB.x + rollB.r + 7; nas.pose = Math.floor(k * 14) % 2 ? 'walk1' : 'walk2'; push(nas, -1); });
-  nas.pose = 'stand'; nas.gest = null; rollB = null; sm = 2; sfx('good');
+  await anim(1.6, k => { rollB = { x: SX + 70 - k * 42, r: 2 + k * 4.5 }; nas.x = rollB.x + rollB.r + 7; nas.pose = Math.floor(k * 14) % 2 ? 'walk1' : 'walk2'; sndPace('roll', Math.floor(k * 4), () => sfx('snowroll', { v: .8 })); push(nas, -1); });
+  nas.pose = 'stand'; nas.gest = null; rollB = null; sm = 2; sfx('good'); sfx('snowhit', { v: .7 });
   // 3. поднимаем голову вдвоём
   await Promise.all([walkTo(me, SX - 16, 30), walkTo(nas, SX + 16, 30)]); me.dir = 1; nas.dir = -1;
   await talk([[null, 'Осталась голова. Ком небольшой, но поднять его на самый верх можно было только вдвоём.'], ['Настя', 'Давай… я с одной стороны, ты с другой.', 'shy']]);
   objective('Подними голову вместе с Настей: жми Пробел'); await waitPress(); objective(null);
-  cu = true; cuGap = 40; cuShake = 0; sfx('pick');
+  cu = true; cuGap = 40; cuShake = 0; sfx('snowroll'); sfx('cloth');
   await anim(1.3, k => { cuGap = 40 * (1 - k); });
   cuGap = 0; sfx('heart');
   await wait(1.1);
   await talk([[null, 'Наши руки коснулись друг друга на холодном снегу. Всего на секунду.']]);
-  sfx('blip'); cuShake = 1;
+  sfx('cloth'); cuShake = 1;
   await anim(0.3, k => { cuGap = 46 * k; });
   cuShake = 0; await wait(0.3);
   await talk([['Настя', 'Ой… прости!', 'shame'], ['Я', 'Нет-нет, это ты прости…', 'shame']]);
-  cu = false; sm = 3; sfx('good');
+  cu = false; sm = 3; sfx('good'); sfx('snowhit', { v: .7 });
   emote(me, 'sweat', 1.4); emote(nas, 'sweat', 1.4);
   await wait(0.8);
   for (const [id] of gang) emote(A(id), 'heart', 1.2);
@@ -9530,7 +9968,7 @@ async function ch5() {
     ['Влад', 'Тёма, нет! Тут же люди ходят!', 'scared'],
     ['Даник', 'Поздно. Мы уже лепим. Принесите ещё снега!', 'smirk'],
   ]);
-  { const b = [A('danik'), A('tema')]; await Promise.all(b.map((q, i) => reachTo(q, SX + 36, q.y - 6 - i * 4, 1.1))); }
+  { for (const d of [.1, .45, .8]) sfx('snowroll', { d, v: .7 }); const b = [A('danik'), A('tema')]; await Promise.all(b.map((q, i) => reachTo(q, SX + 36, q.y - 6 - i * 4, 1.1))); }
   sm = 4; sfx('good'); for (const [id] of gang) emote(A(id), '!', 1.2); await wait(0.8);
   await talk([
     [null, 'Мы слепили рядом ещё одну скульптуру. Смеялись минут десять.'],
@@ -9538,7 +9976,7 @@ async function ch5() {
   ]);
   for (const [id] of gang) { const a = A(id); a.idle = false; }
   await talk([[null, 'Как только Настя кинула первый снежок, началась настоящая война.']]);
-  closeDlg(); overlayHook = null;
+  closeDlg(); sfx('snowthrow'); sfx('snowhit', { d: .32 }); overlayHook = null;
   await fade(1, false, 0.3);
   const sr = runMini(snowFightGame());
   await fade(0, false, 0.3);
@@ -9568,7 +10006,7 @@ async function ch5() {
   await explore({ targets: ['road'], maxX: 512 });
   objective(null);
   await talk([['Егор', 'Стой! Машина.']]);
-  scene.car = 0; sfx('whoosh');
+  scene.car = 0; sndCar(1.62, { v: 1.1 });
   await new Promise(r => { const ss = scene, f = dt => { ss.car += dt * 0.8; if (ss.car > 1.3) { ss.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   await talk([['Настя', 'Всё, чисто. Переходим.']]);
   objective('Переходи дорогу и иди к спуску →');
@@ -9628,7 +10066,7 @@ async function mudScene() {
   await walkTo(egor, 286, 60); face(egor, me);
   // руки держатся за перила: наверху выпрямлены, внизу согнуты, ноги в воздухе
   const grip = () => { me.gest = { near: [me.x - 6, gy - 23], far: [me.x + 6, gy - 23] }; };
-  me.y = gy - 13; me.noShadow = true; grip(); sfx('select');
+  me.y = gy - 13; me.noShadow = true; grip(); sfx('jump'); sfx('bars', { d: .05 });
   // ближнее перило рисуется поверх меня: я между брусьями, а не стою на них; кисти сверху на перилах
   const rail = (g, cx) => { F(g, 324.5 - cx, 138.5, 25, 3.5, HD_OUT); F(g, 325 - cx, 139, 24, 2.5, '#4a86f0'); F(g, 325 - cx, 139, 24, .5, '#a8c8ff'); };
   overlayHook = (g, cx) => {
@@ -9640,14 +10078,14 @@ async function mudScene() {
   for (let k = 0; k < 4; k++) {
     objective(k < 3 ? `Отжимайся на брусьях — жми Пробел (${3 - k})` : 'Ещё разок — жми Пробел');
     await waitPress();
-    sfx('blip'); await press(gy - 13, gy - 20, .22); await wait(.12); await press(gy - 20, gy - 13, .22);
+    sfx('bars'); sfx('cloth', { d: .05, v: .7 }); await press(gy - 13, gy - 20, .22); await wait(.12); await press(gy - 20, gy - 13, .22);
     if (k < 3) toast(`Даша: ${cnt[k]}`, 0.6);
   }
   objective(null);
   // --- падение назад: рука соскальзывает, попа, потом спина, брызги
   const sx = me.x, dirF = me.dir;
   await press(gy - 13, gy - 20, .2); me.gest = { near: [me.x - 9, gy - 31], far: [me.x + 6, gy - 23] }; await wait(0.2); // рука сорвалась с перил
-  toast('Рука соскользнула!', 1.1); sfx('bad');
+  toast('Рука соскользнула!', 1.1); sfx('bars', { v: 1.3 }); sfx('gasp');
   emote(me, '!', 1);
   const mudFx = { t: -1, drops: [], ring: 0 };
   let ph = 'slip', pt = 0, ang = 0, cy = gy - 32, offx = 0, vyy = 0, shown = true;
@@ -9678,23 +10116,23 @@ async function mudScene() {
     else if (ph === 'fall') {
       vyy += 150 * dt; cy += vyy * dt; offx = -dirF * Math.min(9, pt * 24);
       ang = -dirF * Math.min(Math.PI / 2, 0.5 + pt * 2.6); // назад: сначала попа, потом спина
-      if (cy >= gy - 8) { cy = gy - 8; ph = 'land'; pt = 0; ang = -dirF * Math.PI / 2; sfx('whoosh');
+      if (cy >= gy - 8) { cy = gy - 8; ph = 'land'; pt = 0; ang = -dirF * Math.PI / 2; sfx('mudsplat');
         for (let i = 0; i < 26; i++) mudFx.drops.push({ x: sx - dirF * 6, y: gy - 3, vx: (Math.random() * 2 - 1) * 70, vy: -40 - Math.random() * 70, t: 0, big: i % 3 === 0 }); }
     }
     else if (ph === 'land') {
       mudFx.ring = Math.min(24, mudFx.ring + dt * 70);
       for (const d of mudFx.drops) { d.t += dt; d.x += d.vx * dt; d.vy += 190 * dt; d.y = Math.min(gy, d.y + d.vy * dt); }
-      if (pt > 0.1 && !mudFx.sp) { mudFx.sp = true; toast('ШЛЁП!', 1); sfx('bad'); }
+      if (pt > 0.1 && !mudFx.sp) { mudFx.sp = true; toast('ШЛЁП!', 1); sfx('splash', { v: .5, r: .75 }); }
       if (pt > 0.9) { ph = 'lie'; pt = 0; }
     }
     else if (ph === 'lie') { for (const d of mudFx.drops) { d.t += dt; d.x += d.vx * dt * 0.2; d.vy += 190 * dt; d.y = Math.min(gy, d.y + d.vy * dt); } }
   };
   frameHooks.add(anim);
   await new Promise(r => { const f = () => { if (ph === 'lie' && pt > 0.9) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
-  emote(nas, 'note', 3); emote(das, 'note', 3);
+  sndGiggle(0, { p: .4 }); sndGiggle(1, { p: .6, d: .2 }); emote(nas, 'note', 3); emote(das, 'note', 3);
   await talk([[null, 'Я лежал на спине в луже. Вся спина и всё, что ниже, в грязи.']]);
   // встаю
-  ph = 'up'; shown = false; me.hidden = false; me.look = MUDDY; me.y = gy; me.x = sx; me.dir = dirF; me.pose = 'stand';
+  ph = 'up'; sndStep('mud', { v: 1.2 }); sfx('cloth'); shown = false; me.hidden = false; me.look = MUDDY; me.y = gy; me.x = sx; me.dir = dirF; me.pose = 'stand';
   frameHooks.delete(anim); overlayHook = null;
   emote(me, 'sweat', 2);
   await talk([
@@ -9719,7 +10157,7 @@ async function mudScene() {
   overlayHook = (g, cx) => { if (!wm.gest) return; const [hx, hy] = wm.gest.near, x = Math.round((hx - cx) * 2) / 2, y = Math.round(hy * 2) / 2; F(g, x - .5, y - 2, 4.5, 3.5, HD_OUT); F(g, x, y - 1.5, 3.5, 2.5, '#f4f4ff'); F(g, x, y, 3.5, 1, '#c8c8e0'); };
   for (let k = 0; k < 6; k++) {
     objective(`Оттирай грязь водой и бумагой — жми Пробел (${6 - k})`);
-    await waitPress(); sfx(k % 2 ? 'pour' : 'whoosh'); emote(wm, 'sweat', 0.5);
+    await waitPress(); sfx('scrub'); if (k % 2) sfx('splash', { v: .3, r: 1.3 }); emote(wm, 'sweat', 0.5);
     await new Promise(r => { let t = 0; const f = dt => { t += dt / .45; const w = Math.sin(t * 19); wm.gest = { near: [wm.x + 2 + w * 3, wm.y - 7 + w * 1.5], far: [wm.x + 3, wm.y - 3] }; if (t >= 1) { frameHooks.delete(f); wm.gest = null; r(); } }; frameHooks.add(f); });
     if (k === 2) wm.look = Object.assign({}, MUDDY, { id: 'me_mud2', top: '#3a2c22', pants: '#2a2018' });
   }
@@ -9732,7 +10170,7 @@ async function mudScene() {
   const hm = addActor('me', WET, 1180, { dir: -1 });
   addActor('egor', LOOKS.egor, 1200, { dir: -1, follow: 'me', gap: 16 });
   await fade(0, false, 0.4);
-  const drip = setInterval(() => { if (!hm.hidden) emote(hm, 'sweat', 0.6); }, 1200);
+  const drip = setInterval(() => { if (!hm.hidden) { emote(hm, 'sweat', 0.6); sfx('drip', { p: panAt(hm.x) }); } }, 1200);
   objective('Иди домой ←');
   banter([['egor', 'Зато день запомнится.'], ['me', 'Да уж. Весь двор видел.'], ['egor', 'Не весь. Бабушки с того подъезда не видели.']]);
   await explore({ reach: -420 });
@@ -9778,7 +10216,7 @@ async function ch6() {
   objective('Найди Дошики на полке →');
   await explore({ targets: ['chips'] });
   const df = await choose(['С курицей', 'С говядиной', 'С грибами']);
-  sfx('pick'); sm.hold = 'cup';
+  sfx('crinkle'); sfx('clunk', { d: .2, v: .5 }); sm.hold = 'cup';
   await talk(df === 0 ? [['Даша', 'Курица. Классика.']] : df === 1 ? [['Даша', 'О, говядина. Беру такой же.']] : [['Настя', 'С грибами? Смело. Мне нравится.']]);
   await talk([['Даша', 'Берём три, по одному на каждого.'], [null, 'Мы взяли три Дошика и пошли к кассе.']]);
   objective('Оплати на кассе →');
@@ -9786,7 +10224,7 @@ async function ch6() {
   objective(null);
   face(A('cashier'), sm);
   await talk([['Кассир', 'Три Дошика? С вас, ребята, немного.'], ['Даша', 'Скидываемся! Каждый по чуть-чуть.']]);
-  sfx('good');
+  sfx('register');
   sm.hold = null;
   await talk([[null, 'Мы скинулись, расплатились и вышли с пакетом Дошиков.']]);
   await fade(1, false, 0.4); closeDlg();
@@ -9817,7 +10255,7 @@ async function ch6() {
   await explore({ optional: {}, reach: -158 });
   objective(null);
   await settle(m, 134, 98); m.pose = 'sit'; // попой на ступеньке, ноги на ступеньку ниже
-  m.dir = 1; sfx('blip'); // лицом к Даше
+  m.dir = 1; sfx('cloth'); // лицом к Даше
   await walkTo(d, 178, 40); d.dir = -1;
   await talk([['Даша', 'Слушай… а вы с Настей вообще как?', 'shy'], ['Я', 'В смысле?', 'shy']]);
   const dq = await choose(['Да никак. Мы просто друзья.', 'Не знаю. Сложно всё.']);
@@ -9831,14 +10269,14 @@ async function ch6() {
   face(n, d); await passThing(n, d, 'cup'); d.hold = 'cup'; face(n, m); await passThing(n, m, 'cup'); m.hold = 'cup'; n.hold = 'cup';
   emote(m, 'note', 1.5); emote(d, 'note', 1.5);
   music('love');
-  await talk([
+  sfx('noodles', { d: .5 }); sfx('noodles', { d: 1.7, v: .7, p: .4 }); await talk([
     [null, 'Мы ели прямо на лестничной площадке. Это был самый вкусный Дошик в моей жизни.'],
     ['Даша', 'Всё, мне мама звонит. Я домой. Пока!'],
     ['Настя', 'Пока!'],
   ]);
   m.hold = null; n.hold = null; d.hold = null;
   closeDlg();
-  await walkTo(d, 150, 60); sfx('blip');
+  await walkTo(d, 150, 60); for (let i = 0; i < 7; i++) sfx('st_concrete', { d: .1 + i * .3, v: .6 - i * .07, p: -.4, far: 3200 - i * 340 }); sfx('door_metal', { d: 2.5, v: .35, far: 900 });
   d.hidden = true;
   await wait(0.6);
   await talk([[null, 'Мы остались вдвоём. Настя подошла и встала рядом.']]);
@@ -9862,7 +10300,7 @@ async function ch6() {
   await talk([[null, 'Я сам не заметил, как опустил голову.']]);
   await wait(0.6);
   await walkTo(n, 152, 40);
-  await settle(n, m.x + 11, m.y - 2, .3); n.pose = 'sit'; n.dir = -1; n.z = 1; sfx('blip'); // села ко мне на колени, лицом ко мне
+  await settle(n, m.x + 11, m.y - 2, .3); n.pose = 'sit'; n.dir = -1; n.z = 1; sfx('cloth'); // села ко мне на колени, лицом ко мне
   sfx('heart'); emote(m, '!', 1.8);
   await talk([[null, 'И в один неожиданный момент она просто села ко мне на колени. Лицом ко мне.']]);
   objective('Нажми Пробел — подними голову');
@@ -9924,7 +10362,7 @@ async function epilogue() {
     [null, 'А я сижу рядом, слева от тебя, на бирюзовом стуле. Можешь проверить.'],
     [null, 'Повернись ко мне :)'],
   ]);
-  closeDlg(); n.pose = 'sit'; me.pose = 'sit'; sfx('blip');
+  closeDlg(); n.pose = 'sit'; me.pose = 'sit'; sfx('chair'); sfx('cloth', { d: .3 });
   await wait(0.6);
   await talk([
     ['Настя', 'Помнишь, как всё начиналось? Прятки, десять вечера, тот двор.'],
@@ -9943,7 +10381,7 @@ async function epilogue() {
   closeDlg();
   await wait(0.4);
   await fade(1, true, 0.5);
-  hugging = true;
+  hugging = true; sfx('cloth'); sfx('chair', { v: .5, d: .1 });
   await fade(0, true, 0.6);
   await talk([[null, 'Мы крепко обнялись.']]); closeDlg();
   await wait(0.6);
@@ -10011,8 +10449,8 @@ async function credits() {
   sfx('heart');
   await wait(2.5);
   // в самом конце вдоль строя пробегает Ерик
-  yk = { x: -60 }; sfx('squeak');
-  await new Promise(r => { const f = dt => { yk.x += dt * 150; if (Math.floor(yk.x / 40) !== Math.floor((yk.x - dt * 150) / 40)) sfx('squeak'); if (yk.x > W + 70) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  yk = { x: -60 }; sfx('squeak'); sfx('yowl', { d: .35, p: -.6 }); sfx('yowl', { d: 1.5, p: .5, r: 1.12 });
+  await new Promise(r => { const f = dt => { yk.x += dt * 150; sndPace('yk', Math.floor(yk.x / 13), () => sfx('scurry', { p: (yk.x - 150) / 170 })); if (Math.floor(yk.x / 40) !== Math.floor((yk.x - dt * 150) / 40)) sfx('squeak'); if (yk.x > W + 70) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   yk = null;
   for (const a of actors) emote(a, '!', 1.2);
   await waitPress(6);
