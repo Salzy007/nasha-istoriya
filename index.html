@@ -137,16 +137,7 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 #title .save{font-size:clamp(17px,3.3cqw,42px)}#title .sub{font-size:clamp(17px,3.2cqw,42px)}
 .btn{font-size:clamp(17px,3cqw,40px);line-height:1.05;letter-spacing:.02em;text-shadow:var(--sh)}
 #menu:not(.compact) .btn{font-size:clamp(16px,2.8cqw,38px)}.compact .btn{font-size:clamp(14px,2.3cqw,32px)}
-#dlg{border:0 solid transparent;border-image:var(--panel) 12 fill/1.15cqw stretch;image-rendering:pixelated;background:none;box-shadow:none;padding:2cqw 2.8cqw 2.2cqw;min-height:15.6cqw;font-size:clamp(18px,3.55cqw,52px);line-height:1.12;color:#fff2d6;text-shadow:var(--sh)}
-#dlg.narr{background:none}#dlg.narr .tx{font-style:normal;color:#e4d6f4}
-#dlg .pt{left:2.2cqw;border:0;box-shadow:0 0 0 .3125cqw #1a1024,0 0 0 .625cqw #c8a0e0,0 0 0 .9375cqw #1a1024;width:10.6cqw;height:10.6cqw}
-#dlg.hasp{padding-left:15.4cqw}
-#dlg .nm{padding:.02em .6em .08em;margin:-.15em 0 .05em -.2em;background:none;border:0 solid transparent;border-image:var(--plank) 10 fill/.34em stretch;font-size:.88em;letter-spacing:.03em}
-#dlg.hasp .nm{margin-left:-.2em}
-#dlg .more{right:2.2cqw;bottom:1.4cqw;font-family:"Tiny5";font-size:.6em}
-#dlg .ch{gap:.22em}
-#dlg .ch button{border:0 solid transparent;border-image:var(--plank) 10 fill/.4em stretch;padding:.18em .9em .22em;min-height:0;letter-spacing:inherit;font-weight:inherit;text-shadow:var(--sh);line-height:1.1}
-#dlg .ch button.sel{border-image-source:var(--plankS);color:#fff6d8}
+#dlg{font-family:"Tiny5",monospace;font-weight:400;letter-spacing:normal}#dlg button{font-weight:inherit;letter-spacing:inherit}
 #hud,#obj{background:none;border:0 solid transparent;border-image:var(--plank) 10 fill/.42em stretch;image-rendering:pixelated;color:#fff2d6;text-shadow:var(--sh);padding:.16em .85em .24em;line-height:1.08}
 #hud{font-size:clamp(15px,2.9cqw,42px);color:#ffe08a}
 #obj{font-size:clamp(14px,2.55cqw,37px);max-width:64%}
@@ -178,6 +169,22 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 #pmenu .i1{clip-path:polygon(0 0,20% 0,20% 12.5%,40% 12.5%,40% 25%,60% 25%,60% 37.5%,80% 37.5%,80% 62.5%,60% 62.5%,60% 75%,40% 75%,40% 87.5%,20% 87.5%,20% 100%,0 100%)}
 #pmenu .i2{clip-path:polygon(0 10%,100% 10%,100% 28%,0 28%,0 41%,100% 41%,100% 59%,0 59%,0 72%,100% 72%,100% 90%,0 90%)}
 #pmenu .i3{clip-path:polygon(40% 0,60% 0,60% 14%,76% 14%,76% 28%,90% 28%,90% 42%,100% 42%,100% 56%,86% 56%,86% 100%,60% 100%,60% 68%,40% 68%,40% 100%,14% 100%,14% 56%,0 56%,0 42%,10% 42%,10% 28%,24% 28%,24% 14%,40% 14%)}
+/* плавные окна, меню и выбор пунктов */
+#pause,#settings{display:flex;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease-out,visibility 0s .24s}
+#pause.on,#settings.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .24s ease-out}
+#pause .pw,#settings .sp{position:relative;animation:none;transform:translateY(1.8cqw) scale(.965);transition:transform .28s cubic-bezier(.2,.9,.3,1.15)}
+#pause.on .pw,#settings.on .sp{transform:none}
+#menu,#pmenu{position:relative}
+#menu{transition:opacity .16s ease-in,transform .16s ease-in}#menu.out{opacity:0;transform:translateX(-1.6cqw);pointer-events:none}
+#menu .btn{animation:bin .3s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i,0)*28ms)}
+@keyframes bin{from{opacity:0;transform:translateX(-1.8cqw)}}
+.btn{transition:filter .16s,color .16s,transform .12s,padding .16s}.btn.sel{filter:brightness(1.08)}.btn:active{transform:translateY(.12em);filter:brightness(.9)}
+.btn::before{transition:transform .18s,opacity .18s;visibility:visible;opacity:0;transform:translateX(-.35em)}.btn.sel::before,.btn:focus-visible::before{opacity:1;transform:none}
+.btn:hover:not(.sel)::before{visibility:visible}.btn:focus-visible{outline:none}
+.glide{position:absolute;left:0;top:0;pointer-events:none;z-index:2;box-shadow:0 0 0 .14cqw rgba(255,226,140,.95),0 0 1.1cqw .3cqw rgba(255,190,90,.5),inset 0 0 1.4cqw rgba(255,214,120,.22);transition:transform .2s cubic-bezier(.25,.85,.3,1),width .2s,height .2s;animation:gl 1.6s ease-in-out infinite}
+@keyframes gl{50%{opacity:.62}}
+#settings .vr{transition:background .18s,color .18s}#settings .sp>*{position:relative}#settings .sp>.glide{position:absolute}
+@media (prefers-reduced-motion:reduce){.glide,#menu,#menu .btn,#pause .pw,#settings .sp{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -1083,7 +1090,7 @@ function setPause(v) {
 }
 $('pbtn').addEventListener('click', e => { e.stopPropagation(); $('pbtn').blur(); setPause(true); });
 $('presume').addEventListener('click', () => setPause(false));
-$('pexit').addEventListener('click', () => { location.reload(); });
+$('pexit').addEventListener('click', () => { const f = $('fade'); f.style.transition = 'opacity .45s'; f.style.zIndex = 60; f.style.opacity = 1; setTimeout(() => location.reload(), 480); }); // экран плавно гаснет, потом меню
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) setPause(!paused); return; } // окно выбора: продолжить или в главное меню
   if (paused) { // стрелки выбирают пункт паузы, Enter или пробел нажимают его
@@ -4800,6 +4807,14 @@ PX_BODY.skirtw = PX_BODY.skirt.map((r, y) => y === 20 ? '........oSso...oSso....
 function _lift(hex, min) { if (hex && hex.length === 4) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]; const [h, s, l] = _hexHsl(hex); if (l >= min) return hex; return _hslHex(s < .12 ? 255 : h, Math.max(s, .14), min - (min - l) * .35); }
 const _pxRamp = new Map();
 function _pxTone(base, k, soft) { const key = base + (soft ? 's' : ''); let r = _pxRamp.get(key); if (!r) { r = hdRamp(base, soft); _pxRamp.set(key, r); } return r[Math.max(-4, Math.min(4, Math.round(k)))]; }
+// те же подобранные рампы, что на портретах; для остальных тканей рампа строится сама: тени в сливу, света в золото
+const _pxGen = new Map();
+function _pxRich(base, k) {
+  if (PV_RAMP[base]) return _pvHair(base, k); if (PV_SKIN[base]) return _pvTone(base, k);
+  let R = _pxGen.get(base); if (!R) { const [h, s0, l] = _hexHsl(base), s = Math.max(s0, .12), tw = (a, z, t) => a + (((z - a + 540) % 360) - 180) * t; R = [];
+    for (let i = 0; i < 9; i++) { const t = Math.abs(i - 4) / 4; R.push(i < 4 ? _hslHex(tw(h, 280, Math.pow(t, 1.1) * .6), Math.min(.75, s + t * .1), Math.max(.08, l * (1 - t * .74))) : _hslHex(tw(h, 45, t * (s0 < .15 ? .15 : .5)), Math.min(.95, s * (1 + t * .1)), l + (.95 - l) * Math.pow(t, 1.15) * .72)); } _pxGen.set(base, R); }
+  return _pvAt(R, k);
+}
 const PX_FEM = ['nastya', 'ksyusha', 'dasha', 'teacher', 'cashier', 'granny'];
 const PX_EYE = { nastya: ['#4a8ef0', '#2440a0', '#a8dcff'], me: ['#5a96d8', '#2a4a90', '#b0dcff'], ksyusha: ['#5a9ad0', '#2a4a80', '#b8e0ff'], dasha: ['#8a5a34', '#4a2a18', '#d8a878'], danik: ['#8a5228', '#48240f', '#dca070'], vlad: ['#6a4426', '#35200f', '#c09068'], fedya: ['#5a7a4a', '#2a4022', '#b0d090'], brother: ['#5a3a22', '#2c1a0e', '#b08860'], tema: ['#6a8a4a', '#324a20', '#c0dc98'], egor: ['#4a90c0', '#224a70', '#a8dcf4'] };
 
@@ -4889,8 +4904,12 @@ function pxSprite(L, pose, dir) {
     top: _lift(base === 'nastya' && !L.winter && L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), pants: _lift(base === 'nastya' && L.id === 'nastya' ? HD_MAT.nastya.pants : L.pants, .19),
     shoe: _lift(L.shoe === '#f2f2f2' || L.shoe === '#ffffff' ? '#e4e4ec' : L.shoe, .24), cloth: L.scarfC || '#8a3a5a', hat: L.hat ? _lift(L.hat === '#ffffff' ? '#e8e6f0' : L.hat, .24) : '#fff', wrap: L.scarf || '#ccc',
   };
+  const PV = PAV[base]; if (PV && !/_kid|^kid/.test(L.id)) M.hair = PV.hair; M.skin = (PV && PV.skin) || '#f6caa8';
+  // чёрные ткани не плоские: сине-сиреневая рампа с тёмными складками
+  for (const q of ['top', 'pants']) { const [h, sa, l] = _hexHsl(M[q]); if (l < .25 && sa < .3) M[q] = q === 'top' ? '#33313f' : '#3a3646'; }
+  const hairK = base === 'me' || base === 'tema' ? -1.2 : base === 'ksyusha' || base === 'nastya' ? -.3 : -.7, clothK = /^#(33313f|3a3646)$/;
   M.arm = L.winter || L.sleeves === 'long' ? M.top : M.skin;
-  const eye = PX_EYE[base] || [L.eye || '#6a4a2a', '#2e1c10', '#c8a070'];
+  const _ec = PV && PV_EYE[PV.eye], eye = _ec ? [_ec[2], _ec[0], _ec[4]] : PX_EYE[base] || [L.eye || '#6a4a2a', '#2e1c10', '#c8a070'];
   const FIX = { p: HD_OUT, w: '#ffffff', W: '#ffffff', e: eye[0], E: eye[1], i: eye[2], b: fem || L.blush ? '#f3b4a0' : '#eeb494', m: '#b84a5a', n: '#e2a08a', X: '#2c2c3c', Y: '#86b4e4' };
   const LET = Object.assign({}, HD_LET, { q: ['cloth', 0], Q: ['cloth', 1.4], y: ['cloth', -1.5], '1': ['hat', 0], '2': ['hat', 1.3], '3': ['hat', -1.3], '5': ['wrap', 0], '6': ['wrap', 1.2], '7': ['wrap', -1.4] });
   const layers = [], hx = 1 + OX;
@@ -4952,7 +4971,12 @@ function pxSprite(L, pose, dir) {
     if (m === 'top' && (mat(x - 1, y) === 'arm' || mat(x - 2, y) === 'arm') && x > 16) k -= .9;
     if (m === 'hair' && !hd) k -= 1;
     if (m === 'skin' || (m === 'arm' && M.arm === M.skin)) k = Math.max(-2, k);
-    dot(x, y, _pxTone(M[m === 'arm' ? 'arm' : m], k, m === 'skin' || (m === 'arm' && M.arm === M.skin)));
+    if (m === 'hair') k += hairK + (_rv(x * .95 + y * .1 + 20, y / 6 + 9, 31) - .5) * 2.2; else if (m !== 'skin' && m !== 'shoe') k += (_rv(x * .6 + 11, y * .3 + x * .1 + 5, 32) - .5) * 1.3 + (clothK.test(M[m]) ? .5 : 0);
+    let col = _pxRich(M[m === 'arm' ? 'arm' : m], k);
+    // кромка: справа холодный отсвет неба, слева сверху тёплый
+    const edge = (xx, yy) => !filled(xx, yy) || (Lg[yy][xx] === 'o' && !filled(xx * 2 - x, yy * 2 - y));
+    if (x > 18 && edge(x + 1, y)) col = _pvMix(col, m === 'skin' ? '#c890c8' : '#a49cf4', .38); else if (x < 24 && m !== 'skin' && (edge(x - 1, y) || edge(x, y - 1))) col = _pvMix(col, '#ffe2a8', .26);
+    dot(x, y, col);
   }
   // лицо: закрытые глаза, реснички, очки, рот
   const X = v => hx + v, Y = v => hy + v;
@@ -4962,7 +4986,7 @@ function pxSprite(L, pose, dir) {
     else if (emo === 'love' && closed) for (const [ex, w] of eyes2) { dot(X(ex), Y(EY + 2), HD_OUT); dot(X(ex) + 1, Y(EY + 3), HD_OUT, w - 2); dot(X(ex) + w - 1, Y(EY + 2), HD_OUT); if (fem) dot(X(ex) + (ex < 15 ? -1 : w), Y(EY + 1), HD_OUT); } // нежно закрытые глаза с ресницами
     else if (closed) for (const m of PX_HEAD[sty][EY].matchAll(/p{3,}/g)) { dot(X(m.index), Y(EY + 3), HD_OUT, m[0].length); dot(X(m.index) - 1, Y(EY + 2), HD_OUT); } // оба глаза, даже если дальний виден не целиком
     else if (fem && base !== 'granny' && !/^(sad|shy|shame|smirk)$/.test(emo || '')) dot(X(eyesX[0]) - 1, Y(EY - 0), HD_OUT);
-    if (!closed && down === false && !fem) { const br = _pxTone(M.hair, -2); if ((sty === 'buzz' || sty === 'tower') && (!emo || emo === 'calm')) for (const ex of eyesX) dot(X(ex), Y(EY - 2), br, 4); }
+    if (!closed && down === false && !fem) { const br = _pxRich(M.hair, -2); if ((sty === 'buzz' || sty === 'tower') && (!emo || emo === 'calm')) for (const ex of eyesX) dot(X(ex), Y(EY - 2), br, 4); }
     if (pose === 'kiss') { dot(X(20), Y(21), FIX.m, 2); }
     if (fc && fc !== 'b' && !(emo && emo !== 'calm' && (fc === 'o' || fc === 'l'))) { // открытый рот рисуется на месте обычного
       let mx0 = 99, mx1 = -1, my = -1;
@@ -4975,17 +4999,17 @@ function pxSprite(L, pose, dir) {
         else if (fc === 'l') { dot(cxm - 2, my, K, 5); dot(cxm - 1, my + 1, K, 3); dot(cxm, my + 1, '#d86a72'); dot(cxm - 1, my, '#ffffff', 3); }
       }
     }
-    if (emo && emo !== 'calm') pxMood(emo, fc, { g, c, closed, dot, X, Y, EY, eyes2, HH, WW, Lg, sk: _pxTone(M.skin, 0, true), br: _hexHsl(M.hair)[2] > .5 ? '#a8703c' : _pxTone(M.hair, -3), M: FIX.m, fem });
+    if (emo && emo !== 'calm') pxMood(emo, fc, { g, c, closed, dot, X, Y, EY, eyes2, HH, WW, Lg, sk: _pxRich(M.skin, 0), br: _hexHsl(M.hair)[2] > .5 ? '#a8703c' : _pxRich(M.hair, -3), M: FIX.m, fem });
     if (down) { dot(X(18), Y(21), '#a85a52', 3); dot(X(17), Y(22), '#a85a52'); }
     if (L.glasses) for (const ex of eyesX) { const G = '#3a3a52', gx = X(ex) - 1, gy = Y(EY) - 1; dot(gx, gy, G, 6); dot(gx, gy + 6, G, 6); dot(gx, gy, G, 1, 7); dot(gx + 5, gy, G, 1, 7); dot(gx + 1, gy + 1, 'rgba(190,225,255,.35)', 4, 5); dot(gx + 4, gy + 1, '#ffffff'); if (ex === eyesX[0]) { dot(gx + 6, gy + 2, G, eyesX[1] - ex - 6); dot(gx - 4, gy + 2, G, 4); } }
     if (base === 'granny') { dot(X(eyesX[0]), Y(EY + 5), '#c88a78', 3); dot(X(eyesX[1]), Y(EY + 5), '#c88a78', 3); }
-    if (sty === 'scarf') { ['.oooo.', 'oqQqqo', '.oqyo.', 'oqooyo', 'oqo.oo'].forEach((r, j) => { for (let x = 0; x < 6; x++) { const ch = r[x]; if (ch !== '.') dot(bx + 9 + x, by + j, ch === 'o' ? HD_OUT : _pxTone(M.cloth, ch === 'Q' ? 2 : ch === 'y' ? -2 : 0)); } }); }
+    if (sty === 'scarf') { ['.oooo.', 'oqQqqo', '.oqyo.', 'oqooyo', 'oqo.oo'].forEach((r, j) => { for (let x = 0; x < 6; x++) { const ch = r[x]; if (ch !== '.') dot(bx + 9 + x, by + j, ch === 'o' ? HD_OUT : _pxRich(M.cloth, ch === 'Q' ? 2 : ch === 'y' ? -2 : 0)); } }); }
     if (sty === 'ponytail') dot(4, PX_TOP + 12 + dn, '#ff5a78', 4, 2);
   }
   // рисунок одежды
   if (!back && !L.winter && bn !== 'cross') {
     const D = (x, y, col, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = mat(bx + x + i, by + y + j); if (q === 'top' || (q === 'arm' && M.arm === M.top)) dot(bx + x + i, by + y + j, col); } };
-    const P = L.pattern, T1 = _pxTone(M.top, -2), T2 = _pxTone(M.top, 2);
+    const P = L.pattern, T1 = _pxRich(M.top, -2), T2 = _pxRich(M.top, 2);
     if (P === 'zip') { D(8, 2, '#eeeae0', 9, 1); D(9, 3, '#c8c4d0', 7, 1); for (let y = 4; y < 12; y++) D(12, y, y % 2 ? '#b8b8c8' : '#6a6a7e'); D(9, 8, T1, 3); D(13, 8, T1, 3); D(9, 5, '#6a6880', 2); }
     if (P === 'yprint') { D(9, 5, '#ffd23a', 7); D(9, 6, '#ffd23a'); D(12, 6, '#ffd23a', 2); D(15, 6, '#ffd23a'); D(10, 7, '#ffd23a', 5); D(9, 9, '#c89a1a', 7); D(6, 7, '#ffd23a', 1, 3); D(18, 7, '#ffd23a', 1, 3); }
     if (P === 'print') { D(10, 5, '#2a2636', 5); D(9, 6, '#2a2636', 7); D(10, 7, '#e85a78', 5); D(11, 8, '#2a2636', 3); }
@@ -5000,11 +5024,11 @@ function pxSprite(L, pose, dir) {
     if (base === 'egor') { D(9, 5, T2, 2, 2); D(14, 7, T1, 2, 2); D(10, 9, T1, 3); D(12, 4, T1, 1, 7); }
     if (L.id === 'me_mud' || L.id === 'me_mud2') for (const [x, y, w] of [[9, 5, 3], [14, 8, 2], [6, 6, 2], [11, 10, 3], [17, 9, 2]]) D(x, y, '#3a2616', w);
   }
-  if (L.winter && !back) { const T1 = _pxTone(M.top, -3), T2 = _pxTone(M.top, 2); const D = (x, y, col, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (['top', 'arm'].includes(mat(bx + x + i, by + y + j))) dot(bx + x + i, by + y + j, col); }; D(12, 3, T1, 1, 10); D(13, 4, '#d8d8e0', 1, 8); D(7, 7, T1, 12); D(7, 8, T2, 12); D(7, 11, T1, 12); D(5, 9, T1, 3); D(17, 9, T1, 3); }
+  if (L.winter && !back) { const T1 = _pxRich(M.top, -3), T2 = _pxRich(M.top, 2); const D = (x, y, col, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (['top', 'arm'].includes(mat(bx + x + i, by + y + j))) dot(bx + x + i, by + y + j, col); }; D(12, 3, T1, 1, 10); D(13, 4, '#d8d8e0', 1, 8); D(7, 7, T1, 12); D(7, 8, T2, 12); D(7, 11, T1, 12); D(5, 9, T1, 3); D(17, 9, T1, 3); }
   if ((L.id === 'me_mud' || L.id === 'me_mud2') && !back) { dot(X(12), Y(19), '#5a4028', 3); dot(X(21), Y(13), '#5a4028', 2); dot(X(8), Y(6), '#5a4028', 4, 2); }
   if (L.id === 'me_wet' && !back) { dot(X(9), Y(4), '#c8e8ff', 1, 2); dot(X(23), Y(9), '#c8e8ff', 1, 2); dot(bx + 7, by + 9, '#c8e8ff', 1, 2); }
   if (item && !back) { // сам предмет и пальцы поверх него
-    const up = raise ? 3 : 0, x = bx + 21, y = by + 4 - up, skin = _pxTone(M.skin, 0, true);
+    const up = raise ? 3 : 0, x = bx + 21, y = by + 4 - up, skin = _pxRich(M.skin, 0);
     const box = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h);
     if (item === 'cup') { box(-1, -1, 9, 11, HD_OUT); box(0, 0, 7, 9, '#f0a828'); box(0, 0, 7, 2, '#fff6e4'); box(0, 4, 7, 2, '#e0343c'); box(6, 2, 1, 7, '#c07c10'); }
     else { box(-1, -1, 8, 12, HD_OUT); box(0, 0, 6, 10, '#2a62d8'); box(0, 0, 6, 1, '#e0e0ec'); box(0, 3, 6, 3, '#f6f6ff'); box(2, 3, 2, 2, '#e8303c'); box(5, 1, 1, 9, '#1c449c'); }
@@ -5472,12 +5496,14 @@ cloud = function (g, x, y, s, c = '#ffffff') {
     _cloudC.set(key, e); }
   g.drawImage(e, Q2(x - 8 * s), Q2(y - 13 * s), e.width / 2, e.height / 2);
 };
+let _farLog = null; // сюда пишутся окна и крыши дальних домов, чтобы потом их оживить
 farTowers = function (g, w, o) {
   const r = rng(o.seed || 5); let x = -10; const B0 = o.base || 140, C = o.c, nt = !!o.win;
   while (x < w) {
     const bw = Math.round(22 + r() * 30), bh = Math.round((o.minH || 40) + r() * (o.varH || 50)), y = B0 - bh, X = Math.round(x), k = Math.floor(_hs(X, bw) * 3) - 1;
     F(g, X, y, bw, bh, C, k); F(g, X, y, bw, 1, C, k + 2); F(g, X, y, 1, bh, C, k + 1); F(g, X + bw - 5, y, 5, bh, C, k - 1); F(g, X + bw - .5, y, .5, bh, C, k - 3); const t = _hs(X, 3); if (t < .5) { F(g, X + 4, y - 4, 8, 4, C, k); F(g, X + 4, y - 4, 8, .5, C, k + 2); } if (t > .3) { F(g, X + bw * .6, y - 9, .5, 9, C, k - 1); F(g, X + bw * .6 - 1.5, y - 7, 3.5, .5, C, k - 1); }
-    for (let yy = y + 4; yy < B0 - 4; yy += 5) for (let xx = X + 3; xx < X + bw - 4; xx += 4.5) { const on = nt && r() < (o.lit || .15) * 1.3; F(g, xx, yy, 2.5, 2.5, on ? o.win : C, on ? 0 : k + (nt ? 2 : -2)); if (on) F(g, xx, yy, 2.5, .5, '#fff0c0'); else if (!nt) F(g, xx, yy, 2.5, .5, C, k + 2); }
+    for (let yy = y + 4; yy < B0 - 4; yy += 5) for (let xx = X + 3; xx < X + bw - 4; xx += 4.5) { const on = nt && r() < (o.lit || .15) * 1.3 && !_farLog; if (_farLog) _farLog.w.push([xx, yy]); F(g, xx, yy, 2.5, 2.5, on ? o.win : C, on ? 0 : k + (nt ? 2 : -2)); if (on) F(g, xx, yy, 2.5, .5, '#fff0c0'); else if (!nt) F(g, xx, yy, 2.5, .5, C, k + 2); }
+    if (_farLog) _farLog.t.push({ x: X, y, w: bw, ant: t > .3 ? X + bw * .6 : 0 });
     x += bw + 2 + r() * 14;
   }
 };
@@ -5491,15 +5517,15 @@ makeScene = function (o) {
   const outdoor = o.skyTop !== o.skyBot, [skyC, sg] = skyHD(o.skyTop, o.skyBot);
   const disc = (x, y, r, c, a = 1) => { sg.globalAlpha = a; sg._flat = 1; circ(sg, x, y, r, c); sg._flat = 0; sg.globalAlpha = 1; };
   if (o.stars) stars(sg, Math.round(o.stars * 1.6), w);
-  if (o.moon) { const [mx, my] = o.moon; disc(mx, my, 22, '#8a8cf0', .10); disc(mx, my, 15, '#a8a8ff', .14); disc(mx, my, 9, '#fff4cc'); disc(mx - 1, my - 1, 7, '#fffbe6'); for (const [a, b, r] of [[3, 2, 1.6], [-3, 3, 1], [2, -4, 1], [-4, -2, 1.3]]) disc(mx + a, my + b, r, '#e6d8a8'); }
-  if (o.sun) { const [sx, sy, c] = o.sun; const C = c || '#ffe7a0'; disc(sx, sy, 34, C, .14); disc(sx, sy, 25, C, .20); disc(sx, sy, 18, C, .35); disc(sx, sy, 12, C); disc(sx - 1, sy - 1, 9, '#fffbe8'); }
+  if (o.moon) { const [mx, my] = o.moon; softGlow(sg, mx, my, 44, '#9a9cff', .5); disc(mx, my, 9, '#fff4cc'); disc(mx - 1, my - 1, 7, '#fffbe6'); for (const [a, b, r] of [[3, 2, 1.6], [-3, 3, 1], [2, -4, 1], [-4, -2, 1.3]]) disc(mx + a, my + b, r, '#e6d8a8'); }
+  if (o.sun) { const [sx, sy, c] = o.sun; const C = c || '#ffe7a0'; softGlow(sg, sx, sy, 80, C, .8); disc(sx, sy, 12, C); disc(sx - 1, sy - 1, 9, '#fffbe8'); }
   const farW = Math.ceil(W + (w - W) * .35) + 2; let mtC = null;
   if (o.far && outdoor) { // дальние холмы: три ровных плана с освещённой кромкой
     const mw = Math.ceil(W + (w - W) * .12) + 2, [mc, mg] = mkHD(mw, H);
     [[106, 30, -.2, .011], [118, 22, .2, .02], [130, 12, .5, .034]].forEach(([b, amp, t, sd], i) => { const c = _mixc(o.skyBot, _mixc('#4a3a8a', o.skyTop, .35), .34 + i * .16); for (let x = 0; x < mw; x += .5) { const h = Q2(b - amp * (.5 + .4 * Math.sin(x * sd + b) + .3 * Math.sin(x * sd * 2.7 + 1)) - Math.abs(Math.sin(x * .9)) * (i ? 1.5 : .5)); F(mg, x, h, .5, 156 - h, c); F(mg, x, h, .5, 1, c, 2); if (_hs(Math.floor(x / 2), Math.floor(h / 3), i) < .25) F(mg, x, h + 3, .5, 4, c, 1); } });
     mtC = mc;
   }
-  const [farC, fg2] = mkHD(farW, H); if (o.far) o.far(fg2, farW);
+  const [farC, fg2] = mkHD(farW, H); _farLog = { w: [], t: [], m: mtC }; if (o.far) o.far(fg2, farW); const farL = outdoor && o.far ? farPick(_farLog, o) : null; _farLog = null;
   if (o.far && outdoor && _isHex(o.skyBot)) { fg2.globalCompositeOperation = 'source-atop'; fg2.globalAlpha = .38; fg2.fillStyle = o.skyBot; fg2.fillRect(0, 0, farW, H); fg2.globalAlpha = 1; fg2.globalCompositeOperation = 'source-over'; }
   const clouds = []; if (o.clouds) { const r = rng(w); for (let i = 0; i < o.clouds; i++) clouds.push({ x: r() * (W + 80) - 40, y: 14 + r() * 40, s: r() < .5 ? 1 : 1.5, v: 2 + r() * 3 }); }
   return {
@@ -5507,8 +5533,11 @@ makeScene = function (o) {
     sky(g, cx) {
       g.drawImage(skyC, 0, 0, W, H);
       for (const c of clouds) { const x = ((c.x + T * c.v - cx * .1) % (W + 80) + W + 80) % (W + 80) - 40; cloud(g, x, c.y, c.s, o.cloudC || '#ffffff'); }
+      if (farL) farSky(g, cx, farL);
       if (mtC) g.drawImage(mtC, -Q2(cx * .12), 0, mtC.width / 2, H);
+      if (farL) farHills(g, cx, farL);
       g.drawImage(farC, -Q2(cx * .35), 0, farC.width / 2, H);
+      if (farL) farLife(g, cx, farL);
     },
     weather: o.weather ? makeWeather(o.weather) : null, anim: o.anim || null,
   };
@@ -5853,7 +5882,7 @@ scenePipes = function () {
     draw: g => {
       const D = '#7a6a3e', CN = '#c4bed0';
       // склон: земля пластами и пучки травы
-      F(g, 0, 50, 640, 106, D, -1); for (let x = 0; x < 640; x += 2) for (let y = 56; y < 154; y += 3) { const n = _hs(x, y, 7), m = _hs(x >> 4, y >> 4, 3); if (n < .16) F(g, x, y, 3 + n * 14, 1, D, m < .5 ? 1 : -2); else if (n > .9) { F(g, x, y, .5, 2.5, '#5a9a3c', 1); F(g, x + 1, y - .5, .5, 3, '#5a9a3c', -1); F(g, x + 2, y + .5, .5, 2, '#5a9a3c'); } if (n > .4 && n < .412) { BV(g, x, y, 4, 2.5, '#8a8498'); } }
+      fineSoil(g, 0, 50, 640, 106, 241);
       grass(g, 0, 640, 50, 7, '#5aa03c');
       pxRoadH(g, 640, 34, 16); obj(g, -2, 27, 644, 6, s => { BV(s, -2, 28, 644, 3.5, '#b4b0c8'); }); for (let x = 10; x < 640; x += 38) obj(g, x - 1, 26, 5, 12, s => BV(s, x, 27, 2.5, 9, '#c8c4d4'));
       for (const px of [60, 580]) obj(g, px - 2, 16, 8, 22, s => { BV(s, px, 18, 4, 18, '#f4f0ff'); F(s, px, 23, 4, 3, '#2a2434'); F(s, px, 29, 4, 2, '#e8404a'); });
@@ -5867,30 +5896,25 @@ scenePipes = function () {
       for (let k = 0; k < 14; k++) { const bx = 10 + k * 46 + (k % 3) * 8; if ([40, 205, 320, 440, 600].every(tx => Math.abs(bx - tx) > 24)) bush(g, bx, 58 + k % 3, 7 + (k % 3) * 2, k % 2 ? '#4f9a3c' : '#5aa83a'); }
       // бетонный портал с крыльями
       obj(g, 112, 60, 418, 96, s => {
-        for (let y = 78; y <= 150; y += .5) { const d = (y - 78) * 1.05; F(s, 196 - d, y, d, .5, CN, -1); F(s, 196 - d, y, 1.5, .5, CN, 2); F(s, 448, y, d, .5, CN, -2); F(s, 448 + d - 1.5, y, 1.5, .5, CN, 1); }
-        for (const y of [94, 110, 126, 142]) { const d = (y - 78) * 1.05; F(s, 196 - d, y, d, .5, CN, -3); F(s, 448, y, d, .5, CN, -4); }
-        BV(s, 196, 77, 252, 64, CN); for (const y of [93, 109, 125]) { F(s, 196, y, 252, .5, CN, -2); F(s, 196, y + .5, 252, .5, CN, 1); } for (let x = 222; x < 440; x += 34) F(s, x, 77, .5, 64, CN, -2);
-        for (let i = 0; i < 46; i++) { const x = 200 + _hs(i, 1, 2) * 240, y = 80 + _hs(i, 2, 2) * 56, n = _hs(i, 3, 2); F(s, x, y, 2 + n * 5, .5, CN, n < .5 ? -1 : 2); if (n < .3) for (let q = 0; q < 6 + n * 20; q += .5) F(s, x, y + q, 1, .5, '#8a9a70', q > 5 ? 1 : 0); }
-        BV(s, 188, 65, 270, 12, CN, 1); F(s, 188, 75, 270, 2, CN, -2); for (let x = 200; x < 456; x += 32) F(s, x, 66, .5, 9, CN, -2);
-        s.fillStyle = 'rgba(50,20,80,.28)'; s.fillRect(196, 77, 252, 4);
-        // граффити
-        for (const [gx, c] of [[316, '#ff5a90'], [321, '#5ad0ff']]) { for (let i = 0; i < 3; i++) { F(s, gx - 12 + i * 9, 100 + (gx > 318 ? 1 : 0), 6, 1.5, c); F(s, gx - 12 + i * 9, 100, 1.5, 11, c); F(s, gx - 12 + i * 9, 110, 6, 1.5, c); } }
+        fineConcrete(s, 116, 78, 410, 73, (x, y) => { const d = (y - 78) * 1.05; return x < 196 ? x > 196 - d : x > 448 ? x < 448 + d : true; }, 251);
+        for (let y = 78; y <= 150; y += .5) { const d = (y - 78) * 1.05; F(s, 196 - d, y, 2, .5, FINE.con[6]); F(s, 198 - d, y, .5, .5, FINE.con[2]); F(s, 446 + d, y, 2, .5, FINE.con[4]); F(s, 445.5 + d, y, .5, .5, FINE.con[1]); }
+        fineGraffiti(s, 301, 97);
+        fineConcrete(s, 188, 65, 270, 12, null, 252, 32, 12); F(s, 188, 65, 270, .5, FINE.con[6]); F(s, 188, 75.5, 270, 1.5, FINE.con[1]);
+        for (let y = 0; y < 5; y += .5) { s.fillStyle = `rgba(40,16,80,${(.42 * (1 - y / 5)).toFixed(2)})`; s.fillRect(196, 77 + y, 252, .5); }
       });
-      for (const cx of [262, 380]) { obj(g, cx - 28, 84, 57, 58, s => { circ(s, cx - .5, 111.5, 26, '#a8a2b8'); circ(s, cx - .5, 111.5, 22.5, '#5a546c'); s._flat = 1; circ(s, cx, 112, 21, '#2a2238'); circ(s, cx + 1.5, 113, 17, '#1c1628'); circ(s, cx + 3, 114, 12, '#100c18'); s._flat = 0; for (let a = 0; a < 16; a++) F(s, cx + Math.cos(a * .3927) * 24.5, 112 + Math.sin(a * .3927) * 24.5, 1, 1, '#5a546c'); for (let i = 0; i < 5; i++) F(s, cx - 15 + i * .8, 131 + i * .5, 30 - i * 1.6, .5, '#5a86a8', i < 1 ? 2 : 0); }); }
-      obj(g, 116, 138, 408, 18, s => { BV(s, 120, 140, 400, 14, CN, -1); for (let x = 140; x < 520; x += 26) { F(s, x, 141, .5, 12, CN, -3); } F(s, 120, 146, 400, .5, CN, -2); });
+      for (const cx of [262, 380]) finePipeMouth(g, cx);
+      obj(g, 116, 138, 408, 18, s => { fineConcrete(s, 120, 140, 400, 14, null, 253, 26, 14); F(s, 120, 140, 400, .5, FINE.con[6]); });
       // болото: трава, лужи, камыш
       F(g, 0, 154, 640, 26, '#5a7a38', -1); grass(g, 0, 640, 155, 25, '#5a7a38');
-      for (const [wx, wy, ww] of [[30, 164, 60], [150, 172, 48], [250, 160, 40], [340, 170, 70], [460, 166, 50], [560, 174, 60]]) obj(g, wx - 2, wy - 3, ww + 4, 9, s => { for (let i = 0; i < 6; i += .5) { const d = Math.pow(Math.abs(i - 3) / 3, 2) * 8 + _hs(i * 2, wx) * 2; F(s, wx + d, wy - 1 + i, ww - d * 2, .5, ['#33463a', '#3c5650', '#4a6a68', '#5c807e', '#6c9090', '#5e8078'][Math.floor(i)]); }
-        for (let k = 0; k < 9; k++) F(s, wx + 6 + _hs(k, wx) * (ww - 14), wy + _hs(k, wy) * 3.5, .5, 1 + _hs(k, 3) * 1.5, '#2e4434'); // отражения камыша
-        F(s, wx + 10, wy, 9, .5, '#c4d8d4'); F(s, wx + 21, wy + 1.5, 12, .5, '#9ab8b4'); F(s, wx + 14, wy + 3, 5, .5, '#8aa8a4'); F(s, wx + 8, wy + .5, 1, .5, '#ffffff'); }, '#2a3424');
+      for (const [wx, wy, ww] of [[30, 164, 60], [150, 172, 48], [250, 160, 40], [340, 170, 70], [460, 166, 50], [560, 174, 60]]) finePuddle(g, wx, wy - 2, ww, 8, _ch('1c2c34 28444a 3a6464 548884 7cb0a4 b0dcca ecfcf0')); 
       for (let x = 3; x < 640; x += 5.5) { const i = Math.round(x), h = 9 + _hs(i, 1) * 12, b = 158 - _hs(i, 2) * 3, dir = _hs(i, 3) - .5; for (let y = 0; y < h; y += .5) F(g, x + dir * y * y * .05, b - y, y < h * .6 ? 1 : .5, .5, '#5aa03c', y > h * .7 ? 2 : i % 3 - 1); }
-      for (const cx of [14, 98, 150, 500, 548, 612]) obj(g, cx - 8, 116, 18, 42, s => { F(s, cx, 128, 1, 28, '#7a8a3c'); BV(s, cx - 1, 122, 3, 9, '#8a5230'); F(s, cx + .5, 119, .5, 3, '#c8b070'); for (let y = 0; y < 18; y += .5) { F(s, cx + 1 + y * y * .02, 156 - y, 1, .5, '#5a9a3c', y > 12 ? 1 : 0); F(s, cx - y * y * .02, 156 - y, 1, .5, '#5a9a3c', -1); } });
+      for (const cx of [14, 98, 150, 500, 548, 612]) obj(g, cx - 12, 108, 26, 50, s => fineReed(s, cx), '#16301e');
       for (const [bx, c] of [[24, '#4f9a3c'], [70, '#3f8a34'], [124, '#5aa83a'], [520, '#4f9a3c'], [572, '#3f8a34'], [622, '#5aa83a']]) { F(g, bx - 12, 156.5, 25, 2, 'rgba(12,20,18,.5)'); bush(g, bx, 158, 11, c); for (let i = 0; i < 15; i++) { const h = 2 + _hs(i, bx) * 3.5; F(g, bx - 12 + i * 1.7, 159.5 - h, .5, h, '#5a9a3c', i % 3 - 1); } } // кусты растут из травы у подножия склона
     },
     drawFront: g => {
       const rr = rng(8), LC = ['#3f8a34', '#4f9a3c', '#5aa83a', '#357a30'];
       // лианы над трубами
-      const lr = rng(21); obj(g, 160, 0, 340, 148, s => { for (let k = 0; k < 46; k++) { const x = 170 + lr() * 320, len = 40 + lr() * 84, sw = lr() * 6, c = LC[Math.floor(lr() * 4)], T = t => natTone(c, t);
+      const lr = rng(21); obj(g, 160, 0, 340, 148, s => { for (let k = 0; k < 46; k++) { const x = 170 + lr() * 320, len = (40 + lr() * 84) * (x > 294 && x < 348 ? .62 : 1), sw = lr() * 6, c = LC[Math.floor(lr() * 4)], T = t => natTone(c, t);
         for (let y = 0; y < len; y += .5) { const X = x + Math.sin(y / 7 + sw) * 2; F(s, X, y + 8, .5, .5, T(-2)); const q = Math.floor(y * 2) % 11; if (q === 0 || q === 6) { const d = q ? -1 : 1, t = q ? 0 : 1, big = _hs(Math.round(y * 2), k) > .6 ? 1 : 0; F(s, X + d * .5, y + 8.5, 1, 1, T(t)); F(s, X + d * 1.5 - (d < 0 ? .5 : 0), y + 9, 1.5, 1, T(t + big)); F(s, X + d * 2.5 - (d < 0 ? .5 : 0), y + 10, 1, .5, T(t - 1)); } }
         F(s, x + Math.sin(len / 7 + sw) * 2 - .5, len + 8, 1.5, 2, T(2)); } }, '#16301e');
       const clump = (cx, w, hm, c) => { const b = []; for (let k = 0; k < 24; k++) b.push([cx + (rr() - .5) * w, rr() * hm * .55 - 3, 7 + rr() * 8]); b.sort((a, z) => a[1] - z[1]); foliage(g, b.reverse(), c, Math.round(cx), { k: -.4 }); };
@@ -5901,22 +5925,7 @@ scenePipes = function () {
   sc.anim = (g, cx, t) => {
     for (const px of [262, 380]) {
       const x = px - cx; if (x < -40 || x > W + 40) continue;
-      const top = 130, bot = 159;
-      // лужа и круги на воде (под струёй)
-      for (let i = 0; i < 8; i += .5) { const w = 24 * Math.sqrt(Math.max(0, 1 - Math.pow((i - 4) / 4.3, 2))); F(g, x - w, bot - 3 + i, w * 2, .5, i < 3 ? '#5c807e' : '#44625c'); }
-      for (let k = 0; k < 3; k++) { const q = (t * .9 + k / 3) % 1, r = 8 + q * 17, al = (1 - q) * .8; g.fillStyle = `rgba(216,240,248,${al.toFixed(2)})`; g.fillRect(Q2(x - r), bot + 1 + q * 2, 4, .5); g.fillRect(Q2(x + r - 4), bot + 1 + q * 2, 4, .5); g.fillRect(Q2(x - r / 2), bot + 3 + q * 2, r, .5); }
-      // струя: узкая у кромки, ниже чуть шире и колышется
-      for (let y = top; y < bot; y += .5) {
-        const u = (y - top) / (bot - top), w = Q2(9 - Math.sin(u * Math.PI) * 1.5 + u * u * 5), sw = Q2(Math.sin(y * .55 - t * 9) * .5 * u), l = Q2(x - w / 2 + sw);
-        F(g, l - .5, y, w + 1, .5, '#3a5654'); F(g, l, y, w, .5, '#7ea4a6'); F(g, l + w * .22, y, w * .5, .5, '#a6c6c6');
-      }
-      // быстрые блики бегут вниз
-      for (let i = 0; i < 16; i++) { const q = (t * (1.5 + _hs(i, 2) * .7) + _hs(i, 1)) % 1, y = top + q * q * (bot - top - 4), ox = (_hs(i, 3) - .5) * (7 + q * 4); g.fillStyle = i % 3 ? 'rgba(232,250,255,.9)' : 'rgba(180,225,245,.8)'; g.fillRect(Q2(x + ox), Q2(y), i % 4 ? .5 : 1, 2 + q * 3); }
-      // кромка трубы: вода выгибается через край
-      F(g, x - 7, top - 1.5, 14, .5, '#e8faff'); F(g, x - 6, top - 1, 12, 1, '#b4d2d0'); F(g, x - 8, top - .5, 2, 1, '#7ea4a6'); F(g, x + 6, top - .5, 2, 1, '#7ea4a6');
-      // пена и брызги там, где струя бьёт в лужу
-      for (let i = 0; i < 11; i++) { const bx = x - 11 + i * 2.2, h = 1.5 + (Math.sin(t * 8 + i * 2.3) + 1) * 1 - Math.abs(i - 5) * .2; F(g, Q2(bx - 1), Q2(bot - h), 2.5, Q2(h), i % 2 ? '#eef6f2' : '#c4dcd8'); }
-      for (let i = 0; i < 10; i++) { const q = (t * 2.2 + _hs(i, 5)) % 1, d = i % 2 ? 1 : -1, ex = x + d * (4 + q * (6 + _hs(i, 6) * 9)), ey = bot - 2 - Math.sin(q * Math.PI) * (3 + _hs(i, 7) * 6); g.fillStyle = `rgba(232,250,255,${(1 - q * .6).toFixed(2)})`; g.fillRect(Q2(ex), Q2(ey), 1, 1); }
+      fineFall(g, x, t, 130, 159);
     }
   };
   sc.lights = []; return sc;
@@ -5960,8 +5969,8 @@ function pxEuroopt(g, ev) {
     // вход
     F(s, 925.5, 113.5, 75, 48, HD_OUT); BV(s, 926, 114, 72, 48, '#36b050'); for (let x = 930; x < 996; x += 9) { F(s, x, 119, 7, 40, '#8ae0a0'); F(s, x, 119, 7, 2, '#e0ffe4'); for (let i = 0; i < 14; i += .5) F(s, x + 5 - i * .3, 124 + i, 1, .5, '#e0ffe4'); } F(s, 949.5, 127.5, 25, 34, HD_OUT); BV(s, 950, 128, 12, 34, '#bff4d8'); BV(s, 962, 128, 12, 34, '#bff4d8'); F(s, 960, 143, .5, 5, '#2e2c46'); F(s, 963, 143, .5, 5, '#2e2c46'); F(s, 952, 131, 2, 12, '#ffffff'); BV(s, 922, 109, 80, 5, '#f4f0ff'); for (let x = 924; x < 1000; x += 8) F(s, x, 110, 4, 3, '#40c860');
     // витрины с акциями
-    BV(s, 1018, 97, 44, 12, '#40c860'); for (const [x, c] of [[1012, '#ffd23a'], [1050, '#ff8a4a'], [1088, '#5ab8ff']]) { F(s, x - .5, 123.5, 33, 26, HD_OUT); BV(s, x, 124, 32, 25, '#8acaf0'); F(s, x + 2, 126, 28, 3, '#d8f4ff'); BV(s, x + 5, 131, 13, 14, c); F(s, x + 7, 133, 9, 4, '#ffffff'); F(s, x + 7, 139, 9, 1, '#2e2c46'); for (let i = 0; i < 16; i += .5) F(s, x + 27 - i * .4, 128 + i, 1.5, .5, '#e8faff'); }
-    BV(s, 850, 158, 290, 4, '#3e3c58'); F(s, 864, 124, 50, 26, HD_OUT); BV(s, 864.5, 124.5, 49, 25, '#8acaf0'); for (let i = 0; i < 3; i++) { BV(s, 868 + i * 15, 134, 12, 14, ['#e8404a', '#ffd23a', '#3a78e8'][i]); circ(s, 873 + i * 15, 131, 2.5, ['#ffd23a', '#40c860', '#ff8a4a'][i]); }
+    BV(s, 1018, 97, 44, 12, '#40c860'); for (const [x, c] of [[1012, '#ffd23a'], [1050, '#ff8a4a'], [1088, '#5ab8ff']]) { F(s, x - .5, 123.5, 33, 26, HD_OUT); BV(s, x, 124, 32, 25, '#8acaf0'); F(s, x + 2, 126, 28, 3, '#d8f4ff'); adPoster(s, x + 3, 126, 17, 21, c); for (let i = 0; i < 20; i += .5) { F(s, x + 29 - i * .4, 126 + i, 1.5, .5, '#e8faff'); F(s, x + 26 - i * .4, 126 + i, .5, .5, '#e8faff'); } }
+    BV(s, 850, 158, 290, 4, '#3e3c58'); F(s, 864, 124, 50, 26, HD_OUT); BV(s, 864.5, 124.5, 49, 25, '#8acaf0'); for (let i = 0; i < 3; i++) adPoster(s, 866.5 + i * 15.5, 126, 14, 22, ['#e8404a', '#ffb02a', '#3a78e8'][i]);
   });
   text(g, 'евроопт', 886, 106, '#40e070', 14); text(g, ev ? 'ВЕСНА' : 'ЛЕТО', 1031, 106, '#ffffff', 8);
 }
@@ -6262,9 +6271,12 @@ function pxBallBg(s) {
 }
 function pxBall(g, x, y) { objC('ball', g, x - 5, y - 5, 10, 10, s => { circ(s, 4.5, 4.5, 4, '#f4f4ff'); F(s, 1, 4, 8, 1.5, '#3a78e8'); F(s, 4.5, .5, 1, 8.5, '#ffc83a'); F(s, 2.5, 2, 1.5, 1.5, '#ffffff'); }); }
 // ---- снежная битва ----
+let _snowWins = null; // окна домов за снежной битвой живут так же, как в главах
 function pxSnowBg(s) {
-  const [c] = skyHD('#141a4c', '#6a5a9a'); s.drawImage(c, 0, 0, W, H); stars(s, 60, 5, 60); circ(s, 270, 24, 9, '#fff4cc'); circ(s, 273, 22, 2, '#e6d8a8');
-  building(s, 0, 140, 74, 74, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 62, lit: .55 })); building(s, 78, 140, 88, 92, NB([{ f: .22, c: '#a8443c' }, { f: .78, c: '#ece7de' }], { seed: 61, balc: 3, lit: .5 })); building(s, 170, 140, 70, 62, NB([{ f: 1, c: '#a8a4c4' }], { seed: 64, lit: .55 })); building(s, 244, 140, 78, 82, NB([{ f: .3, c: '#7a4a58' }, { f: .7, c: '#a8a4c4' }], { seed: 65, balc: 2, lit: .5 }));
+  _winLog = [];
+  const [c] = skyHD('#141a4c', '#6a5a9a'); s.drawImage(c, 0, 0, W, H); stars(s, 60, 5, 60); softGlow(s, 270, 24, 44, '#9a9cff', .5); circ(s, 270, 24, 9, '#fff4cc'); circ(s, 273, 22, 2, '#e6d8a8');
+  building(s, 0, 140, 74, 74, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 62, night: true })); building(s, 78, 140, 88, 92, NB([{ f: .22, c: '#a8443c' }, { f: .78, c: '#ece7de' }], { seed: 61, balc: 3, night: true })); building(s, 170, 140, 70, 62, NB([{ f: 1, c: '#a8a4c4' }], { seed: 64, night: true })); building(s, 244, 140, 78, 82, NB([{ f: .3, c: '#7a4a58' }, { f: .7, c: '#a8a4c4' }], { seed: 65, balc: 2, night: true }));
+  _snowWins = (winPick(s.canvas) || []).filter(q => q.y < 128 && ![[40, 40], [206, 46], [300, 34]].some(([x, h]) => Math.abs(q.x + q.w / 2 - x) < 3 + Math.max(0, q.y + 4 - (144 - h)) * .42 && q.y + q.h > 143 - h) && !(Math.abs(q.x + 1 - 120) < 11 && q.y > 97)); // за ёлками и фонарём окна не горят
   s.fillStyle = 'rgba(30,20,96,.30)'; s.fillRect(0, 0, W, 140); pine(s, 40, 144, 40, true); pine(s, 206, 144, 46, true); pine(s, 300, 144, 34, true); lamp(s, 120, 143, 40); for (let i = 0; i < 4; i++) { s.fillStyle = 'rgba(255,214,140,.10)'; const w = 5 + i * 6; s.fillRect(121 - w, 104 + i * 9, w * 2, 40 - i * 9); }
   pxSnow(s, W, 139, 42); obj(s, 6, 132, 34, 12, z => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) BV(z, 8 + i * 7.5 + j * 3, 138 - j * 4.5, 7.5, 5, '#dfe8f6'); }, '#5a6aa0');
 }
@@ -7067,18 +7079,20 @@ function _richTex(src, o) {
   // мазки гуще там, где пятно светлее или темнее: светлые тёплые, тёмные холодные, между ними цветные
   const acc = new Int8Array(n);
   for (let y = 2; y < h - 6; y += 4) for (let x = 2; x < w - 14; x += 6) {
-    const z = zone[(y >> 1) * bw + (x >> 1)], r = _rn(x, y, 21); if (r > (z ? .3 + Math.abs(z) * .2 : .16) * (o.str ?? o.tex)) continue;
-    const X = x + (Math.floor(_rn(x, y, 22) * 3) << 1), Y = y + (Math.floor(_rn(x, y, 23) * 2) << 1), ln = 2 + (Math.floor(_rn(x, y, 24) * 4) << 1), tall = _rn(x, y, 25) < .3 ? 4 : 2, a = Y * w + X;
+    const z = zone[(y >> 1) * bw + (x >> 1)], r = _rn(x, y, 21); if (r > (z ? .3 + Math.abs(z) * .2 : .16) * (o.str ?? o.tex) * .5) continue;
+    const X = x + (Math.floor(_rn(x, y, 22) * 3) << 1), Y = y + (Math.floor(_rn(x, y, 23) * 2) << 1), ln = 3 + Math.floor(_rn(x, y, 24) * 6), tall = _rn(x, y, 25) < .45 ? 2 : 1, // мазок тонкий, с сужающимся концом
+      a = Y * w + X;
     if (L[a] < 50 || X + ln >= w || Y + tall >= h || size[reg[a]] < 160) continue;
     let ok = true; for (let k = 0; k < ln && ok; k++) for (let m = 0; m < tall && ok; m++) if (!near(a, a + k + m * w, 22)) ok = false; if (!ok) continue;
     const u = _rn(x, y, 27), col = z > 0 && u < .7 ? 7 : z < 0 && u < .7 ? 8 : 1 + Math.floor(_rv(x / 60, y / 40, 26) * 3.2 + _rn(x, y, 28) * 2.8) % 6;
-    for (let m = 0; m < tall; m++) for (let k = m >= 2 ? 2 : 0; k < ln + (m >= 2 ? 2 : 0); k++) if (near(a, a + k + m * w, 22)) acc[a + k + m * w] = col;
+    for (let m = 0; m < tall; m++) for (let k = m ? 1 : 0; k < ln - (m ? 2 : 0); k++) if (near(a, a + k + m * w, 22)) acc[a + k + m * w] = col;
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, l = L[i]; if (!l) continue; const j = i * 4; let r = p[j], G = p[j + 1], b = p[j + 2];
     if (l >= 46) { // обводка остаётся чистой
       let t = 0; const R0 = reg[i], sz = size[R0]; // большие ровные стены не тонируем целиком
-      if (sz > 30 && sz < 6000 && !(o.ends && (x < o.ends || x > w - o.ends))) { const e = RICH_ACC[Math.floor(_rn(R0, 7, 31) * 6)], m = (.2 + .5 * _rn(R0, 8, 32)) * o.tex; r += e[0] * m; G += e[1] * m; b += e[2] * m; t += (_rn(R0, 9, 33) - .5) * 2.4 * o.tex; }
+      if (sz > 30 && sz < 6000 && !(o.ends && (x < o.ends || x > w - o.ends))) { const e = RICH_ACC[Math.floor(_rn(R0, 7, 31) * 6)], m = (.16 + .4 * _rn(R0, 8, 32)) * o.tex; r += e[0] * m; G += e[1] * m; b += e[2] * m; t += (_rn(R0, 9, 33) - .5) * 2.4 * o.tex; }
+      if (sz > 900) { const v = _rv(x / 26 + 3, y / 15, 61) * .65 + _rv(x / 9, y / 6, 62) * .35; t += Math.round((v - .5) * 9) * .3 * o.tex; } // большие плоскости живут мягкими пятнами света
       const a = x > 2 && y > 2 ? L[i - w * 2 - 2] : 99, up = y > 1 ? L[i - w] : 99, lf = x > 0 ? L[i - 1] : 1; // объём: тень под обводкой, блик на кромке к солнцу
       if ((a && a < 46) || (up && up < 46)) t -= 1.3; if (!lf || (lf < 46 && x > 1 && !L[i - 2])) t += 2;
       // светлее — теплее, темнее — в сирень и синеву
@@ -7645,19 +7659,50 @@ const _pavC = new Map();
 // кожа и светлые волосы: тени уходят в тёплый коричневый, а не в красный
 const _pvWarm = { '#f6caa8': 1, '#eec09a': 1, '#eebc98': 1, '#ecd49a': 2, '#ecc868': 2, '#cfa468': 2 }, _pvR = {};
 function _pvTone(b, k) {
+  if (PV_SKIN[b]) { const q = 's' + b + Math.round(k * 2); return _pvH[q] || (_pvH[q] = _pvAt(PV_SKIN[b], k)); } if (PV_RAMP[b]) return _pvHair(b, k);
   k = Math.max(-4, Math.min(4, Math.round(k))); const w = _pvWarm[b]; if (!w) return pixTone(b, k);
   const key = b + k; if (_pvR[key]) return _pvR[key];
   const [h, s, l] = _hexHsl(b), t = Math.abs(k) / 4;
   return _pvR[key] = k >= 0 ? _hslHex(h + (48 - h) * t * .3, s, Math.min(.97, l + k * (w === 1 ? .03 : .045))) : _hslHex(h + ((w === 1 ? 4 : 14) - h) * t * .8, s * (w === 1 ? 1 - t * .42 : 1 - t * .25), l + k * (w === 1 ? .088 : .105));
 }
 
-function pavBg(g, bg, seed) { // мягкие полосы неба, свечение за головой и искры
-  const b = _lift(bg, .05);
-  for (let y = 0; y < 64; y++) { const k = 1.6 - y / 64 * 3.4; g.fillStyle = _pvTone(b, k); g.fillRect(0, y, 64, 1); }
-  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const d = Math.hypot(x - 32, y - 30); if (d < 30) { g.fillStyle = 'rgba(255,240,220,' + (d < 26 ? .10 : .05) + ')'; g.fillRect(x, y, 1, 1); } }
-  for (let i = 0; i < 9; i++) { const x = Math.floor(_hs(i, 1, seed) * 62), y = Math.floor(_hs(i, 2, seed) * 38) + 1; g.fillStyle = 'rgba(255,250,235,.55)'; g.fillRect(x, y, 1, 1); if (i < 3) { g.fillStyle = 'rgba(255,250,235,.28)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+// волосы и одежда: корни уходят в сливу, середина чистая, блики в тёплое золото. Дробные тона получают свой цвет, поэтому переходы мягкие
+// каждая рампа подобрана вручную, 9 цветов: слива, вишня, основной, золото, сливочный блик
+const _pvH = {}, _ch = t => t.split(' ').map(v => '#' + v), PV_RAMP = {
+  '#6e4428': _ch('2a1230 4a2036 6e3236 8e4a34 ae6a3c cc8a4c e4ac66 f6d08c fff0c0'), '#d0702f': _ch('38103a 641a3c 942a3a c04630 de6c30 f08e3e fcb256 ffd686 fff2c4'),
+  '#3a2a2c': _ch('140c22 20142e 2e1c38 402842 56384a 72504e 96705c c09a78 ecd0a4'), '#3c2826': _ch('180c22 2c152c 422234 583038 70423e 8e5c48 b27e5a d6aa7c f2d4a4'),
+  '#6b4228': _ch('2c1430 4c2036 6a3238 88483a a6663e c2864c dcaa68 f0ce90 fff0c4'), '#ecd49a': _ch('643050 94505a bc7a5e d8a26a eac480 f6dc9c fdecba fff8d8 fffff4'),
+  '#744a34': _ch('26102e 421c38 602c3e 7e4042 9a5a48 b67856 d29c72 eac49a fce8c4'), '#6a4830': _ch('28142e 44223a 62363c 804e3e 9c6a48 b88858 d2aa74 e8cc9c faeac8'),
+  '#1e1b22': _ch('0e0a1e 16102a 201838 2c2448 3c345e 565080 7c7ca8 b0b6d6 e8f0ff'), '#ecc868': _ch('60284a 924440 c06a34 de9236 f2b646 fdd464 ffe88e fff6c0 fffff0'),
+  '#76563e': _ch('28162e 44263a 603a42 7e5248 9a6e54 b68c68 d2ae88 e8d0ac faecd2'), '#46323a': _ch('180e28 2a1838 3e2446 543250 6c445a 8a5e66 ae807a d2ac98 f2d8be'),
+  '#8a5230': _ch('301034 541c3a 802e3a a64634 c6643a de864a f0aa62 fcd08c fff0c2'), '#c8c6d4': _ch('3a2c54 5a4a74 7c6c94 a092b2 beb4cc d8d0e0 ece6ee faf6f8 ffffff'), '#a03e66': _ch('30103c 54184a 7e2456 a83862 cc526e e87482 f8a09a ffccba ffeed8'),
+  // ткани
+  '#3a3750': _ch('140e2c 1e163e 2c2352 3c3468 504a82 6c6a9e 9094bc bcc4dc e8f0fa'), '#33313f': _ch('120c24 1c1434 281f46 363058 48446c 646488 8a90ac b8c2d2 e8eef4'), '#3a3448': _ch('160c2a 24143c 34204e 462e60 5c4274 7a5e8c a084a6 ccb2c4 f0dce4'),
+  '#3a3646': _ch('120c28 1a143a 261f4c 343060 464678 606896 8694b8 b4c6d8 e6f2f8'), '#f0e8da': _ch('5a3c70 8a6892 b492ac d8b8bc f0dcd0 fbeee0 fff8ee fffdf8 ffffff'), '#f2eee6': _ch('543e78 8068a0 a894c0 ccbcd6 eae0e6 f8f2ee fffaf4 fffefa ffffff'), '#f4f2f4': _ch('524080 7c6cae a498cc c8c0e2 e8e2f2 f8f4fa fffcfc ffffff ffffff'),
+  '#ec8a30': _ch('581a48 8c2a44 c04634 e06a2c f48c34 ffae4c ffcc74 ffe6a6 fff8dc'), '#5f7c40': _ch('1c1c3c 263448 34503e 4a6c3e 648a44 86a852 aec66c d4e096 f4f8cc'), '#b0466a': _ch('34103c 5a1a4c 86285a b03e68 d05876 ea7c8a faa6a2 ffd0c0 fff0de'),
+  '#4470b0': _ch('181444 22246a 2c3e90 3c5eb0 5282cc 72a6e2 9ccaf2 cae8fc f2fcff'), '#e03a3a': _ch('3c0c3a 681444 9a2046 c63042 e64c46 f8745a ffa07c ffcca6 fff0da'), '#74728c': _ch('241a44 382c5e 504678 6a6290 8682a8 a4a4c0 c4c8d8 e0e6ec f8fcfc'), '#3a5a8a': _ch('141040 1e1e5c 2a3478 3a4e94 4e6cae 6c90c6 98b8dc c6dcee f0f8fe'),
+}, PV_SKIN = {
+  '#f6caa8': _ch('5e2648 8c3c50 ba6058 e09676 f8caa6 ffdab8 ffe8ce fff4e4 fffdf6'), '#eec09a': _ch('54204a 823850 ae5a54 d28c6a efbc94 fbd0a8 ffe2c2 fff0dc fffaf0'), '#eebc98': _ch('582248 863850 b25a56 d68c6e f0be9a fcd2ae ffe4c8 fff2e0 fffcf4'),
+};
+function _pvAt(R, k) { const v = Math.max(0, Math.min(8, 4 + Math.round(k * 2) / 2)), i = Math.floor(v); return v === i ? R[i] : _pvMix(R[i], R[i + 1], .5); }
+function _pvHair(b, k) { const R = PV_RAMP[b]; if (!R) return pixTone(b, Math.round(k)); const key = b + Math.round(k * 2); return _pvH[key] || (_pvH[key] = _pvAt(R, k * 1.12 - (PV_DARK[b] == null ? .6 : PV_DARK[b]))); }
+const PV_DARK = { '#6e4428': 1, '#3c2826': 1.1, '#3a2a2c': .8, '#6b4228': .8, '#744a34': 1, '#1e1b22': .9, '#ecd49a': .2, '#ecc868': .3, '#c8c6d4': .2, '#f0e8da': 0, '#f2eee6': 0, '#f4f2f4': 0, '#ec8a30': .3, '#e03a3a': .5, '#33313f': 1.2, '#3a3750': 1.1, '#3a3448': 1.1, '#3a3646': 1.2, '#8a5230': .9, '#a03e66': .9 };
+const _pvMix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), q = s => Math.round((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * t); return '#' + ((1 << 24) + (q(16) << 16) + (q(8) << 8) + q(0)).toString(16).slice(1); };
+
+function pavBg(g, bg, seed) { // мягкое небо от холодного к тёплому, свечение за головой, огоньки не в фокусе
+  const [h, , l] = _hexHsl(_lift(bg, .05)), B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], ramp = [];
+  for (let i = 0; i < 15; i++) { const t = i / 14; ramp.push(_hslHex(h + 16 - t * 44, .30 + t * .08, .53 - t * .35)); }
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const d = Math.hypot(x - 27, (y - 25) * .95), v = y / 64 * 13 - Math.max(0, 1 - d / 40) * 4.2 + 1.6 + (B4[(y & 3) * 4 + (x & 3)] / 16 - .5) * .9; g.fillStyle = ramp[Math.max(0, Math.min(14, Math.round(v)))]; g.fillRect(x, y, 1, 1); }
+  const T = [_hslHex(h + 40, .8, .78), _hslHex(h - 40, .75, .76), '#ffe2b0'];
+  for (let i = 0; i < 8; i++) { const x = _hs(i, 1, seed) * 60 + 2, y = _hs(i, 2, seed) * 52 + 3, r = 1.6 + _hs(i, 3, seed) * 3.4; for (let b = Math.floor(y - r); b <= y + r; b++) for (let a = Math.floor(x - r); a <= x + r; a++) { const d = Math.hypot(a - x, b - y); if (d <= r) { g.globalAlpha = d > r - 1.1 ? .3 : .16; g.fillStyle = T[i % 3]; g.fillRect(a, b, 1, 1); } } }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 9; i++) { const x = Math.floor(_hs(i, 1, seed + 3) * 62), y = Math.floor(_hs(i, 2, seed + 3) * 38) + 1; g.fillStyle = 'rgba(255,250,235,.75)'; g.fillRect(x, y, 1, 1); if (i < 3) { g.fillStyle = 'rgba(255,250,235,.32)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
 }
 
+// радужка: ночь у верхнего века, чистый цвет, внизу тёплый или бирюзовый отсвет
+const PV_EYE = { '#5a96d8': _ch('141a58 2444b0 3c7ce8 5cb8fc a4f4fc'), '#4a8ef0': _ch('1a1464 2c3cc8 3c80f8 58c0ff b0fff4'), '#6aa0d8': _ch('1c2464 345cb8 5494e4 84ccf4 ccfcf0'), '#5a9ad8': _ch('12245c 2058a8 3490dc 5cccec b4fce0'),
+  '#7a4a28': _ch('240c28 542030 8c4030 c47434 fcc060'), '#8a5a34': _ch('2a1030 5e2a34 9a5232 d08c3c ffd470'), '#6a4228': _ch('220c2a 4c1e34 803a34 b86c3c f4b868'), '#7a4a30': _ch('280c30 5c2238 983e38 d0703c ffbc68'), '#6a4a30': _ch('1c1430 40303c 74583a ac8c40 ecd874'),
+  '#5a3626': _ch('1a0a28 401a32 703034 a45a3c e8a868'), '#7a5a3a': _ch('221434 4c343c 7c603c b0943e f0e070'), '#5a4230': _ch('1c0e2c 402438 6c4038 a06c42 e4b46c'), '#6a84a8': _ch('242058 40508c 6484b0 94b8cc d4f0e8') };
 function pavDraw(id, mood, talk, blink, bg) {
   const D = PAV[id] || PAV.kid, N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const kiss = mood === 'kiss'; if (kiss) { blink = true; mood = 'shy'; }
@@ -7682,15 +7727,17 @@ function pavDraw(id, mood, talk, blink, bg) {
       const l = pt[bi][2]; let k = u > .25 ? 1 : u > -.35 ? 0 : -1.3; if (u < -.72) k = -2.8; if (t > .9 && !o.blunt) k -= .8;
       const h0 = o.hl == null ? 5 : o.hl; if (l > h0 && l < h0 + 7 && u > -.3 && u < .8) k += l > h0 + 1.5 && l < h0 + 5 ? 1.7 : .8;
       if (o.long && y > 34) k -= (y - 34) / 24; if (x > 46) k -= .6;
-      put(x, y, _pvTone(o.c || H, k + (o.k || 0)), o.t || 5);
+      if (o.c) { put(x, y, _pvHair(o.c, k + (o.k || 0)), o.t || 5); continue; }
+      const q = (x - pt[bi][0]) * nx + (y - pt[bi][1]) * ny; k += (_rv(q * .85 + 40 + P[0][0], l / 9 + 9, seed) - .5) * 2.1 + (_rv(q * 1.7 + 70, l / 5 + P[0][1], seed + 4) - .5) * 1.1; if (u < -.72) k = Math.min(k, -1.9);
+      put(x, y, _pvHair(H, k + (o.k || 0)), o.t || 5);
     }
   };
   // объём причёски: эллипс с тенью вниз и вправо
-  const cap = (x0, y0, rx, ry, yb, t = 5, k0 = 0) => { for (let y = Math.max(0, Math.floor(y0 - ry)); y <= yb && y < N; y++) for (let x = 0; x < N; x++) { const q = y < y0 ? 1 - ((y - y0) / ry) ** 2 : 1; if (q <= 0) continue; const low = t === 4 ? Math.max(0, y - y0 - 9) : 0; if (low && y > yb - _hs(x >> 1, 4, seed) * 5) continue; const w = rx * Math.sqrt(q) - low * low * .035, d = (x - x0) / w; if (Math.abs(d) > 1) continue; let k = .8 - (y - y0 + ry) / ry * 1.1 - Math.max(0, d) * 1.4 + k0; if (_hs(Math.round(x - d * (y - y0) * .2), 3, seed) < .16) k -= 1; put(x, y, _pvTone(H, k), t); } };
+  const cap = (x0, y0, rx, ry, yb, t = 5, k0 = 0) => { for (let y = Math.max(0, Math.floor(y0 - ry)); y <= yb && y < N; y++) for (let x = 0; x < N; x++) { const q = y < y0 ? 1 - ((y - y0) / ry) ** 2 : 1; if (q <= 0) continue; const low = t === 4 ? Math.max(0, y - y0 - 9) : 0; if (low && y > yb - _hs(x >> 1, 4, seed) * 5) continue; const w = rx * Math.sqrt(q) - low * low * .035, d = (x - x0) / w; if (Math.abs(d) > 1) continue; let k = .8 - (y - y0 + ry) / ry * 1.1 - Math.max(0, d) * 1.4 + k0; if (_hs(Math.round(x - d * (y - y0) * .2), 3, seed) < .16) k -= 1; k += (_rv(d * 9 + 60, y / 8 + 20, seed) - .5) * 1.6; put(x, y, _pvHair(H, k), t); } };
   const fem = D.fem, long = ['long', 'sweep', 'wavy', 'side'].includes(D.cut);
 
   // ---- волосы за спиной
-  if (long) for (let y = 14; y < N; y++) for (let x = 8; x < 58; x++) { const w = y < 30 ? 21.5 * Math.sqrt(Math.max(0, 1 - ((y - 30) / 21) ** 2)) : 21 - Math.max(0, y - 50) * .12 + (D.cut === 'wavy' ? Math.sin(y * .45) * 1.2 : 0); if (Math.abs(x - CX) <= w) put(x, y, _pvTone(H, -2.2 - (_hs(x, 5, seed) < .25 ? 1 : 0) - (y > 50 ? .6 : 0)), 4); }
+  if (long) for (let y = 14; y < N; y++) for (let x = 8; x < 58; x++) { const w = y < 30 ? 21.5 * Math.sqrt(Math.max(0, 1 - ((y - 30) / 21) ** 2)) : 21 - Math.max(0, y - 50) * .12 + (D.cut === 'wavy' ? Math.sin(y * .45) * 1.2 : 0); if (Math.abs(x - CX) <= w) put(x, y, _pvHair(H, -2 + (_rv(x * .8 + 9, y / 12, seed) - .5) * 2 - (y > 50 ? .6 : 0)), 4); }
   if (D.cut === 'me') cap(32, 26, 23, 22, 48, 4, -2.2);
   if (D.cut === 'tail') { lock([[47, 20], [57, 25], [58, 38], [52, 53]], 12, { t: 4, hl: 8 }); lock([[49, 22], [54, 32], [53, 42], [48, 50]], 6, { t: 4, k: -1 }); }
   if (D.cut === 'curtains' || D.cut === 'mop' || D.cut === 'mop2') cap(32, 27, 20.5, 20, 43, 4, -2);
@@ -7699,7 +7746,7 @@ function pavDraw(id, mood, talk, blink, bg) {
   OY = D.old ? 4 : 2;
   for (let y = 51; y < N; y++) for (let x = 0; x < N; x++) {
     const t = (y - 51) / 12, hw = 8 + 14 * Math.sqrt(Math.min(1, t * 1.15)) + t * 1.5, d = (x - CX) / hw; if (Math.abs(d) > 1) continue;
-    let k = .9 - 2.2 * Math.max(0, d - .1) - (d < -.86 ? .6 : 0) - (t > .8 ? .5 : 0); if (y < 54) k -= .7; if (Math.abs(Math.abs(x - CX) - 14.5) < .6 && y > 57) k = -2.6; else if (Math.abs(x - CX + 13) < .6 && y > 57) k += .8;
+    let k = .9 - 2.2 * Math.max(0, d - .1) - (d < -.86 ? .6 : 0) - (t > .8 ? .5 : 0); k += (_rv(x * .55 + 30, y * .28 + x * .08 + 9, seed + 8) - .5) * 1.1; { const f = Math.abs(d) * 6.5 + t * 1.6, q = f - Math.floor(f); if (y > 55 && q < .22) k -= 1; else if (y > 55 && q < .42) k += .5; } if (y < 54) k -= .7; if (Math.abs(Math.abs(x - CX) - 14.5) < .6 && y > 57) k = -2.6; else if (Math.abs(x - CX + 13) < .6 && y > 57) k += .8;
     if (D.shirt === 'knit' && (x + (y & 1)) % 4 === 0 && y > 55) k -= .8; else if (_hs(x >> 1, y, seed) < .06) k -= .8;
     put(x, y, _pvTone(C, k), 1);
   }
@@ -7723,8 +7770,8 @@ function pavDraw(id, mood, talk, blink, bg) {
     if (y <= FC.gy) { const t = (y - 38) / (FC.gy - 38); return FC.hw - (FC.hw - FC.gw) * Math.pow(t, 1.25); }
     const t = (y - FC.gy) / (FC.ch - FC.gy), w = FC.gw - (FC.gw - FC.cw) * t; return w + FC.r * 1.6 * Math.sin(t * Math.PI) - (t > .93 ? .8 : 0); };
   for (let y = 15; y <= chin; y++) for (let x = 10; x < 56; x++) {
-    const w = half(y), d = (x - CX) / (w || 1); if (w < 2 || Math.abs(d) > 1) continue; let k = d > .88 ? -1 : d > .74 ? -.6 : .2;
-    if (d < -.25 && d > -.78 && y > 40 && y < 44) k = 1; if (y > chin - 1) k -= .8; // свет на скуле, мягкий подбородок
+    const w = half(y), d = (x - CX) / (w || 1); if (w < 2 || Math.abs(d) > 1) continue; let k = d > .9 ? -1 : d > .5 ? .3 - (d - .5) * 2.2 : d < -.9 ? .1 : .35; if (y < 31 && d < .2 && d > -.6) k += .3;
+    if (d < -.3 && d > -.8 && y > 40 && y < 45) k = y === 42 ? 1.1 : .8; if (y > chin - 4) k -= .5; if (y > chin - 1) k -= .8; // свет на скуле, мягкий подбородок
     put(x, y, _pvTone(S, k), 3); }
 
   // ---- черты лица
@@ -7737,16 +7784,16 @@ function pavDraw(id, mood, talk, blink, bg) {
     const W1 = _pvTone(S, -1.5), W2 = _pvTone(S, -2.2); P(27, 28, W1, 11, 1); P(29, 25, W1, 7, 1); P(26, 27, W1); P(38, 27, W1);
     for (const q of [-1, 1]) { const X = v => Math.round(CX + .5 + q * v) - (q > 0 ? 1 : 0); P(X(13), 37, W1); P(X(14), 36, W1); P(X(13), 40, W1); P(X(14), 41, W1); for (let k = 0; k < 5; k++) P(X(6 + k), 42 + (k === 0 || k === 4 ? 0 : 1), W1); for (let k = 0; k < 5; k++) P(X(4 + k * .8), 44 + k, W2); P(X(5), 50, W1); P(X(4), 51, W1); for (let y = 0; y < 3; y++) P(X(11) - 1, 44 + y, y === 1 ? '#ee9a88' : '#f2ac96', y === 1 ? 4 : 3, 1); }
   }
-  const E = D.eye, wide = mood === 'wow' || mood === 'scared', awe = mood === 'awe', droop = mood === 'sad' || strong;
+  const EC = PV_EYE[D.eye] || PV_EYE['#5a4230'], E = D.eye, wide = mood === 'wow' || mood === 'scared', awe = mood === 'awe', droop = mood === 'sad' || strong;
   const eye = (x0, s) => { // x0 левый край, s: -1 левый глаз, 1 правый; 8 пикселей в ширину
     const out = i => s > 0 ? x0 + i : x0 + 7 - i; // i=7 внешний угол
     if (blink || mood === 'laugh') { const up = mood === 'laugh' && !blink; for (let i = 0; i < 8; i++) { const a = Math.min(i, 7 - i); P(x0 + i, up ? 40 - Math.min(2, a) : 38 + Math.min(2, a), HD_OUT); if (a > 1) P(x0 + i, up ? 39 : 39, HD_OUT); } if (fem) { P(out(8), up ? 40 : 37, HD_OUT); } for (let i = 1; i < 7; i++) P(x0 + i, up ? 42 : 35, _pvTone(S, -1.2)); return; }
     const low = mood === 'angry' || (mood === 'smirk' && s > 0) ? 1 : 0, big = wide || awe ? 1 : 0, bot = (mood === 'happy' ? 40 : 41) - (D.old ? 1 : 0), top = (D.old ? 35 : 34) + low - big - (fem ? 1 : 0);
     for (let y = top + 1; y <= bot; y++) for (let i = 0; i < 8; i++) { const o = out(0) === x0 ? i : 7 - i; if (y === bot && (o < 2 || o > 5) || y === bot - 1 && o === 0 || y === top + 1 && o === 0) continue; P(x0 + i, y, y < top + 2 ? '#dcd8ec' : '#ffffff'); }
     const sh = strong ? 1 : 0, iw = wide ? 4 : 6, ix = x0 + (iw === 6 ? 1 : 2) + sh, iy = top + 1 + (wide ? 1 : 0), ib = wide ? bot - 1 : bot; // радужка: тёмная сверху, светлая снизу
-    for (let y = iy; y <= ib; y++) for (let i = 0; i < iw; i++) { if ((y === iy && wide || y === ib) && (i === 0 || i === iw - 1)) continue; const t = (y - iy) / (ib - iy), e = i === 0 || i === iw - 1; P(ix + i, y, _pvTone(E, (t < .2 ? -2.6 : t < .45 ? -.6 : t < .75 ? .8 : 2.4) - (e ? .7 : 0))); }
+    for (let y = iy; y <= ib; y++) for (let i = 0; i < iw; i++) { if ((y === iy && wide || y === ib) && (i === 0 || i === iw - 1)) continue; const t = (y - iy) / (ib - iy), e = i === 0 || i === iw - 1; P(ix + i, y, EC[Math.max(0, Math.min(4, (t < .2 ? 0 : t < .45 ? 1 : t < .62 ? 2 : t < .85 ? 3 : 4) - (e ? 1 : 0)))]); }
     const py = Math.min(iy + 2, ib - 2), px = ix + (iw >> 1) - (iw % 2 ? 0 : 1); P(px, py, HD_OUT, iw % 2 ? 2 : 2, 2); // зрачок и блики
-    P(ix + (iw > 4 ? 1 : 0), iy + 1, '#ffffff', awe ? 3 : 2, 2); if (awe) P(ix + 4, ib - 1, '#ffffff'); else P(ix + iw - 2, ib - 1, _pvTone(E, 3.2));
+    P(ix + (iw > 4 ? 1 : 0), iy + 1, '#ffffff', awe ? 3 : 2, 2); if (awe) P(ix + 4, ib - 1, '#ffffff'); else { P(ix + iw - 2, ib - 1, '#ffffff'); P(ix + iw - 2, iy + 1, _pvMix(EC[1], '#c8b0ff', .55)); }
     // веко, складка и ресницы
     for (let i = 0; i < 8; i++) { let y = top; if (i === 0) y++; if (droop && i > 5) y++; else if (i === 7 && !big && fem) y--; if (mood === 'angry') y += i < 3 ? 1 : 0; P(out(i), y, HD_OUT, 1, fem && i > 2 ? 2 : 1); if (i > 1 && i < 7 && !big && fem) P(out(i), y - 2 + (i > 5 ? 1 : 0), _pvTone(S, -.9)); }
     P(out(7), top + (fem ? 0 : 1), HD_OUT, 1, fem ? 3 : 2); if (fem) { P(out(8), top + (droop ? 1 : 0), HD_OUT); P(out(9), top - 1 + (droop ? 1 : 0), HD_OUT); }
@@ -7801,12 +7848,12 @@ function pavDraw(id, mood, talk, blink, bg) {
     case 'mop': case 'mop2': {
       const s = D.cut === 'mop'; cap(32, 27, 20.5, 20, 20); m([[16, 17], [12, 28], [14, 40]], 8, { hl: 4 });
       for (const [a, b, y] of s ? [[43, 50, 33], [37, 43, 31], [31, 35, 32], [26, 27, 31], [21, 18, 33]] : [[22, 16, 32], [28, 23, 31], [33, 31, 32], [38, 39, 31], [43, 48, 33]]) lock([[(a + 32) / 2, 8], [a + (b - a) * .5, 17], [b, y]], 10, { hl: 5 }); break; }
-    case 'buzz': for (let y = 13; y < 34; y++) for (let x = 12; x < 54; x++) { const d = (x - CX) / 18, q = d * d + ((y - 32) / 19) ** 2; if (q > 1) continue; const ed = 24 + Math.abs(d) ** 3 * 9; if (y > ed) continue; let k = 1 - (y - 13) / 9 - Math.max(0, d) * 1.6; if (y > 15 && y < 20 && d < .1 && d > -.6) k += 1.2; if (_hs(x, y, 9) < .22) k += _hs(x, y, 4) < .5 ? 1 : -1; if (y > ed - 1.2) k = -2.4; put(x, y, _pvTone(H, k), 5); } break;
+    case 'buzz': for (let y = 13; y < 34; y++) for (let x = 12; x < 54; x++) { const d = (x - CX) / 18, q = d * d + ((y - 32) / 19) ** 2; if (q > 1) continue; const ed = 24 + Math.abs(d) ** 3 * 9; if (y > ed) continue; let k = 1 - (y - 13) / 9 - Math.max(0, d) * 1.6; if (y > 15 && y < 20 && d < .1 && d > -.6) k += 1.2; if (_hs(x, y, 9) < .22) k += _hs(x, y, 4) < .5 ? 1 : -1; if (y > ed - 1.2) k = -2.4; put(x, y, _pvHair(H, k), 5); } break;
     case 'tower': cap(32, 32, 18, 18, 21, 5, -1.4); m([[17, 22], [15.5, 27], [16.5, 33]], 4.5, { hl: 99, k: -1 });
       lock([[48, 24], [51, 15], [43, 6]], 10, { hl: 6 }); lock([[41, 25], [45, 13], [36, 3]], 12, { hl: 7 }); lock([[33, 25], [36, 12], [27, 3]], 12, { hl: 7 }); lock([[25, 25], [26, 14], [18, 6]], 11, { hl: 7 }); lock([[19, 25], [17, 18], [13, 12]], 7, { hl: 5 }); break;
     case 'curly': { const L = []; for (let r = 0; r < 9; r++) for (let q = 0; q < 9; q++) { const x = 8 + q * 6.1 + (r % 2) * 3 + (_hs(q, r, 3) - .5) * 2, y = 8 + r * 4.9 + (_hs(r, q, 5) - .5) * 1.6, dx = Math.abs(x - 32.5); if ((dx / 23) ** 2 + ((y - 27) / 21) ** 2 > 1.05 && !(y > 27 && y < 45 && dx < 23.5)) continue; if (y > 22 + Math.max(0, dx - 3) * .75 && dx < 16.5) continue; if (y > 47) continue; L.push([x, y, 4.1 + _hs(q, r, 7) * .8]); }
       cap(32, 27, 20, 18, 18, 5, -2.4);
-      for (const [x0, y0, r] of L) { const s = _hs(x0 | 0, y0 | 0, 2) < .5 ? 1 : -1; for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const dx = (x - x0) / r, dy = (y - y0) / r, d = Math.hypot(dx, dy); if (d > 1) continue; let k = -(dx * .8 + dy * 1.1) * 1.7 + .3 - Math.max(0, y0 - 30) / 14; if (d > .8 && dx * .6 + dy > .1) k = -3; else { const a = Math.atan2(dy, dx * s); if (d > .34 && d < .62 && a > -.6 && a < 2.2) k -= 1.7; } if (x > 46) k -= .5; put(x, y, _pvTone(H, k), 5); } } break; }
+      for (const [x0, y0, r] of L) { const s = _hs(x0 | 0, y0 | 0, 2) < .5 ? 1 : -1; for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) { const dx = (x - x0) / r, dy = (y - y0) / r, d = Math.hypot(dx, dy); if (d > 1) continue; let k = -(dx * .8 + dy * 1.1) * 1.7 + .3 - Math.max(0, y0 - 30) / 14; if (d > .8 && dx * .6 + dy > .1) k = -3; else { const a = Math.atan2(dy, dx * s); if (d > .34 && d < .62 && a > -.6 && a < 2.2) k -= 1.7; } if (x > 46) k -= .5; put(x, y, _pvHair(H, k), 5); } } break; }
     case 'tail': cap(32, 28, 19.5, 19, 19); m([[17, 18], [14, 26], [15, 38]], 6, { hl: 4 }); lock([[42, 12], [36, 15], [23, 22], [17, 32]], 9, { hl: 9 }); lock([[42, 12], [38, 17], [30, 23], [24, 29]], 8.5, { hl: 8 }); lock([[42, 11], [42, 18], [37, 25], [33, 28]], 7, { hl: 5 }); lock([[42, 11], [47, 17], [49, 24], [50, 34]], 8, { hl: 5 }); box(48, 20, 3, 5, '#e8424a', 7); box(48, 20, 1, 4, '#ff8a80', 7); break;
     case 'scarf': { // платок, завязанный под подбородком, из-под него седые волны
       m([[33, 15], [27, 18], [20, 23], [17, 31]], 6.5, { hl: 4 }); m([[31, 16], [26, 20], [22, 23]], 4, { hl: 3, k: .6 });
@@ -7814,7 +7861,7 @@ function pavDraw(id, mood, talk, blink, bg) {
         const dx = Math.abs(x - CX), w = y < 30 ? 22 * Math.sqrt(Math.max(0, 1 - ((y - 30) / 23) ** 2)) : 22 - (y - 30) * .42; if (dx > w) continue;
         const q = y < 36 ? (36 - y) / 18.5 : (y - 36) / 18, ow = 15.6 * Math.sqrt(Math.max(0, 1 - q * q)); if (dx < ow) continue;
         const u = (x - CX) / w, rim = dx < ow + 1.6 && y < 53; let k = 1 - (y - 8) / 22 - Math.max(0, u) * 1.6; if (y < 15 && u < 0 && u > -.6) k += 1; if (rim) k = u > .2 ? .8 : 2.2; if (!rim && y > 30 && (x + (y >> 1)) % 6 === 0) k -= 1.2;
-        const dot = !rim && y < 46 && (x + ((y / 6 | 0) % 2) * 4) % 8 < 2 && y % 6 < 2; put(x, y, dot ? '#f8d8a0' : _pvTone(D.scarf, k), 7); }
+        const dot = !rim && y < 46 && (x + ((y / 6 | 0) % 2) * 4) % 8 < 2 && y % 6 < 2; put(x, y, dot ? '#f8d8a0' : _pvHair(D.scarf, k), 7); }
       lock([[31, 57], [26, 60], [23, 66]], 7, { c: D.scarf, t: 7, hl: 99 }); lock([[35, 57], [40, 60], [42, 66]], 7, { c: D.scarf, t: 7, hl: 99, k: -.6 }); lock([[30, 57], [36, 58]], 6, { c: D.scarf, t: 7, hl: 99, k: .8, blunt: 1 }); }
       break;
   }
@@ -7824,13 +7871,14 @@ function pavDraw(id, mood, talk, blink, bg) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x, t = ty[i], n4 = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
     if (!t) { if (n4.some(v => v)) out[i] = HD_OUT; continue; }
-    const plain = v => { for (let k = -2; k <= 2; k++) if (col[i] === _pvTone(S, k)) return true; return false; };
+    const plain = v => { for (let k = -2; k <= 2; k += .5) if (col[i] === _pvTone(S, k)) return true; return false; };
     if (t === 3) { if (n4.some(hairT)) { if (plain()) out[i] = _pvTone(t && D.cut === 'scarf' ? D.scarf : H, -3); } else if (n4[3] !== 3 || n4[0] !== 3 && n4[0] || n4[1] !== 3 && n4[1]) out[i] = plain() ? n4[3] === 2 || n4[3] === 1 || n4[3] === 4 ? HD_OUT : _pvTone(S, -3.4) : col[i]; else if ((hairT(at(x, y - 2)) || hairT(at(x, y - 3)) || hairT(at(x - 2, y - 1))) && plain()) out[i] = _pvTone(S, -1.8); }
     else if (t === 1 && n4.some(v => v === 2 || v === 4)) { if (n4.includes(4)) out[i] = HD_OUT; else out[i] = _pvTone(C, -3); }
     else if (t === 1 && hairT(n4[0]) || t === 1 && hairT(n4[1])) out[i] = HD_OUT;
     else if (t === 2 && n4.includes(4)) out[i] = HD_OUT;
     else if (t === 6 && n4.includes(3)) out[i] = _pvTone(S, -2.6);
   }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, t = ty[i]; if (!t || t === 3 || t === 2 || out[i] === HD_OUT) continue; const rt = !at(x + 1, y), rt2 = !at(x + 2, y), lt = !at(x - 1, y) || !at(x, y - 1), lt2 = !at(x - 2, y) || !at(x, y - 2); if (x > 32 && (rt || rt2) && y > 12) out[i] = _pvMix(out[i], t === 6 ? '#c088c0' : '#9c94f4', rt ? .6 : .26); else if (x < 40 && (lt || lt2) && (t === 5 || t === 7 || t === 1)) out[i] = _pvMix(out[i], '#ffe0a0', lt ? .38 : .16); }
   for (let i = 0; i < N * N; i++) if (out[i]) { g.fillStyle = out[i]; g.fillRect(i % N, i / N | 0, 1, 1); }
 
   // ---- брови поверх волос, очки, капли эмоций
@@ -8270,14 +8318,14 @@ function ballGame(full = false) {
       scene.sky(g, 60, T);
       bgHD(g, 'ballbg', 0, 0, W, H, pxBallBg);
       if (ball) { // метка: куда прилетит мяч. Моя крупная и яркая, круг сжимается к моменту ловли
-        const mine = ball.catcher === me, x = Q2(ball.tx), y = GROUND + 1, ok = Math.abs(me.x - ball.tx) < 13, C = ok ? '#7dff6a' : '#ffe14a';
+        const mine = ball.catcher === me, x = Q2(ball.tx), y = GROUND + 1, ok = Math.abs(me.x - ball.tx) < 13, C = ok ? '#5cff5a' : '#ff3f86'; // на жёлтом песке розовый и зелёный видны лучше всего
         const ring = (rx, ry, th, c) => { for (let q = -ry; q <= ry; q += .5) { const o = rx * Math.sqrt(Math.max(0, 1 - q * q / (ry * ry))), n = Math.abs(q) >= ry - th * .5 ? 0 : (rx - th) * Math.sqrt(Math.max(0, 1 - q * q / ((ry - th * .5) * (ry - th * .5)))); g.fillStyle = c; g.fillRect(Q2(x - o), y + q, Q2(o - n), .5); g.fillRect(Q2(x + n), y + q, Q2(o - n), .5); } };
         if (!mine) { g.fillStyle = 'rgba(40,10,50,.28)'; for (let q = -2; q <= 2; q += .5) { const o = 7 * Math.sqrt(1 - q * q / 5); g.fillRect(Q2(x - o), y + q, Q2(o * 2), .5); } }
         else {
-          g.fillStyle = ok ? 'rgba(90,255,80,.34)' : 'rgba(255,225,60,.4)'; for (let q = -4.5; q <= 4.5; q += .5) { const o = 14 * Math.sqrt(1 - q * q / 21); g.fillRect(Q2(x - o), y + q, Q2(o * 2), .5); }
-          ring(15.5, 5.5, 3.5, HD_OUT); ring(14.5, 4.75, 1.75, C); const k = 1 - clamp(ball.t, 0, 1); if (k > .06) { ring(15 + k * 22, 5 + k * 6.5, 1, '#ffffff'); }
+          g.fillStyle = ok ? 'rgba(20,110,50,.62)' : 'rgba(110,16,80,.6)'; for (let q = -4.5; q <= 4.5; q += .5) { const o = 15 * Math.sqrt(1 - q * q / 21); g.fillRect(Q2(x - o), y + q, Q2(o * 2), .5); }
+          ring(18, 6.5, 4.5, HD_OUT); ring(17.5, 6, 3.5, '#ffffff'); ring(16.5, 5.5, 2.5, C); { const pl = .5 + .5 * Math.sin(T * 10); circ2(g, x, y, 2.5 + pl, HD_OUT); circ2(g, x, y, 2 + pl, '#ffffff'); circ2(g, x, y, 1 + pl * .5, C); } const k = 1 - clamp(ball.t, 0, 1); if (k > .06) { ring(15 + k * 22, 5 + k * 6.5, 1, '#ffffff'); }
           for (let q = 0; q < 14; q++) { g.fillStyle = C; g.globalAlpha = .32 * (1 - q / 14); g.fillRect(x - 7 + q * .15, GROUND - 3 - q * 4, 14 - q * .3, 4); } g.globalAlpha = 1; // столб света над меткой
-          const ay = GROUND - 45 + Math.round(Math.sin(T * 9) * 2) ; for (const [d, c] of [[1, HD_OUT], [0, C]]) { F(g, x - 2.5 - d, ay - 7 - d, 5 + d * 2, 7 + d, c); for (let i = 0; i < 7 + d; i += .5) F(g, x - 6.5 - d + i, ay + i, 13 + d * 2 - i * 2, .5, c); }
+          const ay = GROUND - 45 + Math.round(Math.sin(T * 9) * 2) ; for (const [d, c] of [[2, HD_OUT], [1, '#ffffff'], [0, C]]) { F(g, x - 2.5 - d, ay - 7 - d, 5 + d * 2, 7 + d, c); for (let i = 0; i < 7 + d; i += .5) F(g, x - 6.5 - d + i, ay + i, 13 + d * 2 - i * 2, .5, c); }
         }
       }
       const bt = ball ? ball.t : 0, bx = ball ? lerp(ball.sx, ball.tx, bt) : 0, by = ball ? lerp(ball.sy, ball.ty, bt) - Math.sin(bt * Math.PI) * ball.h : 0;
@@ -8603,6 +8651,7 @@ function snowFightGame() {
     },
     draw(g) {
       bgHD(g, 'snowbg', 0, 0, W, H, pxSnowBg);
+      if (_snowWins) { const w0 = scene.wins; scene.wins = _snowWins; liveWindows(g, 0); scene.wins = w0; }
       // рука с обводкой того же цвета, что и куртка
       const arm = (x0, y0, x1, y1, col) => {
         const n = 10; for (const o of [1, 0]) for (let i = 0; i <= n; i++) { const X = Q2(x0 + (x1 - x0) * i / n), Y = Q2(y0 + (y1 - y0) * i / n); if (o) F(g, X - 1.5, Y - 1.5, 3, 3, HD_OUT); else F(g, X - 1, Y - 1, 2, 2, col); }
@@ -8678,6 +8727,290 @@ function ramenGame() {
 // --- внутри подъезда: лифт и тамбур
 function fakeActor(look, x, dir) { return { look, x, y: GROUND, dir, pose: 'stand', isMoving: false, walkT: 0 }; }
 function drawInside(g, s) { pxInside(g, s); }
+
+</script>
+<script>
+// ===== Чудовище из трубы: та же лепка, что у портретов (крупная голова, пряди, рампы со сливовой тенью, тёмный контур, холодная кромка) =====
+const MON = {
+  skin: _ch('2c1a48 4c3568 74609a a294c0 cabfdc e6dfee f8f4fa ffffff'), hair: _ch('08050f 110a20 1c1232 2c1e4a 423468 60548e 8a86bc b8bcea'),
+  hood: _ch('1c1032 32204e 4e3a6e 6e5a90 9484b0 b8aacc d8cee0 f2ecf4'), smoke: _ch('0b0516 140920 1f0f31 2d1745 3f225c 563074'),
+};
+let _monC = null;
+function _monBake() {
+  if (_monC) return _monC;
+  const N = 156, M = 270, c = document.createElement('canvas'); c.width = N; c.height = M; const g = c.getContext('2d'), col = new Array(N * M).fill(null);
+  const tn = (r, k) => r[Math.max(0, Math.min(r.length - 1, Math.round(k)))], put = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < M) col[y * N + x] = v; };
+  const fill = (x0, y0, x1, y1, f) => { for (let y = Math.max(0, y0); y <= Math.min(M - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++) { const q = f(x, y); if (q) col[y * N + x] = q; } };
+  // прядь: сплайн, заострённый конец, светлый край слева сверху, тонкие волоски внутри
+  const lock = (P, w, b = 0, R = MON.hair, blunt = 0) => {
+    const n = P.length - 1, pt = [], p = k => P[Math.max(0, Math.min(n, k))]; let len = 0;
+    for (let i = 0; i <= 70; i++) { const q = i / 70 * n, s = Math.min(n - 1, Math.floor(q)), f = q - s, e = d => { const a = p(s - 1)[d], bb = p(s)[d], cc = p(s + 1)[d], h = p(s + 2)[d]; return .5 * (2 * bb + (cc - a) * f + (2 * a - 5 * bb + 4 * cc - h) * f * f + (3 * bb - a - 3 * cc + h) * f * f * f); }, X = e(0), Y = e(1); if (i) len += Math.hypot(X - pt[i - 1][0], Y - pt[i - 1][1]); pt.push([X, Y, len]); }
+    const xs = pt.map(a => a[0]), ys = pt.map(a => a[1]);
+    fill(Math.floor(Math.min(...xs) - w), Math.floor(Math.min(...ys) - w), Math.ceil(Math.max(...xs) + w), Math.ceil(Math.max(...ys) + w), (x, y) => {
+      let bd = 1e9, bi = 0; for (let i = 0; i <= 70; i++) { const d = (x - pt[i][0]) ** 2 + (y - pt[i][1]) ** 2; if (d < bd) { bd = d; bi = i; } } bd = Math.sqrt(bd);
+      const t = bi / 70, r = w / 2 * (blunt ? 1 : Math.sqrt(1 - Math.pow(t, 2.4))) + .4; if (bd > r) return null;
+      const a = pt[Math.max(0, bi - 1)], z = pt[Math.min(70, bi + 1)], L = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1; let nx = -(z[1] - a[1]) / L, ny = (z[0] - a[0]) / L; if (nx * -.7 + ny * -.7 < 0) { nx = -nx; ny = -ny; }
+      const q = (x - pt[bi][0]) * nx + (y - pt[bi][1]) * ny, u = q / r; let k = 2.6 + u * 1.5 + (_rv(q * .8 + 30 + P[0][0], pt[bi][2] / 10 + 5, 81) - .5) * 2.4 + b; if (u < -.72) k = .4; if (pt[bi][2] > 10 && pt[bi][2] < 24 && u > -.2) k += 1.1; return tn(R, k);
+    });
+  };
+  const CX = 78, CY = 66;
+  // капюшон за головой и волосы за спиной
+  fill(18, 18, 140, 130, (x, y) => { const u = (x - CX) / 56, v = (y - 74) / 54, d = Math.hypot(u, v); if (d > 1) return null; return d > .9 ? tn(MON.hood, 2 - u * 1.2 - v * 1.2 + (_rv(x / 5, y / 7, 83) - .5) * 1.8) : d > .84 ? HD_OUT : tn(MON.hood, .4 - v * .6); });
+  for (const [a, b, d, w] of [[44, 38, 34, 15], [50, 42, 44, 13], [112, 120, 124, 15], [106, 116, 113, 13]]) lock([[a, 40], [b, 78], [d, 112], [d + (d < 78 ? 3 : -3), 142]], w, -.8);
+  // толстовка: плечи, складки, карман, шнурки
+  fill(0, 112, N - 1, M - 1, (x, y) => { const t = (y - 112) / 100, w = 26 + 42 * Math.sqrt(Math.min(1, t * 2.1)), u = (x - CX) / w; if (Math.abs(u) > 1) return null; const f = Math.abs(u) * 3.2 - t * 1.4 + _rv(x / 26, y / 30, 85) * .7, q = f - Math.floor(f); return tn(MON.hood, 4.2 - Math.max(0, u + .2) * 2.6 - (u < -.8 ? .8 : 0) - t * 2.4 + (q < .12 ? -1.4 : q < .3 ? .7 : 0) + (_rv(x / 3, y / 7, 86) - .5) * .8); });
+  for (const s of [-1, 1]) { for (let i = 0; i < 34; i++) { put(CX + s * (10 + Math.sin(i * .25) * 1.2), 120 + i, i % 4 === 3 ? MON.hood[3] : MON.hood[6]); put(CX + s * (10 + Math.sin(i * .25) * 1.2) + 1, 120 + i, MON.hood[1]); } }
+  // шея в тени
+  fill(64, 100, 92, 124, (x, y) => Math.abs(x - CX) < 12 - Math.max(0, y - 116) ? tn(MON.skin, 1.2 - (x - CX) / 14) : null);
+  // лицо: круглое сверху, узкий подбородок, впалые щёки
+  const half = y => { if (y < 60) return 34 * Math.sqrt(Math.max(0, 1 - ((y - 60) / 40) ** 2)); const t = (y - 60) / 52; return t > 1 ? 0 : 34 * Math.pow(1 - Math.pow(t, 2.3), .62); };
+  fill(38, 20, 118, 112, (x, y) => { const w = half(y), u = (x - CX) / (w || 1); if (w < 2 || Math.abs(u) > 1) return null; let k = 5.3 - Math.max(0, u - .1) * 2.4 - (y > 98 ? (y - 98) * .1 : 0) + (u < -.2 && u > -.7 && y > 40 && y < 56 ? .5 : 0) + (_rv(x / 5 + 3, y / 5, 87) - .5) * .9; const ch = Math.hypot((Math.abs(x - CX) - 25) / 8, (y - 84) / 11); if (ch < 1) k -= (1 - ch) * 1.6; return tn(MON.skin, k); });
+  // глаза: синяки вокруг, круглый белок с мягкой тенью сверху
+  for (const s of [-1, 1]) { const ex = CX + s * 15.5, ey = 62; fill(ex - 16 | 0, ey - 18, ex + 17 | 0, ey + 20, (x, y) => { const d = Math.hypot((x - ex) / 11, (y - ey) / 12), o = Math.hypot((x - ex) / 15, (y - ey - 1.5) / 17); if (d < .84) return y < ey - 5 ? '#c0b0dc' : y < ey - 2 ? '#e6dcf0' : y > ey + 7 ? '#ffe6ea' : '#ffffff'; if (d < 1) return HD_OUT; if (o < .82) return '#4a1f52'; if (o < 1) return (x + y) % 2 || o < .9 ? '#76407c' : null; return null; }); for (let i = -7; i <= 7; i++) put(ex + i, ey - 17 - (i * s < 0 ? -i * s * .5 : 0) * -.6 + Math.abs(i) * .15, MON.hair[1]); }
+  // нос: две щёлки и переносица
+  for (let i = 0; i < 9; i++) { put(CX - 1, 66 + i, MON.skin[6]); put(CX + 2, 67 + i, MON.skin[3]); } for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(CX + s * 2.4 + s * i * .3, 77 + i * .8, '#3c1a4a');
+  // причёска: чёрные локоны с сиреневым отливом
+  for (const [P, w, b] of [
+    [[[58, 22], [40, 34], [33, 66], [37, 104]], 17, -.2], [[[98, 22], [116, 34], [123, 66], [119, 104]], 17, -.8], [[[62, 20], [47, 34], [42, 58], [45, 82]], 12, .2], [[[94, 20], [109, 34], [114, 58], [111, 82]], 12, -.5],
+    [[[70, 17], [54, 28], [50, 40], [53, 54]], 12, .4], [[[88, 17], [101, 28], [106, 40], [104, 55]], 12, -.2], [[[74, 16], [64, 28], [63, 38], [67, 49]], 11, .5], [[[84, 16], [93, 28], [93, 38], [88, 51]], 11, 0], [[[80, 15], [77, 27], [79, 36], [76, 46]], 10, .5],
+    [[[60, 18], [48, 12], [40, 14]], 9, .2], [[[74, 15], [70, 6], [61, 3]], 10, .4], [[[86, 15], [92, 5], [102, 4]], 10, 0], [[[98, 19], [110, 13], [118, 18]], 9, -.3]]) lock(P, w, b);
+  // контур и кромка
+  const src = col.slice(), at = (x, y) => x < 0 || y < 0 || x >= N || y >= M ? null : src[y * N + x];
+  for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) { const v = src[y * N + x]; if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x + 1, y + 1) || at(x - 1, y - 1)) col[y * N + x] = HD_OUT; continue; } if (v !== HD_OUT && x > CX && (!at(x + 1, y) || !at(x + 2, y))) col[y * N + x] = _pvMix(v, '#b48cff', !at(x + 1, y) ? .6 : .3); else if (v !== HD_OUT && y < 110 && !at(x, y - 1)) col[y * N + x] = _pvMix(v, '#9c8cf0', .35); }
+  for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) { const v = col[y * N + x]; if (v) { g.fillStyle = v; g.fillRect(x, y, 1, 1); } }
+  return _monC = c;
+}
+// клуб тьмы: круг с объёмом, край ступеньками
+const _monP = {};
+function _monPuff(r) { let c = _monP[r]; if (c) return c; c = document.createElement('canvas'); const n = r * 2 + 2; c.width = c.height = n; const g = c.getContext('2d'); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x - r) / r, v = (y - r) / r, d = Math.hypot(u, v) + (_rv(x / 4, y / 4, 90 + r) - .5) * .16; if (d > 1) continue; const k = 2.2 + u * 1.9 - v * 1.5 - (1 - d) * 1.2 + (_rv(x / 5, y / 5, 91) - .5) * 1.6; g.fillStyle = MON.smoke[Math.max(0, Math.min(5, Math.round(k)))]; g.fillRect(x, y, 1, 1); } return _monP[r] = c; }
+pxNightmare = function (g, front, a, lunge) {
+  if (a <= 0) return;
+  const cx = front - 46, cy = 80 + Math.sin(T * 2.1) * 3; g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = false;
+  const puffs = (off, seed, sp) => { for (let i = 0; i < 13; i++) { const r = 18 + (i * 7 + seed) % 5 * 4, y = i * 15 - 4 + Math.sin(T * 1.6 * sp + i * 1.9 + seed) * 4, x = cx + 34 + off + Math.sin(T * 2.2 * sp + i * 2.7 + seed) * 6 - Math.abs(i - 6) * 1.2, p = _monPuff(r); g.drawImage(p, Q2(x - r / 2), Q2(y - r / 2), p.width / 2, p.height / 2); } };
+  puffs(10, 3, 1); F(g, 0, 0, Math.max(0, cx + 40), H, MON.smoke[1]); puffs(2, 8, -1);
+  // рука: рукав толстовки, манжета, кисть с длинными пальцами
+  const arm = (y0, len, ph, th, dark) => {
+    const L = len + Math.sin(T * 3 + ph) * 6 + lunge * 20, S0 = cx + 30, H0 = MON.hood, up = y0 < 80, yy = u => y0 + Math.sin(u * 3.2 + T * 3.4 + ph) * 4 * u + (up ? 10 : -4) * u * u; let ex = 0, ey = 0;
+    for (const o of [1, 0]) for (let i = 0; i <= L; i += .5) { const u = i / L, y = Q2(yy(u)), cuff = u > .86, w = cuff ? th * .8 : th * (1.2 - u * .55) + Math.sin(i * .5 + ph) * .5; ex = S0 + i; ey = y;
+      if (o) { F(g, ex - .5, y - w / 2 - .5, 1.5, w + 1, HD_OUT); continue; }
+      const fold = Math.sin(i * .85 + ph * 2) > .72 ? -1 : 0; for (let j = 0; j < w; j += .5) { const v = j / w, k = (cuff ? 5 : 4.6) - v * 3.6 + fold * (v > .2 ? 1 : 0) - dark - (1 - u) * 1.6 + (cuff && i % 1.5 < .5 ? -1 : 0); F(g, ex, y - w / 2 + j, .5, .5, H0[Math.max(0, Math.min(7, Math.round(k)))]); } }
+    // кисть
+    const K = MON.skin, hx = ex + 4, hy = ey, claw = .5 + Math.sin(T * 5 + ph) * .25;
+    const fing = (s, d, n) => { for (const o of [1, 0]) { let x = hx + 1.5, y = hy + d * 2.2; for (let i = 0; i < n; i++) { const u = i / n, aa = d * .55 * (1 - u) + (u > .45 ? claw * (u - .3) * 1.5 : -.12) * 1; x += Math.cos(aa) * .9; y += Math.sin(aa) * .9; const w = 2.2 - u * 1.1; if (o) F(g, Q2(x - w / 2 - .5), Q2(y - w / 2 - .5), Q2(w + 1), Q2(w + 1), HD_OUT); else { F(g, Q2(x - w / 2), Q2(y - w / 2), Q2(w), Q2(w), u > .8 ? '#3a1a44' : K[Math.max(1, Math.round(4.6 - d - dark * .6 - u))]); if (u < .8) F(g, Q2(x - w / 2), Q2(y - w / 2), .5, .5, K[6]); } } } };
+    fing(0, 1, 9); for (const o of [1, 0]) for (let j = -3; j <= 3; j += .5) { const w = 4 * Math.sqrt(1 - (j / 3.6) ** 2); if (o) F(g, Q2(hx - w - .5), Q2(hy + j - .5), Q2(w * 2 + 1), 1.5, HD_OUT); else F(g, Q2(hx - w), Q2(hy + j), Q2(w * 2), .5, K[Math.max(1, Math.round(5 - (j + 3) * .55 - dark * .6))]); } fing(0, .35, 14); fing(0, -.35, 15); fing(0, -1, 12);
+  };
+  arm(62, 52, 0, 12, 1.3);
+  const fx = Q2(cx + 24 + lunge * 6), fy = Q2(cy - 14), c = _monBake(); g.drawImage(c, fx - 39, fy - 33, c.width / 2, c.height / 2);
+  // зрачки следят за нами: вишнёвый огонёк и блик
+  const lx = Q2(Math.sin(T * 1.3) * .8) + 1.5, tw = Math.random() < .06 ? .5 : 0;
+  for (const s of [-1, 1]) { const x = fx + s * 7.75 + lx + tw, y = fy - 2; F(g, x - 2, y - 1.5, 4, 3.5, '#c82848'); F(g, x - 1.5, y - 2, 3, 4.5, '#c82848'); F(g, x - 1, y - 1, 2, 2.5, HD_OUT); F(g, x - 1.5, y - 1.5, 1, 1, '#ffffff'); F(g, x + .5, y + 1, .5, .5, '#ffb0b8'); }
+  // улыбка до ушей: дёсны, зубы с тенью, тёмное горло
+  const open = 4.5 + Math.abs(Math.sin(T * 4)) * 2 + lunge * 3.5, my = fy + 15;
+  for (let x = -12.5; x <= 12.5; x += .5) { const u = x / 12.5, y = Q2(my - u * u * 7), h = Q2(open * Math.sqrt(Math.max(0, 1 - u * u)) + .5), X = fx + x, q = ((x + 40.25) % 3.5 + 3.5) % 3.5, tU = Q2(Math.min(h * .45, 2.6 - (q < .5 || q > 2.8 ? .5 : 0))), tD = Q2(Math.min(h * .35, 2.2 - (q < .5 || q > 2.8 ? .5 : 0))), gap = q < .5;
+    F(g, X, y - 1, .5, h + 2, HD_OUT); F(g, X, y - .5, .5, h + 1, '#7c1c44'); F(g, X, y, .5, h, '#300a2c'); if (h > 1) { F(g, X, y, .5, tU, gap ? '#6a3a5c' : q < 1.2 ? '#fffaf0' : q < 2.6 ? '#ecdfe0' : '#b8a4bc'); F(g, X, y + h - tD, .5, tD, gap ? '#54284e' : q < 2 ? '#d8c8d4' : '#9c88a8'); } }
+  for (const s of [-1, 1]) { F(g, fx + s * 13 - .25, my - 9, 1, 2.5, HD_OUT); F(g, fx + s * 13.5 - .25, my - 10, .5, 1.5, '#7c1c44'); }
+  arm(112, 58, 2.2, 13, 0);
+  for (let i = 0; i < 10; i++) { const r = 18 + i % 3 * 5, p = _monPuff(r); g.drawImage(p, Q2(cx - 40 + i * 12 + Math.sin(T * 1.8 + i * 2) * 4 - r / 2), Q2(158 + Math.cos(T * 1.5 + i * 1.7) * 3 - r / 2 + (i % 2) * 7), p.width / 2, p.height / 2); }
+  g.restore();
+  const beat = Math.pow(Math.max(0, Math.sin(T * 7.5)), 6);
+  const gr = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); gr.addColorStop(0, 'rgba(60,0,40,0)'); gr.addColorStop(1, `rgba(60,0,40,${(a * (.4 + beat * .25 + lunge * .2)).toFixed(2)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+};
+
+</script>
+<script>
+// ===== Чистовая проработка: небо, облака, плитка, асфальт, бетон, трубы, вода, афиши =====
+const _B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], _bay = (x, y) => _B4[(y & 3) * 4 + (x & 3)] / 16 - .47;
+// заливка по пикселям: fn(x,y) в мировых координатах с шагом .5 отдаёт цвет, одинаковые соседи сливаются в один прямоугольник
+function paintRuns(g, x0, y0, w, h, fn) {
+  for (let y = y0; y < y0 + h; y += .5) { let c0 = null, s = x0; for (let x = x0; x <= x0 + w; x += .5) { const c = x < x0 + w ? fn(x, y) : null; if (c !== c0) { if (c0) { g.fillStyle = c0; g.fillRect(s, y, x - s, .5); } c0 = c; s = x; } } }
+}
+const _rt = (R, k) => R[Math.max(0, Math.min(R.length - 1, Math.round(k)))];
+const FINE = {
+  soil: _ch('2a1428 3e1e2c 562c30 6e3c34 8a5038 a46a42 bc8650'), moss: _ch('16301e 224628 326034 4a7e3a 6c9c42 94b850 c0d470'), con: _ch('564a76 746a94 948cae b0a8c4 c8c2d6 ddd8e4 f0ecf0'),
+  tar: _ch('2c2744 38324e 443e5c 504a68 5e5874 6e6882'), wat: _ch('1c3450 26506a 347084 4c94a0 74b8b8 a8dcd4 e4fbf4'), ring: _ch('1a1234 251a48 33265c 423470 544484 6a589a 8472b0'), paper: _ch('9a86a0 c4b2b4 e2d4c4 f4ead4 fff8e6'),
+};
+function softGlow(g, x, y, r, c, a) { // мягкое сияние без колец
+  const n = parseInt(c.slice(1), 16), q = [n >> 16 & 255, n >> 8 & 255, n & 255].join(','), gr = g.createRadialGradient(x, y, 2, x, y, r); for (const [p, k] of [[0, 1], [.16, .72], [.3, .42], [.5, .19], [.75, .05], [1, 0]]) gr.addColorStop(p, `rgba(${q},${(k * a).toFixed(3)})`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+// небо: много тонов, переход рассыпан мелкой сеткой, без полос
+skyHD = function (top, bot) {
+  const [c, g] = mkHD(W, H), N = 40, ramp = []; for (let i = 0; i <= N; i++) ramp.push(_mixc(top, bot, i / N));
+  paintRuns(g, 0, 0, W, H, (x, y) => { const u = y / H, t = u * u * .3 + u * .7; return ramp[Math.max(0, Math.min(N, Math.round(t * N + _bay(x * 2, y * 2) * .9)))]; });
+  return [c, g];
+};
+skyGrad = function (top, bot) { return skyHD(top, bot)[0]; };
+// облако: клубы разного размера, тёплый освещённый верх, сиреневое брюшко
+const _cloudF = new Map();
+cloud = function (g, x, y, s, c = '#ffffff') {
+  const v = Math.abs(Math.round(y * 7)) % 4, key = c + s + v; let e = _cloudF.get(key);
+  if (!e) {
+    const [cv, q] = mkHD(52 * s, 28 * s), rr = rng(v * 91 + 7 + s * 10), b = [], n = 10 + v;
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), a = Math.pow(Math.sin((t * .92 + .04) * Math.PI), .8); b.push([5 + t * 42, 19 - a * (5 + rr() * 3), 2.4 + a * (3.4 + rr() * 2.6)]); }
+    for (let i = 0; i < 5; i++) b.push([14 + rr() * 24, 12 - rr() * 3.5, 3.5 + rr() * 3]); for (let i = 0; i < 6; i++) b.push([10 + i * 6.4, 20.5 + rr() * 1.2, 2.6 + rr() * 1.4]);
+    b.sort((p, r) => p[1] - r[1]); const lum = _hexHsl(c)[2], warm = _mixc(c, '#fffdf0', lum > .5 ? .65 : .16), R = [warm, c, _mixc(c, '#a9b4ea', .22), _mixc(c, '#8f98dc', .4), _mixc(c, '#7c80cc', .56), _mixc(c, '#6c6cbc', .68)];
+    paintRuns(q, 0, 0, 52 * s, 28 * s, (px, py) => {
+      const X = px / s, Y = py / s; let best = null, k = 0, sw = 0; for (const [bx, by, r] of b) { const dx = X - bx, dy = Y - by, wob = (_rv(px * .8 + bx * 9, py * .8, 101) - .5) * .28, d = Math.hypot(dx, dy) / r + wob; if (d < 1) { best = 1; const w = (1 - d) * (1 - d) + .02; k += (dx * .55 + dy) / r * 1.7 * w; sw += w; } }
+      if (best) k /= sw; else if (X > 9 && X < 43 && Math.hypot((X - 26) / 18, (Y - 17) / 5.5) < 1) { best = 1; k = .4; }
+      if (!best) return null; const low = (Y - 8) / 15; return _rt(R, 1 + k * .95 + low * 1.9 - .5 + _bay(px * 2, py * 2) * .55); });
+    _cloudF.set(key, e = cv);
+  }
+  g.drawImage(e, Q2(x - 11 * s), Q2(y - 14 * s), e.width / 2, e.height / 2);
+};
+// плитка: камни со скруглёнными углами, светлая фаска, тёмный шов, сколы и мох
+pavement = function (g, x0, w, y, h, c1 = '#7a7670') {
+  const c = _lift(_mixc(c1, '#7a6a94', .25), .3), seam = PT(c, -3), curb = '#b4aabc';
+  F(g, x0, y, w, h, seam); F(g, x0, y, w, 2, curb); F(g, x0, y, w, .5, curb, 2); F(g, x0, y + 1.5, w, .5, curb, -3);
+  for (let xx = x0, i = 0; xx < x0 + w; xx += 14, i++) { F(g, xx, y, .5, 2, curb, -3); F(g, xx + .5, y + .5, .5, 1, curb, 3); if (i % 3 === 0) F(g, xx + 5, y + 1, 2, .5, curb, -1); }
+  let row = 0; for (let yy = y + 2; yy < y + h; row++) {
+    const rh = 4 + row * .5, sz = 11 + row * .5, off = (row % 2) * sz / 2 + _hs(row, 5) * 2;
+    for (let xx = x0 - off, i = 0; xx < x0 + w; i++) {
+      const sw = Q2(sz + (_hs(i, row, 12) - .5) * 5), n = _hs(i, row, 3), k = n < .2 ? -1 : n > .8 ? 1 : 0, L = Q2(xx), a = Math.max(x0, L), b = Math.min(x0 + w, L + sw - .5), H1 = Math.min(rh - .5, y + h - yy);
+      if (b > a && H1 > 0) { const put = (px, py, pw, ph, q) => { const l = Math.max(x0, px), r = Math.min(x0 + w, px + pw); if (r > l && py < y + h) F(g, l, py, r - l, ph, c, q); };
+        put(L + .5, yy, sw - 1.5, H1, k); put(L, yy + .5, sw - .5, H1 - 1, k); put(L + .5, yy, sw - 2, .5, k + 2); put(L, yy + .5, .5, H1 - 1.5, k + 1); put(L + 1, yy + H1 - .5, sw - 2, .5, k - 1); put(L + sw - 1, yy + 1, .5, H1 - 1.5, k - 1);
+        if (n > .3 && n < .42) { put(L + 3, yy + 1.5, 1.5, .5, k - 1); put(L + 4.5, yy + 2, 1, .5, k - 1); } if (n > .55 && n < .63) { put(L + sw * .55, yy + 1, 2, .5, k + 1); put(L + sw * .55 + 1, yy + 1.5, 1.5, .5, k + 1); }
+        if (n > .9) for (let q = 0; q < 4; q++) { F(g, clamp(L - .5 + _hs(q, i, 14) * 2, x0, x0 + w - 1), yy + _hs(q, i, 15) * (H1 - .5), .5, .5, '#7aa84e', q % 3); } }
+      xx += sw;
+    }
+    yy += rh;
+  }
+};
+redPavement = function (g, x0, w, y, h) { pavement(g, x0, w, y, h, '#a8887e'); };
+// асфальт: мелкая крошка, накатанные колеи, трещины, стёртая разметка
+pxRoadH = function (g, w, y, h) {
+  const R = FINE.tar; paintRuns(g, 0, y, w, h, (x, yy) => { const v = (yy - y) / h, rut = Math.exp(-Math.pow((v - .28) / .1, 2)) + Math.exp(-Math.pow((v - .76) / .1, 2)); let k = 2.6 + (_rv(x / 30, yy / 6, 111) - .5) * 1.6 - rut * .7; const n = _hs(x * 2, yy * 2, 112); if (n < .035) k += 1.4; else if (n > .97) k -= 1.2; return _rt(R, k); });
+  F(g, 0, y, w, 1.5, '#a8a0b8'); F(g, 0, y, w, .5, '#a8a0b8', 2); F(g, 0, y + 1.5, w, .5, '#3a3454', -2); F(g, 0, y + h - 1.5, w, 1.5, '#8a82a0'); F(g, 0, y + h - 1.5, w, .5, '#a8a0b8', 2);
+  for (let x = 8; x < w; x += 24) paintRuns(g, x, y + h * .5, 12, 1.5, (a, b) => b > y + h * .5 + .5 ? '#d8c4b0' : '#fff4d4');
+  for (let i = 0; i < w / 90; i++) { let x = 20 + _hs(i, 1, 114) * w, yy = y + 3 + _hs(i, 2, 114) * (h * .3); for (let q = 0; q < 22 && yy < y + h - 2; q++) { F(g, x, yy, .5, .5, R[0]); F(g, x + .5, yy, .5, .5, R[4]); x += (_hs(q, i, 115) - .4) * 2; yy += .5; } }
+};
+// лужа: овал с неровным берегом, отражённое небо, блики
+function finePuddle(g, x, y, w, h, R = FINE.wat, k0 = 0) { const cx = x + w / 2, cy = y + h / 2; paintRuns(g, x - 1, y - 1, w + 2, h + 2, (px, py) => { const u = (px - cx) / (w / 2), v = (py - cy) / (h / 2), d = Math.hypot(u, v) + (_rv(px / 5, py / 2 + x, 121) - .5) * .26; if (d > 1) return null; if (d > .9) return v < 0 ? R[0] : R[1]; let k = 1.6 + v * .9 + (_rv(px / 14, py * 1.1, 122) - .5) * 3.6 + k0; if (_rv(px / 7, py * 1.6, 123) > .84) k += 2; return _rt(R, k); }); }
+// бетонные кольца трубы: выпуклые, с потёками, мхом, трещинами; стыки со светлой фаской
+function fineTunnel(g, w, step, y0, y1, seed) {
+  const R = FINE.ring, hgt = y1 - y0;
+  paintRuns(g, 0, y0, w, hgt, (x, y) => {
+    const v = (y - y0) / hgt, q = ((x - 30) % step + step) % step, u = q / step; if (q < .5 || q > step - .5) return '#0d0820';
+    let k = 1 + Math.sin(Math.min(1, v * 1.12) * Math.PI) * 3.1 + (q < 2 ? -1.2 : q < 3 ? 1.5 : 0) - Math.pow(Math.abs(u - .46) * 1.9, 4) * 1.4;
+    k += (_rv(x / 17, y / 8, seed) - .5) * 1.9 + (_rv(x / 4, y / 3, seed + 1) - .5) * .8; const st = _rv(x / 2.4, y / 46, seed + 2); if (st > .7) k -= (st - .7) * 6 * Math.min(1, v * 2); // потёки сверху вниз
+    const row = Math.abs(((y - y0) % 24) - 12) < .5 && u > .06 && u < .94; if (row) k -= .9;
+    const m = _rv(x / 11, y / 7, seed + 3) + v * .72 - .16; if (m > 1.09 && v > .52) return _rt(FINE.moss, .4 + (m - 1.09) * 9 + (_rv(x / 2, y / 2, seed + 4) - .5) * 2.4); return _rt(R, k);
+  });
+  for (let i = 0; i < w / 46; i++) { let x = _hs(i, 1, seed) * w, y = y0 + 14 + _hs(i, 2, seed) * hgt * .6; for (let q = 0; q < 30; q++) { F(g, x, y, .5, .5, R[0]); F(g, x + .5, y + .5, .5, .5, R[5]); x += (_hs(q, i, seed + 5) - .35) * 1.6; y += .5; } }
+  for (let x = 30; x < w; x += step) for (let j = 0; j < 5; j++) { const yy = y0 + hgt * (.16 + j * .165); obj(g, x + 4, yy, 4, 4, s => { circ(s, x + 5.5, yy + 1.5, 1, '#8a82a8'); F(s, x + 5, yy + 1, .5, .5, '#e0d8f0'); }); }
+}
+function fineVine(g, x, y, len, seed) { // живая плеть с листьями
+  const M = FINE.moss; for (let q = 0; q < len; q += .5) { const X = x + Math.sin(q / 7 + seed) * 1.6; F(g, X, y + q, 1, .5, M[1]); const i = Math.round(q * 2); if (i % 5 === 0) { const d = i % 10 ? 1 : -1, k = _hs(i, seed, 131) * 2; F(g, X + d, y + q - .5, 1.5, 1, M[Math.round(2 + k)]); F(g, X + d * 2, y + q, 1.5, 1.5, M[Math.round(3 + k)]); F(g, X + d * 2, y + q, 1, .5, M[Math.min(6, Math.round(4 + k))]); F(g, X + d * 2.5, y + q + 1.5, .5, .5, M[1]); } }
+}
+function fineWetFloor(g, w, y0, h, seed) { // пол трубы: гладкие камни, вода в стыках
+  const R = FINE.ring; F(g, 0, y0, w, h, R[0]); let row = 0; for (let yy = y0 + 1.5; yy < y0 + h; row++) { const rh = 4 + row * 1.1; for (let x = -(row % 2) * 7, i = 0; x < w; i++) { const sw = 11 + row * 2 + _hs(i, row, seed) * 9, k0 = 2.2 + _hs(i, row, seed + 1) * 1.6; paintRuns(g, Math.max(0, Q2(x)), Q2(yy), Q2(Math.min(sw - .5, w - x)), Q2(Math.min(rh - .5, y0 + h - yy)), (a, b) => { const u = (a - x) / (sw - .5), v = (b - yy) / (rh - .5), e = Math.pow(Math.abs(u * 2 - 1), 6) + Math.pow(Math.abs(v * 2 - 1), 5); if (e > 1) return null; let k = k0 + (v < .22 ? 1.4 : v > .8 ? -1.3 : 0) - (u > .9 ? .8 : 0) + (_rv(a / 4, b / 2.5, seed + 2) - .5) * 1.3; const m = _rv(a / 9, b / 5, seed + 3); if (m > .8) return _rt(FINE.moss, 1 + (m - .8) * 14); return _rt(R, k); }); x += sw; } yy += rh; }
+  F(g, 0, y0, w, .5, R[6]); F(g, 0, y0 + .5, w, 1, R[3]);
+}
+// листок на скотче: помятый, с загнутым углом, буквы от руки с подтёками
+function fineNote(g, x, y) {
+  obj(g, x - 2, y - 4, 43, 30, s => {
+    paintRuns(s, x, y, 38, 22, (a, b) => { const u = a - x, v = b - y; if (v < _hs(a * 2, 1, 141) * .9 || v > 21.6 - _hs(a * 2, 2, 141) * 1.2 || u < _hs(b * 2, 3, 141) * .8 || u + v > 57.2) return null; let k = 3.3 - v / 22 * .9 + (_rv(a / 6, b / 5, 142 + x) - .5) * 1.6; if (Math.abs(u - 19) < .5) k -= 1; if (Math.abs(v - 11) < .5) k -= .7; if (u + v > 54) k = 1.2; return _rt(FINE.paper, k); });
+    for (const [a, r] of [[x + 3, -1], [x + 29, 1]]) for (let i = 0; i < 3; i += .5) F(s, a + i * r * .4, y - 1.5 + i, 7, .5, '#e8d488', i < .5 ? 2 : i > 2 ? -1 : 0); });
+  text(g, 'БЕГИ', x + 9, y + 10, '#5a0c24'); text(g, 'ОТСЮДА', x + 4, y + 18, '#5a0c24'); text(g, 'БЕГИ', x + 8.5, y + 9.5, '#d0203c'); text(g, 'ОТСЮДА', x + 3.5, y + 17.5, '#d0203c');
+  for (const [a, b, l] of [[12, 11, 4], [22.5, 11, 2.5], [9, 19, 5], [28, 19, 3.5]]) { F(g, x + a, y + b, .5, l, '#d0203c'); F(g, x + a, y + b + l, 1, 1, '#a0142e'); }
+}
+scenePipeInside = function () {
+  const sc = makeScene({ w: 760, skyTop: '#07070a', skyBot: '#07070a', dark: .3, things: [{ id: 'poster', x: 380, h: 50 }],
+    draw: g => {
+      F(g, 0, 0, 760, 180, '#0d0820'); fineTunnel(g, 760, 80, 6, 144, 151); fineWetFloor(g, 760, 143, 37, 161);
+      for (let i = 0; i < 22; i++) { const x = 16 + _hs(i, 4, 3) * 728; if ([[150, 190], [240, 280], [354, 408], [520, 560]].some(([a, b]) => x > a - 5 && x < b + 5)) continue; fineVine(g, x, 6, 16 + _hs(i, 6, 3) * 42, i); }
+      for (const [px, pw] of [[104, 44], [246, 32], [422, 54], [576, 36]]) finePuddle(g, px, 154, pw, 9);
+      for (const [x, d] of [[86, 1], [206, -1], [452, 1], [622, 1], [700, -1]]) for (let i = 0; i < 7; i++) { const h = 3 + _hs(i, x, 9) * 5; for (let q = 0; q < h; q += .5) F(g, x + i * 1.2 + d * q * q * .06, 144 - q, .5, .5, FINE.moss[Math.min(6, 2 + Math.round(q / h * 3) + i % 2)]); }
+      obj(g, 298, 148, 14, 10, s => { for (let i = 0; i < 8; i += .5) { const u = i / 8; F(s, 301 + i, 152 + u, .5, 4, '#d8404a', u < .15 ? -1 : 0); F(s, 301 + i, 152 + u, .5, .5, '#ff9a90'); F(s, 301 + i, 153.5 + u, .5, 1, '#ffffff'); F(s, 301 + i, 155.5 + u, .5, .5, '#8a2040'); } F(s, 300.5, 152.5, .5, 3, '#c8c4d8'); });
+      obj(g, 538, 144, 28, 16, s => { for (const [a, b, k] of [[541, 153, 0], [552.5, 153.5, -1], [546, 147.5, 1]]) { BV(s, a, b, 10.5, 5, '#b05c44', k); for (let i = 0; i < 5; i++) F(s, a + 1 + _hs(i, a) * 8, b + 1 + _hs(i, a, 2) * 3, 1, .5, '#b05c44', i % 2 ? 2 : -2); F(s, a + 3, b + 2, 4.5, 1, '#b05c44', -2); } });
+      for (const bx of [150, 240, 520]) fineNote(g, bx, 70);
+      jeffPoster(g, 366, 56); for (const [x, r] of [[359, 1], [393, -1]]) obj(g, x - 1, 48, 12, 8, s => { for (let i = 0; i < 3.5; i += .5) F(s, x + i * r * .5, 50 + i, 8, .5, '#e8d488', i < .5 ? 2 : i > 2.5 ? -2 : 0); });
+    } });
+  sc.lights = [{ x: 380, y: 76, r: 52, glow: 'rgba(255,255,230,.18)' }];
+  sc.anim = (g, cx, t) => { for (const [x, y0, k] of [[126, 34, 0], [262, 28, .4], [448, 40, .7], [594, 30, .2]]) { const q = (t * .55 + k) % 1, X = x - cx; if (X < -20 || X > W + 20) continue; if (q < .5) { const y = y0 + q * q * 4 * (157 - y0); F(g, X, y, .5, 2.5, '#c8f0f4'); F(g, X, y + 2, 1, 1, '#ffffff'); } else { const u = (q - .5) * 2, r = 2 + u * 9; g.fillStyle = `rgba(200,240,244,${(.7 * (1 - u)).toFixed(2)})`; g.fillRect(Q2(X - r), 158, 3, .5); g.fillRect(Q2(X + r - 3), 158, 3, .5); g.fillRect(Q2(X - r / 2), 158 + Q2(r * .16), r, .5); g.fillRect(Q2(X - r / 2), 158 - Q2(r * .16), r, .5); } } };
+  return sc;
+};
+scenePipeInside = (old => function () { const sc = old(); sc.fxTop = (g, cx) => { const [m, l] = tunnelBake(); g.save(); g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply'; g.drawImage(m, -cx, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .95 + .05 * Math.sin(T * 1.3); g.drawImage(l, -cx, 0); g.restore();
+  for (let i = 0; i < 26; i++) { const s = i % 2 ? 760 : 0, u = (_hs(i, 1, 98) + T * .012 * (1 + _hs(i, 2, 98))) % 1, x = Math.abs(s - _hs(i, 3, 98) * 150) + Math.sin(T * .5 + i) * 5 - cx, y = 20 + u * 130; if (x < 0 || x > W) continue; g.fillStyle = `rgba(255,232,180,${(.5 * Math.sin(u * Math.PI)).toFixed(2)})`; g.fillRect(Q2(x), Q2(y), .5, .5); } }; return sc; })(scenePipeInside);
+// стены трубы в погоне: те же кольца
+pxPipeWall = function (s) { F(s, 0, 0, 400, 150, '#0d0820'); fineTunnel(s, 400, 80, 8, 142, 171); for (let i = 0; i < 12; i++) fineVine(s, 12 + _hs(i, 4, 5) * 376, 8, 14 + _hs(i, 6, 5) * 38, i + 40); };
+pxPipeFloor = function (s) { fineWetFloor(s, 360, 0, 34, 181); for (const [x, w] of [[40, 40], [170, 30], [270, 46]]) finePuddle(s, x, 11, w, 6, FINE.wat, -1); };
+pxPipeOb = function (g, t, x, y) {
+  if (t === 'puddle') { objC('pud2', g, x - 14, y + 8, 30, 9, s => finePuddle(s, 1, 1, 27, 6.5)); const q = T * 1.4 % 1; g.fillStyle = `rgba(232,252,250,${(.8 * (1 - q)).toFixed(2)})`; const r = 2 + q * 7; g.fillRect(Q2(x - r), y + 12, 2.5, .5); g.fillRect(Q2(x + r - 2), y + 12, 2.5, .5); }
+  else if (t === 'crate') objC('crt2', g, x - 7, y + 1, 15, 14, s => { const R = _ch('3a1830 5c2a30 844430 a86236 c8863e e4ac58 f8d488'); paintRuns(s, 0, 0, 15, 13.5, (a, b) => { const p = b / 4.5 | 0, v = b % 4.5; let k = 3.3 + (_rv(a / 7, b * 1.6 + p * 9, 191) - .5) * 2.4 - a / 15 + (v < .5 ? 1.4 : v > 3.9 ? -2.4 : 0); return _rt(R, k); }); for (let i = 0; i < 10; i += .5) { F(s, 2 + i, 1.5 + i, 3, .5, R[4]); F(s, 2 + i, 1.5 + i, .5, .5, R[6]); F(s, 4.5 + i, 1.5 + i, .5, .5, R[1]); } for (const [a, b, w, h] of [[0, 0, 15, 2], [0, 11.5, 15, 2], [0, 0, 2, 13.5], [13, 0, 2, 13.5]]) { F(s, a, b, w, h, R[4]); F(s, a, b, w, .5, R[6]); F(s, a, b + h - .5, w, .5, R[1]); F(s, a + w - .5, b, .5, h, R[2]); } for (const [a, b] of [[.5, .5], [13.5, .5], [.5, 12], [13.5, 12]]) { F(s, a, b, 1, 1, R[0]); F(s, a, b, .5, .5, '#fff0c0'); } });
+  else objC('ppe2', g, x - 7, y + 2, 16, 13, s => { const R = _ch('1e1a44 34306a 504e8e 7274b0 9aa2d0 c6d0ea f4faff'); paintRuns(s, 2, 3, 12, 9.5, (a, b) => _rt(R, 4.6 - Math.pow((a - 5.5) / 4.6, 2) * 1.6 - (b > 11 ? 1 : 0) + (_rv(a / 2, b / 4, 192) - .5) * 1.6)); paintRuns(s, 0, 0, 16, 4, (a, b) => _rt(R, 5.4 - Math.pow((a - 6) / 6.4, 2) * 1.8 - (b > 3 ? 2 : b < .5 ? -1 : 0))); for (let i = 0; i < 5; i += .5) F(s, 8 + Math.sin(i * 2) * .5, 6 + i, 2.5 - i * .3, .5, i % 1 ? '#c8643a' : '#a04430'); for (const a of [2, 6, 10, 13]) F(s, a, 1.5, 1, 1, R[1]); });
+};
+// ---- склон и трубы снаружи ----
+function fineSoil(g, x0, y0, w, h, seed) { // земля пластами: корни, камни, трава
+  paintRuns(g, x0, y0, w, h, (x, y) => { const v = (y - y0) / h, wv = Math.sin(x / 26 + seed) * 2.4 + Math.sin(x / 9) * .9, lay = ((y + wv) / 9) % 1; let k = 3.5 - v * 1.1 + (_rv(x / 13, y / 5, seed) - .5) * 2.8 + (_rv(x / 3.4, y / 2, seed + 1) - .5) * 1.5 + (lay < .1 ? -1.4 : lay < .2 ? .9 : 0); const m = _rv(x / 10, y / 6, seed + 2) + (.32 - v) * .7; if (m > .84) return _rt(FINE.moss, 1.4 + (m - .84) * 12 + (_rv(x / 1.6, y / 1.6, seed + 3) - .5) * 2); return _rt(FINE.soil, k); });
+  for (let i = 0; i < w * h / 700; i++) { const x = x0 + _hs(i, 1, seed) * (w - 8), y = y0 + 6 + _hs(i, 2, seed) * (h - 12), r = 1.5 + _hs(i, 3, seed) * 2.4; obj(g, x - 1, y - 1, r * 2.8 + 2, r * 2 + 2, s => paintRuns(s, x, y, r * 2.6, r * 1.7, (a, b) => { const u = (a - x) / (r * 1.3) - 1, v = (b - y) / (r * .85) - 1; return Math.hypot(u, v) > 1 ? null : _rt(FINE.con, 3.4 - u * 1.1 - v * 1.8 + (_rv(a, b, seed + 6) - .5)); }), '#2a1428'); }
+  for (let i = 0; i < w * h / 150; i++) { const x = x0 + _hs(i, 7, seed) * w, y = y0 + 6 + _hs(i, 8, seed) * (h - 6), n = 3 + (i % 3), L = 2.5 + _hs(i, 9, seed) * 3.5; for (let q = 0; q < n; q++) { const d = q - (n - 1) / 2; for (let j = 0; j < L; j += .5) F(g, x + d * (.7 + j * .22), y - j, .5, .5, FINE.moss[Math.min(6, 2 + Math.round(j / L * 3))]); } }
+}
+function fineGraffiti(s, x, y) { // большие буквы-пузыри: розово-жёлтая заливка, бирюзовая тень, блики, подтёки
+  const GL = { М: ['1...1', '11.11', '11111', '1.1.1', '1...1', '1...1'], И: ['1...1', '1..11', '1.111', '111.1', '11..1', '1...1'], Р: ['1111.', '1...1', '1...1', '1111.', '1....', '1....'] }, P = [];
+  'МИР'.split('').forEach((c, i) => GL[c].forEach((r, j) => [...r].forEach((q, k) => { if (q === '1') P.push([x + i * 13 + k * 2.1 + (i - 1) * .5, y + j * 2.7 + [1.5, 0, 1.2][i] + k * .15]); }))); const D = (a, b, r) => { let m = 9; for (const [p, q] of P) m = Math.min(m, Math.hypot((a - p) , (b - q)) / r); return m; };
+  paintRuns(s, x - 5, y - 5, 48, 28, (a, b) => { const d = D(a, b, 1.75); if (d < 1) { const v = (b - y) / 17, hl = D(a - .9, b - 1, 1) , R = _ch('fff0a0 ffd060 ffa050 ff7060 f04c80 c83ca0'); return hl > 1.35 && D(a + 1.1, b + 1.1, 1.7) > 1 ? '#fffbe8' : _rt(R, v * 5 + _bay(a * 2, b * 2) * .8); } if (D(a, b, 2.5) < 1) return '#2a1450'; if (D(a - 1.5, b - 1.5, 2.5) < 1) return D(a - 1.5, b - 1.5, 2.1) < 1 ? '#3cc8d8' : '#1c5a90'; return D(a, b, 4.4) < 1 && (_hs(a * 2, b * 2, 201) < .5) ? '#e8d8ff' : null; });
+  for (const [a, l] of [[1, 5], [16.5, 7], [29, 4]]) { F(s, x + a, y + 17, 1, l, '#c83ca0'); F(s, x + a - .25, y + 17 + l, 1.5, 1, '#c83ca0'); }
+}
+function fineConcrete(s, x0, y0, w, h, inside, seed, pw = 34, ph = 16) { // плиты: у каждой свой тон, фаска, потёки, мох в швах
+  paintRuns(s, x0, y0, w, h, (x, y) => { if (inside && !inside(x, y)) return null; const j = Math.floor((y - y0) / ph), X = x - x0 + (j % 2) * pw * .5, i = Math.floor(X / pw), u = X - i * pw, v = y - y0 - j * ph; let k = 3.9 + (_hs(i, j, seed) - .5) * 1.1 - (y - y0) / h * .8 + (_rv(x / 12, y / 7, seed + 1) - .5) * 1.8 + (_rv(x / 3, y / 2.4, seed + 2) - .5) * .7; if (u < .5 || v < .5) k = 1.2; else if (u < 1 || v < 1) k += 1.3; else if (u > pw - .6 || v > ph - .6) k -= 1; const st = _rv(x / 2.6, y / 34, seed + 3); if (st > .74) k -= (st - .74) * 7; const m = _rv(x / 8, y / 6, seed + 4) + (y - y0) / h * .5 + (u < 2 || v > ph - 2 ? .16 : 0); if (m > 1.12) return _rt(FINE.moss, 2 + (m - 1.12) * 9 + (_rv(x / 1.6, y / 1.6, seed + 5) - .5) * 2); return _rt(FINE.con, k); });
+}
+
+function finePipeMouth(g, cx) { // жерло: кольцо с болтами и потёками, глубина уходит кругами, внутри мокрый отблеск
+  obj(g, cx - 30, 82, 61, 61, s => {
+    paintRuns(s, cx - 28, 84, 56, 57, (x, y) => { const u = x - cx, v = y - 112, d = Math.hypot(u, v), a = Math.atan2(v, u); if (d > 26.5) return null; const lit = -(Math.cos(a) * .5 + Math.sin(a) * .85);
+      if (d > 21.5) { const e = (d - 21.5) / 5; let k = 3.4 + lit * 1.9 * (e > .5 ? 1 : -.9) + (_rv(x / 3, y / 3, 211) - .5) * 1.5 - (Math.abs(e - .5) < .1 ? 1.4 : 0); const st = _rv(a * 9 + 40, 3, 212); if (st > .82 && v > 4) k -= 2.2; if (_rv(x / 4, y / 4, 213) + v / 60 > .98) return _rt(FINE.moss, 2 + e * 2); return _rt(FINE.con, k); }
+      const D = d / 21.5; let k = D * 4.2 - .9 + (v > 0 ? D * 1.1 : 0) + Math.sin(d * 1.15) * .45 + (_rv(x / 4, y / 3, 214) - .5) * .9; if (v > 13 && Math.abs(u) < 14 - (v - 13)) return _rt(FINE.wat, .4 + (v - 13) / 4 + (_rv(x / 3, y, 215) - .5) * 2); return _rt(_ch('07040f 100a20 1a1232 261c48 352a60 463a78 5c4e92'), k); });
+    for (let a = 0; a < 12; a++) { const X = cx + Math.cos(a * .5236 + .2) * 24, Y = 112 + Math.sin(a * .5236 + .2) * 24; F(s, X - .5, Y - .5, 1.5, 1.5, '#3c3158'); F(s, X - .5, Y - .5, 1, 1, '#f0ecf4'); } });
+}
+function fineReed(s, cx) { for (const [dx, h, b] of [[0, 34, 9], [3.5, 26, 7], [-3, 22, 0]]) { for (let y = 0; y < h; y += .5) { const X = cx + dx + Math.sin(y / 14 + dx) * 1.2; F(s, X, 156 - y, 1, .5, FINE.moss[y > h * .6 ? 5 : 4]); F(s, X + .5, 156 - y, .5, .5, FINE.moss[2]); } if (b) { const X = cx + dx + Math.sin(h / 14 + dx) * 1.2 - .75, R = _ch('3a1830 6a3030 9a5038 c87a48 eaa866'); for (let i = 0; i < b; i += .5) { const w = i < 1 || i > b - 1 ? 1.5 : 2.5; for (let q = 0; q < w; q += .5) F(s, X + (2.5 - w) / 2 + q, 156 - h + i, .5, .5, R[Math.max(0, Math.round(3.6 - q * 1.5 + (_hs(i * 2, q * 2, 221) - .5)))]); } F(s, X + 1, 153.5 - h, .5, 2.5, '#eaa866'); } }
+  for (const [d, L] of [[-1, 20], [1, 24], [-1, 13], [1, 15]]) for (let y = 0; y < L; y += .5) { const X = cx + d * (1 + y * y * (L > 18 ? .018 : .035)); F(s, X, 156 - y, y > L * .7 ? .5 : 1.5, .5, FINE.moss[d < 0 ? 5 : 3]); F(s, X + 1, 156 - y, .5, .5, FINE.moss[2]); } }
+// струя: вода собрана из бегущих прядей, внизу пена, круги и водяная пыль
+function fineFall(g, x, t, top, bot) {
+  const R = FINE.wat; for (let i = 0; i < 9; i += .5) { const w = 27 * Math.sqrt(Math.max(0, 1 - Math.pow((i - 4.5) / 4.8, 2))) + Math.sin(t * 2 + i) * .8; F(g, x - w, bot - 3.5 + i, w * 2, .5, R[i < 2 ? 1 : i < 5 ? 2 : 1]); const o = Math.sin(t * 1.7 + i * 2.1) * 9; F(g, x - w * .5 + o, bot - 3.5 + i, w * .3, .5, R[3]); if (i % 1.5 === 0) F(g, x + w * .3 - o * .7, bot - 3.5 + i, w * .28, .5, R[4]); }
+  for (let k = 0; k < 4; k++) { const q = (t * .7 + k / 4) % 1, r = 9 + q * 19, a = (1 - q) * .85; g.fillStyle = `rgba(228,251,244,${a.toFixed(2)})`; for (const s of [-1, 1]) { g.fillRect(Q2(x + s * r - 2), Q2(bot + 1 + q), 4, .5); g.fillRect(Q2(x + s * r * .8 - 1.5), Q2(bot + 1 + q + r * .1), 3, .5); } }
+  for (let y = top; y < bot; y += .5) { const u = (y - top) / (bot - top), w = 7 - Math.sin(u * Math.PI) * .8 + u * u * 2.6, sw = Math.sin(y * .3 - t * 7) * .4 * u; let c0 = -1, s0 = 0; const n = Math.round(w * 4); for (let i = 0; i <= n; i++) { const X = -w + i * .5, e = Math.abs(X) / w, v = _rv(X * .62 + 40, (y - t * 74 * (1 + (Math.round(X) & 1) * .12)) / 13 + 900, 231); let k = i === n ? -9 : e > .94 ? 1 : Math.round(clamp(2.6 + (v - .5) * 5.4 + (X < 0 ? .5 : -.4) - e * .8 + (u < .06 ? 1.6 : 0), 1, 6)); if (k !== c0) { if (c0 >= 0) { g.fillStyle = R[c0]; g.fillRect(Q2(x + s0 + sw), y, X - s0, .5); } c0 = k; s0 = X; } } }
+  F(g, x - 8, top - 1.5, 16, 1, R[4]); F(g, x - 6, top - 1.5, 9, .5, R[6]); F(g, x - 8.5, top - .5, 17, .5, R[5]);
+  for (let i = 0; i < 15; i++) { const a = i / 14 * 2 - 1, r = 1.4 + (Math.sin(t * 7 + i * 2.6) + 1) * .8 + (1 - a * a) * .9, X = x + a * 12, Y = bot - .5 + (1 - Math.abs(a)) * -.6; circ2(g, X, Y + .5, r + .5, R[4]); circ2(g, X - .25, Y - .25, r - .25, i % 3 ? '#ffffff' : R[6]); }
+  for (let i = 0; i < 16; i++) { const q = (t * 1.7 + _hs(i, 5)) % 1, d = i % 2 ? 1 : -1, X = x + d * (5 + q * (6 + _hs(i, 6) * 12)), Y = bot - 2 - Math.sin(q * Math.PI) * (4 + _hs(i, 7) * 9); g.fillStyle = `rgba(232,252,250,${(1 - q * .7).toFixed(2)})`; g.fillRect(Q2(X), Q2(Y), i % 3 ? .5 : 1, i % 3 ? 1 : 1); }
+}
+function circ2(g, x, y, r, c) { g.fillStyle = c; for (let j = -r; j < r; j += .5) { const w = Math.sqrt(Math.max(0, r * r - (j + .25) ** 2)); g.fillRect(Q2(x - w), Q2(y + j), Math.max(.5, Q2(w * 2)), .5); } }
+// афиша с акцией: лучи, товар крупно, ценник
+function adPoster(s, x, y, w, h, c) {
+  F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); paintRuns(s, x, y, w, h, (a, b) => { const u = a - x - w / 2, v = b - y - h * .45, an = Math.atan2(v, u), ray = Math.floor((an + 3.1416) / .3927) % 2; return PT(c, clamp(Math.round((ray ? 1.6 : 0) - Math.hypot(u, v) / h * 2.4 + 1), -3, 3)); });
+  F(s, x, y, w, .5, c, 3); const K = { '#e8404a': 'apple', '#ffb02a': 'bread', '#3a78e8': 'milk', '#ffd23a': 'bread', '#ff8a4a': 'apple', '#5ab8ff': 'milk' }[c], cx = x + w / 2, by = y + h - 5;
+  const R = K === 'apple' ? _ch('5a1030 a02040 d84048 f8705a ffb088') : K === 'bread' ? _ch('5a2a30 9a5030 cc803c eeb060 ffe0a0') : _ch('4a4a8a 8c98cc c8d4ee f0f6ff ffffff');
+  if (K === 'apple') { for (const [dx, dy] of [[-2.5, 0], [2.5, .5], [0, -3]]) { circ2(s, cx + dx, by - 3 + dy, 3.5, HD_OUT); paintRuns(s, cx + dx - 3.5, by - 6.5 + dy, 7, 7, (a, b) => { const u = (a - cx - dx) / 3, v = (b - by + 3 - dy) / 3; return Math.hypot(u, v) > 1 ? null : _rt(R, 2.4 - u * 1.2 - v * 1.4 + (Math.hypot(u + .4, v + .4) < .3 ? 1.6 : 0)); }); F(s, cx + dx, by - 7 + dy, .5, 1.5, '#5a2a30'); F(s, cx + dx + .5, by - 7 + dy, 1.5, .5, '#8ad060'); } }
+  else if (K === 'bread') { paintRuns(s, cx - 6, by - 8, 12, 8, (a, b) => { const u = (a - cx) / 5.5, v = (b - by + 4) / 3.7, d = Math.pow(Math.abs(u), 2.6) + Math.pow(Math.abs(v), 2.4); if (d > 1.15) return null; if (d > .82) return HD_OUT; return _rt(R, 2.5 - v * 1.7 - u * .5 - (((a - cx) + v * 2 + 20) % 3 < .6 && v < .2 ? 1.6 : 0)); }); }
+  else { F(s, cx - 4, by - 11, 8, 12, HD_OUT); F(s, cx - 3, by - 13, 6, 3, HD_OUT); paintRuns(s, cx - 3.5, by - 10.5, 7, 11, (a, b) => _rt(R, 3.4 - (a - cx + 3.5) / 7 * 2 + (b < by - 9.5 ? -1 : 0))); for (let i = 0; i < 2; i += .5) F(s, cx - 2.5 + i * .3, by - 11 - i + .5, 5 - i * .6, .5, R[2]); F(s, cx - 3.5, by - 7, 7, 3.5, '#3a8ae0'); F(s, cx - 3.5, by - 7, 7, .5, '#8ad0ff'); F(s, cx - 1.5, by - 6, 2, 1.5, '#ffffff'); }
+  F(s, x + 1, y + h - 5, w - 2, 4, HD_OUT); F(s, x + 1.5, y + h - 4.5, w - 3, 3, '#ffe86a'); F(s, x + 1.5, y + h - 4.5, w - 3, .5, '#fffbd0'); for (let i = 0; i < w - 6; i += 2) F(s, x + 3 + i, y + h - 3.5, 1, 1.5, '#c02848');
+}
+// ===== Живой задний план: свет в окнах дальних домов, огоньки на крышах и холмах, самолёт, звезда, птицы, дым =====
+function farPick(L, o) {
+  const lum = c => _isHex(c) ? _hexHsl(c)[2] : .5, bot = _isHex(o.skyBot) ? parseInt(o.skyBot.slice(1), 16) : 0, night = lum(o.skyTop) < .2, eve = !night && (bot >> 16 & 255) - (bot & 255) > 40, share = night ? .46 : eve ? .3 : .07, C = ['#ffc45e', '#ffb04a', '#ffd98c', '#ffe9bc', '#ff9a4e', 'tv'];
+  const wins = L.w.filter((q, i) => _hs(i, 3, 301) < share).map(([x, y], i) => ({ x, y, c: C[Math.floor(Math.pow(_hs(i, 1, 302), 1.5) * 6)], ph: _hs(i, 2, 302) * 100, per: 16 + _hs(i, 4, 302) * 44, duty: _hs(i, 5, 302) < .45 ? 1 : .5 + _hs(i, 6, 302) * .3 }));
+  const hills = []; if (night || eve) for (let i = 0; i < 46; i++) hills.push({ x: _hs(i, 1, 303) * (L.m ? L.m.width / 2 : W), y: 122 + _hs(i, 2, 303) * 16, p: _hs(i, 3, 303) * 9, c: i % 5 ? '#ffd08a' : '#ffa0a0' });
+  return { wins, hills, night, eve, grey: !night && !eve && _isHex(o.skyTop) && _hexHsl(o.skyTop)[1] < .35, ants: L.t.filter(t => t.ant), chim: L.t.filter((t, i) => !t.ant || i % 3 === 0).slice(0, 5), seed: (o.w || 320) % 17 };
+}
+const _farW = {};
+function farWin(c, soft) { const key = c + (soft ? 1 : 0); let q = _farW[key]; if (q) return q; const [cv, g] = mkHD(15, 15); softGlow(g, 7.5, 7.5, 7, c, soft ? .4 : .85); F(g, 6, 6, 2.5, 2.5, c); F(g, 6, 6, 2.5, .5, c, 3); F(g, 6, 6.5, 1.5, 1, c, 2); F(g, 7, 6, .5, 2.5, c, -2); return _farW[key] = cv; }
+function farLife(g, cx, L) {
+  const dx = Q2(cx * .35);
+  if (!L.night && !L.eve) { for (const q of L.wins) { const x = q.x - dx; if (x < 0 || x > W) continue; const u = (T * .16 + q.ph) % 1; if (u > .18) continue; const a = Math.sin(u / .18 * Math.PI); g.globalAlpha = a * (L.grey ? .5 : .95); g.fillStyle = '#ffffff'; g.fillRect(x, q.y, 2.5, 2.5); g.globalAlpha *= .6; g.fillRect(x - 1.5, q.y + 1, 5.5, .5); g.fillRect(x + 1, q.y - 1.5, .5, 5.5); } g.globalAlpha = 1; } // солнце пробегает бликом по стёклам
+  else for (const q of L.wins) { const x = q.x - dx; if (x < -8 || x > W + 8) continue; let a = 1; if (q.duty < 1) { const u = ((T + q.ph * 9) / q.per) % 1, e = .5 / q.per; a = u < e ? u / e : u < q.duty ? 1 : u < q.duty + e ? 1 - (u - q.duty) / e : 0; if (a <= 0) continue; }
+    const tv = q.c === 'tv', b = tv ? .55 + .45 * _hs(Math.floor(T * 5 + q.ph), Math.floor(q.ph * 7), 3) : .9 + .1 * Math.sin(T * 1.3 + q.ph); g.globalAlpha = a * b * (L.night ? 1 : .85); g.drawImage(farWin(tv ? '#7ab4f0' : q.c, L.eve), Q2(x - 6), q.y - 6, 15, 15); }
+  g.globalAlpha = 1;
+  if (L.night || L.eve) for (const [i, t] of L.ants.entries()) { const x = t.ant - dx; if (x < -8 || x > W + 8) continue; const b = Math.pow(Math.max(0, Math.sin(T * 1.9 + i * 1.3)), 3); g.globalAlpha = .25 + b * .75; g.drawImage(farWin('#ff5a5a', 0), 0, 0, 30, 30, Q2(x - 7.25), t.y - 16.5, 15, 15); g.globalAlpha = 1; F(g, x - .5, t.y - 10, 1.5, 1.5, b > .3 ? '#ffb0a0' : '#a03048'); } // сигнальные огни на антеннах
+  for (const [i, t] of L.chim.entries()) { const X = t.x + t.w * .35 - dx; if (X < -20 || X > W + 20 || i % 2) continue; for (let k = 0; k < 7; k++) { const u = (T * .06 + k / 7 + i * .2) % 1, r = 1.2 + u * 4, x = X + Math.sin(u * 4 + i) * 1.5 + u * u * 16, y = t.y - 1 - u * 26; g.globalAlpha = (L.night ? .2 : .34) * Math.sin(Math.min(1, u * 3) * Math.PI / 2) * (1 - u); circ2(g, x, y, r, L.night ? '#8a86c8' : L.eve ? '#ffd8c0' : '#ffffff'); } } // тёплый дым над крышами
+  g.globalAlpha = 1;
+}
+function farHills(g, cx, L) { if (!L.hills.length) return; for (const q of L.hills) { const x = q.x - cx * .12; if (x < 0 || x > W) continue; g.globalAlpha = (L.night ? .8 : .5) * (.55 + .45 * Math.sin(T * 2.1 + q.p)); g.fillStyle = q.c; g.fillRect(Q2(x), Q2(q.y), 1, .5); } g.globalAlpha = 1; }
+function farSky(g, cx, L) {
+  if (L.night) {
+    { const u = ((T + L.seed * 5) % 46) / 34; if (u < 1) { const x = W + 20 - u * (W + 50), y = 34 + u * 9 + L.seed % 5 * 3; F(g, x, y, 5, 1, '#5a5a8c'); F(g, x + 1.5, y - 1, 2, .5, '#48487a'); F(g, x + 4.5, y - 1.5, 1, 1.5, '#5a5a8c'); F(g, x, y, 1, .5, '#fff4c8'); const b = Math.floor(T * 2.4) % 2; F(g, x + (b ? 2 : 4.5), y + (b ? 1 : 0), 1, 1, b ? '#ff6a6a' : '#e8f4ff'); g.globalAlpha = .3; F(g, x + (b ? 1 : 3.5), y - (b ? 0 : 1), 3, 3, b ? '#ff6a6a' : '#c8e4ff'); g.globalAlpha = 1; } } // самолёт с мигающими огнями
+    { const n = Math.floor(T / 13), u = (T % 13) / .8; if (u < 1) { const x0 = 40 + _hs(n, 1, 311) * 220, y0 = 8 + _hs(n, 2, 311) * 26; for (let i = 0; i < 22; i++) { const x = x0 - u * 46 + i * 1.1, y = y0 + u * 17 - i * .42; g.globalAlpha = (1 - i / 22) * Math.sin(u * Math.PI); F(g, x, y, 1, .5, i < 4 ? '#ffffff' : '#c4ccff'); } g.globalAlpha = 1; } } // падающая звезда
+  } else {
+    const C = L.eve ? '#5a2c50' : L.grey ? '#5a6480' : '#4a6490'; for (let f = 0; f < 2; f++) { const u = ((T * (.024 + f * .007) + f * .47 + L.seed * .13) % 1), bx = -40 + u * (W + 90), by = 30 + f * 20 + Math.sin(T * .3 + f) * 5; for (let i = 0; i < 6 - f * 2; i++) { const d = Math.ceil(i / 2) * (i % 2 ? 1 : -1), x = bx - Math.abs(d) * 6, y = by + d * 3.4 + Math.sin(T * 1.4 + i) * 1, w = Math.sin(T * 7.5 + i * 1.7 + f), s = f ? .75 : 1; F(g, x - .5, y, 1.5, 1, C); for (let q = 1; q <= 3 * s; q += .5) { const yy = y - w * q * .65 + (q > 2 ? w * .6 : 0); F(g, x - q, yy, .5, .5, C); F(g, x + q, yy, .5, .5, C); } } } // стайка птиц
+  }
+}
 
 </script>
 <script>
@@ -9167,9 +9500,9 @@ const settings = { on: false, sel: 0, back: null, t: 0 };
   // короткий пример, чтобы громкость было слышно сразу
   const TRY = { steps: () => { sndStep('concrete'); snd('st_concrete', { d: .28 }); }, fx: () => snd('register'), amb: () => snd('bird', { amb: 1 }), voice: () => { for (let i = 0; i < 4; i++) setTimeout(() => voiceBlip('nastya', 'аеиоу'[i]), i * 70); }, all: () => snd('clunk') };
   const set = (k, v, quiet) => { v = clamp(Math.round(v / 5) * 5, 0, VOL_MAX); if (v === VOL[k]) return; VOL[k] = v; saveVol(); applyVol(); show(); const n = performance.now(); if (!quiet && TRY[k] && n - settings.t > 260) { settings.t = n; TRY[k](); } };
-  const close = () => { if (!settings.on) return; settings.on = false; box.classList.remove('on'); sfx('select'); if (paused) setTimeout(() => { if (paused && !settings.on && AC) AC.suspend(); }, 160); const b = settings.back; settings.back = null; b && b(); };
-  const act = i => { if (i === N) { for (const [k] of VOL_ROWS) VOL[k] = 100; saveVol(); applyVol(); show(); sfx('select'); } else if (i === N + 1) close(); };
-  settings.open = back => { if (settings.on) return; settings.on = true; settings.back = back || null; unlockAudio(); if (AC && AC.state === 'suspended') AC.resume(); for (const k in keys) keys[k] = false; show(); mark(0); box.classList.add('on'); sfx('select'); };
+  const close = () => { if (!settings.on) return; settings.on = false; box.classList.remove('on'); if (paused) setTimeout(() => { if (paused && !settings.on && AC) AC.suspend(); }, 160); const b = settings.back; settings.back = null; b && b(); };
+  const act = i => { if (i === N) { for (const [k] of VOL_ROWS) VOL[k] = 100; saveVol(); applyVol(); show(); } else if (i === N + 1) close(); };
+  settings.open = back => { if (settings.on) return; settings.on = true; settings.back = back || null; unlockAudio(); if (AC && AC.state === 'suspended') AC.resume(); for (const k in keys) keys[k] = false; show(); mark(0); box.classList.add('on'); };
   rows.forEach((r, i) => { r.addEventListener('pointerenter', () => mark(i)); r.querySelector('input').addEventListener('input', e => { mark(i); set(r.dataset.k, +e.target.value); }); });
   btns.forEach((b, i) => { b.addEventListener('pointerenter', () => mark(N + i)); b.addEventListener('click', () => act(N + i)); });
   // пока плашка открыта, клавиши управляют только ей
@@ -9177,14 +9510,53 @@ const settings = { on: false, sel: 0, back: null, t: 0 };
     if (!settings.on) return; e.stopImmediatePropagation(); const k = KEYMAP[e.code], n = N + 2, r = rows[settings.sel];
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) close(); return; }
     if (e.code === 'Tab') { e.preventDefault(); mark((settings.sel + (e.shiftKey ? n - 1 : 1)) % n); return; }
-    if (e.code === 'Enter' || k === 'a') { e.preventDefault(); if (!e.repeat) act(settings.sel); return; }
+    if (e.code === 'Enter' || k === 'a') { e.preventDefault(); if (!e.repeat) { if (settings.sel === N) uiSnd('click'); act(settings.sel); } return; }
     if (!k) return; e.preventDefault();
     if (k === 'up' || k === 'down') mark((settings.sel + (k === 'down' ? 1 : n - 1)) % n);
-    else if (r) set(r.dataset.k, VOL[r.dataset.k] + (k === 'right' ? 10 : -10));
+    else if (r) { set(r.dataset.k, VOL[r.dataset.k] + (k === 'right' ? 10 : -10)); uiSnd('slide', { p: VOL[r.dataset.k] / 150 }); }
     else mark(settings.sel === N ? N + 1 : N);
   }, true);
   $('pset').addEventListener('click', () => settings.open(() => $('pset').focus()));
 }
+
+</script>
+<script>
+// ===== Интерфейс: звуки кнопок и плавные переходы =====
+// у кнопок свой звуковой выход, поэтому они слышны и на паузе, когда звук игры остановлен
+let UAC = null, _uiT = 0;
+function uiSnd(k, o = {}) {
+  if (muted || !(navigator.userActivation ? navigator.userActivation.hasBeenActive : AC)) return; const lvl = .5 * volK('all') * volK('voice'); if (lvl <= 0) return;
+  try { UAC = UAC || new (window.AudioContext || window.webkitAudioContext)(); if (UAC.state === 'suspended') UAC.resume(); } catch (_) { return; }
+  const n = performance.now(); if (k === 'move' && n - _uiT < 45) return; _uiT = n;
+  const A = UAC, t = A.currentTime + .004, out = A.createGain(); out.gain.value = lvl * (o.v || 1); out.connect(A.destination); setTimeout(() => out.disconnect(), 900);
+  const env = (g, at, a, pk, d) => { g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(pk, at + a); g.gain.exponentialRampToValueAtTime(.0001, at + a + d); };
+  const bell = (f, at, pk, d, ty = 'triangle') => { const s = A.createOscillator(), g = A.createGain(); s.type = ty; s.frequency.value = f; env(g, at, .004, pk, d); s.connect(g); g.connect(out); s.start(at); s.stop(at + d + .05); };
+  const knock = (f, at, pk, d) => { const s = A.createOscillator(), g = A.createGain(); s.type = 'sine'; s.frequency.setValueAtTime(f * 1.9, at); s.frequency.exponentialRampToValueAtTime(f, at + .03); env(g, at, .002, pk, d); s.connect(g); g.connect(out); s.start(at); s.stop(at + d + .05); }; // мягкий деревянный стук
+  const air = (f0, f1, at, pk, d) => { const b = A.createBuffer(1, Math.ceil(A.sampleRate * (d + .05)), A.sampleRate), q = b.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; const s = A.createBufferSource(), F1 = A.createBiquadFilter(), g = A.createGain(); s.buffer = b; F1.type = 'bandpass'; F1.Q.value = 1.1; F1.frequency.setValueAtTime(f0, at); F1.frequency.exponentialRampToValueAtTime(f1, at + d); env(g, at, d * .35, pk, d * .65); s.connect(F1); F1.connect(g); g.connect(out); s.start(at); };
+  if (k === 'move') { knock(520, t, .16, .05); bell(1180, t, .035, .06); }
+  else if (k === 'click') { knock(230, t, .5, .08); air(2600, 1400, t, .05, .05); bell(784, t + .03, .12, .14); bell(1175, t + .075, .1, .2); }
+  else if (k === 'open') { air(500, 2400, t, .10, .22); [523, 659, 988].forEach((f, i) => bell(f, t + .03 + i * .05, .10, .22)); }
+  else if (k === 'close') { air(2200, 480, t, .09, .2); [784, 587, 440].forEach((f, i) => bell(f, t + i * .05, .09, .18)); }
+  else if (k === 'slide') { knock(300 + (o.p || 0) * 420, t, .16, .04); }
+}
+// светящаяся рамка сама переезжает к выбранному пункту
+function uiGlide(box) {
+  let el = null, last = null; const place = () => {
+    const s = box.querySelector('.sel'); if (!s || !box.offsetWidth) return; if (!el || !el.isConnected) { el = document.createElement('div'); el.className = 'glide'; el.setAttribute('aria-hidden', 'true'); box.appendChild(el); last = null; }
+    const jump = !last || !last.isConnected; if (jump) el.style.transition = 'none'; let x = s.offsetLeft, y = s.offsetTop, q = s.offsetParent; while (q && q !== box && box.contains(q)) { x += q.offsetLeft; y += q.offsetTop; q = q.offsetParent; }
+    el.style.width = s.offsetWidth + 'px'; el.style.height = s.offsetHeight + 'px'; el.style.transform = `translate(${x}px,${y}px)`; if (jump) { el.offsetWidth; el.style.transition = ''; } else if (last !== s) uiSnd('move'); last = s;
+  };
+  new MutationObserver(m => { if (m.some(q => q.type === 'childList' ? [...q.addedNodes].some(n => n !== el) : q.target !== el)) place(); }).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => { last = null; place(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { last = null; place(); }); return () => { last = null; place(); };
+}
+uiGlide($('menu')); const _glP = uiGlide($('pmenu')), _glS = uiGlide($('settings').querySelector('.sp'));
+for (const [id, f] of [['pause', _glP], ['settings', _glS]]) { let was = false; new MutationObserver(() => { const on = $(id).classList.contains('on'); if (on === was) return; was = on; if (on) f(); uiSnd(on ? 'open' : 'close'); }).observe($(id), { attributes: true, attributeFilter: ['class'] }); }
+// нажатие: кнопка слегка проседает, звук щелчка
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.closest('#pad') || b.id === 'pbtn' || b.id === 'presume' || b.id === 'pset' || b.dataset.b === 'close') return; if (b.closest('.ch')) return; if (b.id === 'mute') { setTimeout(() => uiSnd('click'), 0); return; } uiSnd('click'); }, true);
+for (const b of ['presume', 'pset', 'pexit'].map($)) b.addEventListener('pointerenter', () => { for (const q of ['presume', 'pset', 'pexit']) $(q).classList.toggle('sel', q === b.id); b.focus({ preventScroll: true }); });
+$('settings').addEventListener('input', e => uiSnd('slide', { p: e.target.value / 150 }));
+// меню: старые пункты растворяются, новые выезжают по очереди
+function uiSwap(box, build) { return new Promise(r => { box.classList.add('out'); setTimeout(() => { build(); box.classList.remove('out'); r(); }, 170); }); }
 
 </script>
 <script>
@@ -10769,8 +11141,8 @@ async function mudScene() {
   await chapterCard('', 'Весна', 'Мы с Настей уже расстались. Но гуляли всё так же.');
   setScene(rich(sceneYard18({ day: true, mud: true }), 'day'), 150);
   const th = id => scene.things.find(t => t.id === id);
-  const me = addActor('me', LOOKS.me, 250);
-  const egor = addActor('egor', LOOKS.egor, 234, { follow: 'me', gap: 16 });
+  const me = addActor('me', LOOKS.me, 264);
+  const egor = addActor('egor', LOOKS.egor, 248, { follow: 'me', gap: 16 });
   const nas = addActor('nastya', LOOKS.nastya, 392, { dir: -1, idle: true });
   const das = addActor('dasha', LOOKS.dasha, 410, { dir: -1, idle: true });
   music('summer');
@@ -11208,11 +11580,12 @@ async function titleScreen(after) {
   };
   items = mainItems();
   return new Promise(res => {
-    let sel = 0, bs = [];
+    let sel = 0, bs = [], swap = false;
+    const turn = it => { swap = true; uiSwap(menu, () => { items = it; build(); swap = false; }); };
     const build = () => {
       menu.innerHTML = ''; sel = 0; menu.classList.toggle('compact', items.length > 4);
       bs = items.map(([s, ch, cp], i) => {
-        const b = document.createElement('button'); b.className = ch === -1 || ch === -3 ? 'btn half' : 'btn'; b.textContent = s;
+        const b = document.createElement('button'); b.className = ch === -1 || ch === -3 ? 'btn half' : 'btn'; b.textContent = s; b.style.setProperty('--i', i);
         b.addEventListener('click', () => go(ch, cp)); b.addEventListener('pointerenter', () => { sel = i; mark(); });
         menu.appendChild(b); return b;
       });
@@ -11224,20 +11597,20 @@ async function titleScreen(after) {
     const kh = e => {
       if (['ArrowDown', 'KeyS'].includes(e.code)) { sel = (sel + 1) % bs.length; mark(); e.preventDefault(); }
       if (['ArrowUp', 'KeyW'].includes(e.code)) { sel = (sel + bs.length - 1) % bs.length; mark(); e.preventDefault(); }
-      if (['Enter', 'Space', 'KeyZ', 'KeyE'].includes(e.code)) { e.preventDefault(); go(items[sel][1], items[sel][2]); }
-      if (e.code === 'Escape' && items.some(it => it[1] === -2)) { e.preventDefault(); go(-2); } // из выбора главы назад
+      if (['Enter', 'Space', 'KeyZ', 'KeyE'].includes(e.code)) { e.preventDefault(); if (e.repeat || swap || gone) return; uiSnd('click'); go(items[sel][1], items[sel][2]); }
+      if (e.code === 'Escape' && items.some(it => it[1] === -2)) { e.preventDefault(); if (!swap) uiSnd('close'); go(-2); } // из выбора главы назад
     };
     const ph = () => { if (pressed.down) { sel = (sel + 1) % bs.length; mark(); } if (pressed.up) { sel = (sel + bs.length - 1) % bs.length; mark(); } if (pressed.a) go(items[sel][1], items[sel][2]); };
     addEventListener('keydown', kh); frameHooks.add(ph);
     let gone = false;
     async function go(ch, cp) {
-      if (gone) return;
-      if (ch === -1) { items = [['Пролог: прощание со старым домом', 100]].concat(NAMES.map((s, k) => [s, k])).concat([['Эпилог: комната с Настей', 101], ['Титры', 102], ['Назад', -2]]); sfx('select'); build(); return; }
+      if (gone || swap) return;
+      if (ch === -1) { turn([['Пролог: прощание со старым домом', 100]].concat(NAMES.map((s, k) => [s, k])).concat([['Эпилог: комната с Настей', 101], ['Титры', 102], ['Назад', -2]])); return; }
       if (ch === -3) { settings.open(); return; }
-      if (ch === -2) { items = mainItems(); sfx('select'); build(); return; }
+      if (ch === -2) { turn(mainItems()); return; }
       gone = true;
       removeEventListener('keydown', kh); frameHooks.delete(ph);
-      unlockAudio(); sfx('select');
+      unlockAudio();
       await fade(1, false, 0.6);
       t.classList.remove('on'); overlayHook = null;
       res({ ch, cp: cp || null });
