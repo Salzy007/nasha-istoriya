@@ -30,7 +30,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #title .ph{width:1.2em;height:1.03em;shape-rendering:crispEdges;animation:beat 1.2s steps(2) infinite}
 @keyframes beat{50%{transform:scale(1.15)}}
 #menu{display:flex;flex-direction:column;gap:1.2cqw;margin-top:.5cqw;pointer-events:auto;width:max-content}
-#menu:not(.compact){gap:.7cqw}
+#menu:not(.compact){gap:.7cqw;display:grid;grid-template-columns:1fr 1fr}
+#menu:not(.compact) .btn:not(.half){grid-column:1/-1}
+#menu .btn{white-space:nowrap}
 #menu:not(.compact) .btn{min-height:38px;padding:.34em 1.1em .34em .8em;font-size:clamp(13px,2.2cqw,21px)}
 .btn{font:inherit;font-size:clamp(14px,2.4cqw,22px);color:var(--ink);background:none;border:0 solid transparent;border-image:var(--plank) 10 fill/.62em stretch;image-rendering:pixelated;text-shadow:.09em .09em 0 #1a1024;
   padding:.45em 1.2em .45em .9em;text-align:left;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.6em}
@@ -83,6 +85,19 @@ body.touch:not(.land) #rot{display:block}
 #title.on ~ #pbtn{display:none}
 #pause{z-index:9;background:rgba(8,6,20,.82);flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw}
 #pause.on{display:flex}
+#settings{z-index:10;background:rgba(8,6,20,.62);align-items:center;justify-content:center}
+#settings .sp{width:66cqw;padding:2cqw 2.6cqw;display:flex;flex-direction:column;gap:.5cqw;border-image:var(--panel) 12 fill/1.1cqw stretch;image-rendering:pixelated;text-shadow:.09em .09em 0 #1a1024}
+#settings h2{margin:0 0 .6cqw;text-align:center;font-weight:400;font-size:clamp(20px,4cqw,44px);line-height:1.1;color:var(--gold)}
+#settings .vr{display:grid;grid-template-columns:23cqw 1fr 7cqw;align-items:center;gap:1.4cqw;min-height:4.6cqw;padding:0 1cqw;font-size:clamp(12px,2.3cqw,25px);cursor:pointer}
+#settings .vr.sel{background:rgba(255,211,92,.13);box-shadow:inset .35cqw 0 0 var(--gold);color:#fff6d8}
+#settings .vv{text-align:right;color:var(--gold)}
+#settings input{-webkit-appearance:none;appearance:none;width:100%;height:4.2cqw;margin:0;background:none;cursor:pointer;outline:none;touch-action:none}
+#settings input::-webkit-slider-runnable-track{height:1.3cqw;border:.25cqw solid #1a1024;background:linear-gradient(rgba(255,255,255,.35) 0 25%,transparent 25% 75%,rgba(40,0,40,.3) 75%),linear-gradient(90deg,#ff9a3a var(--v),#2c2250 var(--v))}
+#settings input::-moz-range-track{height:.8cqw;border:.25cqw solid #1a1024;background:linear-gradient(90deg,#ff9a3a var(--v),#2c2250 var(--v))}
+#settings input::-webkit-slider-thumb{-webkit-appearance:none;width:1.8cqw;height:3cqw;margin-top:-1.1cqw;border:.25cqw solid #1a1024;background:linear-gradient(#fff3b8 0 25%,#ffd35c 25% 70%,#e88a3a 70%)}
+#settings input::-moz-range-thumb{width:1.3cqw;height:2.5cqw;border:.25cqw solid #1a1024;border-radius:0;background:linear-gradient(#fff3b8 0 25%,#ffd35c 25% 70%,#e88a3a 70%)}
+#settings .sb{display:flex;justify-content:center;gap:2cqw;margin-top:.8cqw}
+#settings .btn{min-height:0;padding:.4em 1.4em .4em .9em;font-size:clamp(12px,2.2cqw,24px)}
 #pause h2{margin:0 0 1cqw;font-size:clamp(24px,5cqw,48px);color:var(--gold);font-weight:400}
 
 /* phone */
@@ -138,7 +153,7 @@ body.touch.land #pad .a{width:70px;height:70px}
     <div id="fade"></div>
     <button id="mute" aria-label="Звук">♪</button>
     <button id="pbtn" aria-label="Пауза">❚❚</button>
-    <div id="pause" class="ov"><h2>Пауза</h2><div id="pmenu" style="display:flex;flex-direction:column;gap:1.2cqw"><button class="btn sel" id="presume">Продолжить</button><button class="btn" id="pexit">В главное меню</button></div></div>
+    <div id="pause" class="ov"><h2>Пауза</h2><div id="pmenu" style="display:flex;flex-direction:column;gap:1.2cqw"><button class="btn sel" id="presume">Продолжить</button><button class="btn" id="pset">Настройки</button><button class="btn" id="pexit">В главное меню</button></div></div>
   </div>
   <div id="below"></div>
   <div id="pad">
@@ -1015,7 +1030,7 @@ function setPause(v) {
   paused = v; $('pause').classList.toggle('on', v);
   if (typeof AC !== 'undefined' && AC) { try { v ? AC.suspend() : AC.resume(); } catch (_) {} }
   for (const k in pressed) pressed[k] = false;
-  if (v) { for (const k in keys) keys[k] = false; $('presume').classList.add('sel'); $('pexit').classList.remove('sel'); $('presume').focus(); }
+  if (v) { for (const k in keys) keys[k] = false; $('presume').classList.add('sel'); $('pset').classList.remove('sel'); $('pexit').classList.remove('sel'); $('presume').focus(); }
 }
 $('pbtn').addEventListener('click', e => { e.stopPropagation(); $('pbtn').blur(); setPause(true); });
 $('presume').addEventListener('click', () => setPause(false));
@@ -1024,7 +1039,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) setPause(!paused); return; } // окно выбора: продолжить или в главное меню
   if (paused) { // стрелки выбирают пункт паузы, Enter или пробел нажимают его
     const k = KEYMAP[e.code];
-    if (k === 'up' || k === 'down') { e.preventDefault(); const to = document.activeElement === $('presume') ? $('pexit') : $('presume'); to.focus(); $('presume').classList.toggle('sel', to === $('presume')); $('pexit').classList.toggle('sel', to === $('pexit')); }
+    if (k === 'up' || k === 'down') { e.preventDefault(); const L = ['presume', 'pset', 'pexit'].map($), at = Math.max(0, L.indexOf(document.activeElement)), to = L[(at + (k === 'down' ? 1 : 2)) % 3]; to.focus(); for (const b of L) b.classList.toggle('sel', b === to); }
     return;
   }
   const k = KEYMAP[e.code]; if (!k) return;
@@ -1679,14 +1694,23 @@ function runMini(m) {
 }
 
 // ---------- звук ----------
+// громкости из настроек, в процентах: 100 — как задумано
+const VOL = { all: 100, music: 100, steps: 100, fx: 100, amb: 100, voice: 100 };
+try { const v = JSON.parse(localStorage.getItem('malinovka_volume_v1')) || {}; for (const k in VOL) if (Number.isFinite(v[k])) VOL[k] = clamp(v[k], 0, 150); } catch (e) { }
+const saveVol = () => { try { localStorage.setItem('malinovka_volume_v1', JSON.stringify(VOL)); } catch (e) { } };
+const volK = k => Math.pow(VOL[k] / 100, 1.7); // на слух ползунок ровный
+function applyVol() {
+  if (!AC || !master) return; const t = AC.currentTime, s = (n, v) => { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v, t, .03); };
+  s(master, muted ? 0 : .8 * volK('all')); s(musicGain, .16 * volK('music')); s(sfxGain, .22 * volK('voice')); if (typeof sndVol === 'function') sndVol(s);
+}
 let AC = null, musicLP = null, master = null, musicGain = null, sfxGain = null, muted = false;
 function unlockAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(AC.destination);
-    musicGain = AC.createGain(); musicGain.gain.value = 0.16; musicLP = AC.createBiquadFilter(); musicLP.type = 'lowpass'; musicLP.frequency.value = 2600; musicLP.Q.value = .4; musicGain.connect(musicLP); musicLP.connect(master);
-    sfxGain = AC.createGain(); sfxGain.gain.value = 0.22; sfxGain.connect(master);
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.8 * volK('all'); master.connect(AC.destination);
+    musicGain = AC.createGain(); musicGain.gain.value = 0.16 * volK('music'); musicLP = AC.createBiquadFilter(); musicLP.type = 'lowpass'; musicLP.frequency.value = 2600; musicLP.Q.value = .4; musicGain.connect(musicLP); musicLP.connect(master);
+    sfxGain = AC.createGain(); sfxGain.gain.value = 0.22 * volK('voice'); sfxGain.connect(master);
     $('mute').classList.add('on');
     if (pendingTrack) { const t = pendingTrack; pendingTrack = null; music(t); }
   } catch (e) { AC = null; }
@@ -1695,7 +1719,7 @@ function unlockAudio() {
 for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(ev, () => { if (!paused) unlockAudio(); }, true);
 $('mute').addEventListener('click', e => {
   e.stopPropagation(); muted = !muted;
-  if (master) master.gain.value = muted ? 0 : 0.8;
+  applyVol();
   $('mute').textContent = muted ? '×' : '♪';
 });
 
@@ -7065,51 +7089,60 @@ pixRoomBack = function () { return _richTex(_roomBackR(), RICH.myroom); };
 
 </script>
 <script>
-// ===== Главное меню: вечерняя Малиновка в той же рисовке, что и сама игра =====
-// закат за домами, осенние деревья, цветная плитка, тёплые фонари, по проспекту едут машины
-RICH.menu = { keep: 1, key: 'menu', lum: 1.05, warm: [40, 16, -4], shade: [.76, .64, .90], beam: [46, 18, 6], k: .9, shadow: 'ground', sh: .7, tex: 1, rim: [54, 24, 10], right: true };
+// ===== Главное меню: ночная Малиновка в той же рисовке, что и сама игра =====
+// звёздное небо, светящиеся окна и магазины вдоль проспекта, цветная плитка, тёплые фонари, едут машины
+RICH.menu = { keep: 1, key: 'menu', moon: 1, lum: 1.1, warm: [12, 6, 16], shade: [.74, .66, .92], beam: [12, 14, 38], k: 1, shadow: 'ground', sh: .6, tex: 1, rim: [30, 24, 50], right: true, dust: 0 };
 let _menuFore = null;
 function menuFore() { // всё, что стоит ближе дороги: рисуется поверх машин, один раз
   if (_menuFore) return _menuFore;
   const [c, g] = mkHD(320, H);
   // цветная плитка с бордюром, как во дворах
-  F(g, 0, 155, 320, 25, '#4a3a58');
-  const P = ['#a8848e', '#b8948e', '#96809e', '#c4a090', '#8e7a96', '#b08a9a'];
+  F(g, 0, 155, 320, 25, '#2e2848');
+  const P = ['#6e6488', '#7a6c8e', '#625c84', '#86749a', '#5c5880', '#746690'];
   for (let row = 0, y = 158.5; y < 180; row++) { const h = 3 + row * .5, w = 11 + row, off = (row % 2) * w / 2; for (let x = -off; x < 320; x += w) { const k = P[Math.floor(_hs(Math.round(x + off), row, 41) * 6)]; F(g, x + .5, y + .5, w - .5, h - .5, k); F(g, x + .5, y + .5, w - .5, .5, k, 2); F(g, x + .5, y + h - .5, w - .5, .5, k, -2); } y += h; }
-  F(g, 0, 155, 320, 2.5, '#b8a0ac'); F(g, 0, 155, 320, .5, '#e8d0cc'); F(g, 0, 157.5, 320, 1, HD_OUT); for (let x = 0; x < 320; x += 14) F(g, x, 155.5, .5, 2, '#7a6880');
-  // дерево между лавочкой и метро, кусты и трава вокруг ствола
-  tree(g, 158, 160, 62, '#e8922e', { trunk: '#5a3a28', seed: 23 });
-  bush(g, 146, 161, 6, '#c8503a'); bush(g, 172, 161, 5, '#8a9a3e');
+  F(g, 0, 155, 320, 2.5, '#8a80a6'); F(g, 0, 155, 320, .5, '#bcb0d0'); F(g, 0, 157.5, 320, 1, HD_OUT); for (let x = 0; x < 320; x += 14) F(g, x, 155.5, .5, 2, '#7a6880');
+  // отсветы фонарей и входа в метро на плитке
+  for (const [x, w] of [[24, 40], [204, 26], [296, 34]]) for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,196,110,.055)'; g.fillRect(x - w / 2 + i * 3, 159 + i * 1.5, w - i * 6, 15 - i * 3); }
   nearLamp(g, 10, 170, 1, 68); nearLamp(g, 310, 162, -1);
-  bush(g, 24, 161, 6, '#7f9a3e');
   g.save(); g.translate(194, 175); g.scale(1.2, 1.2); metroEntrance(g, 0, 0); g.restore();
   metroSign(g, 211, 155); streetBin(g, 164, 174);
-  // опавшие листья
-  for (let i = 0; i < 130; i++) { const x = _hs(i, 1, 4) * 320, y = 159 + _hs(i, 2, 4) * 20; if (x > 184 && y < 176) continue; const k = LEAFC[i % 5]; F(g, x, y, 1.5, 1, k); F(g, x + .5, y - .5, .5, .5, k, 2); F(g, x + 1, y + 1, 1, .5, k, -3); }
   return _menuFore = _richTex(c, RICH.menu);
 }
 sceneTitle = function () {
   const sc = makeScene({
-    w: 320, skyTop: '#241c58', skyBot: '#ff9a6a', stars: 34, moon: [296, 30], clouds: 5, cloudC: '#d87a9a', far: (g, w) => farTowers(g, w, { c: '#7a5a9a', base: 136, minH: 24, varH: 40, win: '#ffd98a', lit: .3, seed: 91 }),
+    w: 320, skyTop: '#0e1034', skyBot: '#6a3f86', stars: 60, moon: [296, 30], clouds: 4, cloudC: '#3a3476', far: (g, w) => farTowers(g, w, { c: '#35306a', base: 136, minH: 24, varH: 40, win: '#ffd98a', lit: .3, seed: 91 }),
     draw: g => {
-      const r = rng(77), win = (s, x, y, w, h, lit) => { const on = r() < lit, v = r(); const c = on ? (v < .3 ? '#ffe9b0' : v < .8 ? '#ffc66a' : '#ff9a5a') : '#4a4890'; F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, c); F(s, x, y, w, .5, c, 2); if (!on && v < .4) F(s, x + .5, y + .5, .5, 1, c, 3); };
+      const r = rng(77), win = (s, x, y, w, h, lit) => { const on = r() < lit, v = r(); const c = on ? (v < .3 ? '#ffe9b0' : v < .8 ? '#ffc66a' : '#ff9a5a') : '#2a3064'; F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, c); F(s, x, y, w, .5, c, 2); if (!on && v < .4) F(s, x + .5, y + .5, .5, 1, c, 3); };
       const block = (x, y, w, h, c, lit) => obj(g, x - 2, y - 6, w + 4, h + 7, s => { BV(s, x, y, w, h, c); BV(s, x - 1, y - 2, w + 2, 2.5, c, 2); for (let yy = y + 3; yy < 134; yy += 5) { F(s, x, yy + 3.5, w, .5, c, -2); for (let xx = x + 3; xx < x + w - 4; xx += 4) win(s, xx, yy, 3, 2.5, lit); } for (let xx = x + 16; xx < x + w - 6; xx += 17) { BV(s, xx, y, 2.5, h, '#c84a50'); } F(s, x + w - 3, y, 3, h, c, -2); BV(s, x + 6, y - 5, 8, 3.5, c); BV(s, x + w - 18, y - 4.5, 5, 3, c); });
-      block(96, 86, 74, 52, '#a07ea8', .5); block(280, 62, 30, 76, '#947098', .45); block(202, 68, 80, 70, '#b08aac', .5);
+      block(96, 86, 74, 52, '#7a72a4', .5); block(280, 62, 30, 76, '#6a6296', .45); block(202, 68, 80, 70, '#847aac', .5);
       const tx = 170, tw = 32;
-      obj(g, tx - 2, 4, tw + 4, 135, s => { BV(s, tx, 34, tw, 104, '#a88cba'); BV(s, tx, 34, 9, 104, '#cc4850'); for (let y = 36; y < 136; y += 3) { F(s, tx + .5, y, 8, .5, '#cc4850', 2); F(s, tx + .5, y + .5, 8, .5, '#cc4850', -2); } for (let y = 37; y < 134; y += 4) { for (let x = tx + 11; x < tx + tw - 4; x += 4) win(s, x, y, 3, 2, .55); } F(s, tx + tw - 3, 34, 3, 104, '#a88cba', -2); BV(s, tx + 2, 22, tw - 4, 12, '#c4a8cc'); BV(s, tx + 1, 20.5, tw - 2, 2, '#c4a8cc', 2); BV(s, tx + 6, 14, tw - 12, 7, '#c4a8cc'); for (let x = tx + 4; x < tx + tw - 5; x += 3) { F(s, x, 24.5, 2, 7, '#ffd98a'); F(s, x, 24.5, 2, 1.5, '#fff6d8'); } for (let x = tx + 8; x < tx + tw - 8; x += 3) F(s, x, 16, 2, 3, '#ffe9b0'); BV(s, tx + 15, 7, 2, 7, '#c4a8cc'); F(s, tx + 15, 6, 2, 1.5, '#ff5a5a'); });
-      obj(g, 94, 127, 218, 12, s => { BV(s, 96, 129, 214, 9, '#4a4070'); for (let x = 99, i = 0; x < 306; x += 9, i++) { const on = r() < .65; F(s, x, 132, 6.5, 5, on ? '#ffcf7a' : '#5a5080'); F(s, x, 132, 6.5, 1, on ? '#fff4c8' : '#8a80b0'); F(s, x - .5, 130, 7.5, 1.5, ['#e8404a', '#3a78e8', '#40c860', '#ffc83a'][i % 4]); if (on) F(s, x + 1.5, 134.5, 2, 2.5, '#b05a4a'); } });
-      // газон с осенними деревьями вдоль проспекта
-      grass(g, 0, 320, 134, 6, '#7f9a3e');
-      for (const [x, h, k] of [[16, 50, '#e8b83a'], [52, 42, '#d0522e'], [86, 46, '#a9b84a'], [122, 38, '#f0a03a'], [226, 34, '#e8b83a'], [300, 44, '#d8602e']]) tree(g, x, 139, h, k, { trunk: '#5a3a28' });
+      obj(g, tx - 2, 4, tw + 4, 135, s => { BV(s, tx, 34, tw, 104, '#8a82b4'); BV(s, tx, 34, 9, 104, '#cc4850'); for (let y = 36; y < 136; y += 3) { F(s, tx + .5, y, 8, .5, '#cc4850', 2); F(s, tx + .5, y + .5, 8, .5, '#cc4850', -2); } for (let y = 37; y < 134; y += 4) { for (let x = tx + 11; x < tx + tw - 4; x += 4) win(s, x, y, 3, 2, .55); } F(s, tx + tw - 3, 34, 3, 104, '#8a82b4', -2); BV(s, tx + 2, 22, tw - 4, 12, '#aaa4cc'); BV(s, tx + 1, 20.5, tw - 2, 2, '#aaa4cc', 2); BV(s, tx + 6, 14, tw - 12, 7, '#aaa4cc'); for (let x = tx + 4; x < tx + tw - 5; x += 3) { F(s, x, 24.5, 2, 7, '#ffd98a'); F(s, x, 24.5, 2, 1.5, '#fff6d8'); } for (let x = tx + 8; x < tx + tw - 8; x += 3) F(s, x, 16, 2, 3, '#ffe9b0'); BV(s, tx + 15, 7, 2, 7, '#aaa4cc'); F(s, tx + 15, 6, 2, 1.5, '#ff5a5a'); });
+      // магазины: у каждого вывеска, козырёк, витрина с товаром и дверь; свет падает на тротуар
+      const TEX = { 'ПРОДУКТЫ': '#e8404a', 'ЦВЕТЫ': '#d84a9a', 'АПТЕКА': '#2fb060', 'КНИГИ': '#3a78e8', 'КОФЕ': '#c8783a', 'ХЛЕБ': '#e8a02a', 'ОБУВЬ': '#7a58d8', 'ИГРУШКИ': '#e86a2a' };
+      const shop = (x, w, name) => { const c = TEX[name]; obj(g, x - 2, 106, w + 4, 34, s => {
+        BV(s, x, 112, w, 26, '#5c5486'); F(s, x, 134.5, w, 3.5, '#5c5486', -2);
+        BV(s, x - .5, 108, w + 1, 9.5, _lift(c, .3), -2); F(s, x + .5, 109, w - 1, .5, c, 3);
+        for (let i = 0; i < w; i += 4) { BV(s, x + i, 118, Math.min(4, w - i), 3, i % 8 ? '#f4ecf8' : c); F(s, x + i + .5, 121, Math.min(3, w - i - 1), .5, i % 8 ? '#f4ecf8' : c, -2); }
+        const dx = x + w - 10, vw = w - 14; F(s, x + 1.5, 121.5, vw + 1, 13, HD_OUT); F(s, x + 2, 122, vw, 12, '#ffc468'); F(s, x + 2, 122, vw, 3, '#ffe6a0'); F(s, x + 2, 122, vw, .5, '#fffbe0');
+        const G = { 'ЦВЕТЫ': ['#ff6a9a', '#ffd35c', '#c05ae0', '#ff5a5a'], 'КНИГИ': ['#3a78e8', '#d8404a', '#40a868', '#8a5ac8'], 'ХЛЕБ': ['#c8783a', '#b0602a', '#d89048', '#c8783a'], 'КОФЕ': ['#f8f4ff', '#8a4a2a', '#f8f4ff', '#c8783a'] }[name] || ['#e8404a', '#3a78e8', '#40b868', '#a858d8'];
+        for (let k = 0; k < 2; k++) { const y = 129 + k * 4.5; F(s, x + 2, y, vw, .5, '#8a4a34'); for (let q = 0; q < vw - 3; q += 3) { const h = 2 + _hs(q + x, k, 8) * 1.5, p = G[Math.floor(_hs(q + x, k, 9) * 4)]; if (_hs(q + x, k, 7) < .86) { BV(s, x + 3 + q, y - h, 2, h, p); } } }
+        F(s, x + 2 + vw / 2, 122, .5, 12, HD_OUT);
+        F(s, dx - .5, 121.5, 8, 16.5, HD_OUT); BV(s, dx, 122, 7, 16, '#7a4a3a'); F(s, dx + 1, 123.5, 5, 7, '#ffd98a'); F(s, dx + 1, 123.5, 5, 1.5, '#fff4c8'); F(s, dx + 5, 132, 1, 1.5, '#ffe8b0');
+      });
+        text(g, name, Math.round(x + (w - textW(name, 8)) / 2), 116, '#fff8e0', 8);
+        // сияние вывески и свет на тротуаре
+        for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,200,120,.06)'; g.fillRect(x + 1 - i, 138, w - 4 + i * 2, 2.5 + i * 2.5); }
+      };
+      let sx = -21; for (const [n, w] of [['ОБУВЬ', 33], ['ПРОДУКТЫ', 45], ['ЦВЕТЫ', 34], ['АПТЕКА', 37], ['КНИГИ', 33], ['КОФЕ', 30], ['ХЛЕБ', 29], ['ОБУВЬ', 33], ['ИГРУШКИ', 42], ['ЦВЕТЫ', 34]]) { shop(sx, w, n); sx += w + 1; }
       // проспект: асфальт с отсветами окон и фар
-      F(g, 0, 138, 320, 18, '#4a4270'); F(g, 0, 138, 320, 1, '#a898b8'); F(g, 0, 139, 320, .5, HD_OUT); for (let x = 4; x < 320; x += 20) F(g, x, 147, 10, 1, '#e8d8e4'); for (let i = 0; i < 150; i++) F(g, _hs(i, 1) * 320, 141 + _hs(i, 2) * 14, 2 + _hs(i, 3) * 6, .5, '#4a4270', _hs(i, 4) < .5 ? 2 : -1);
-      for (const x of [104, 122, 182, 214, 246, 268]) for (let y = 140; y < 154; y += 1.5) F(g, x + Math.sin(y * 2) * 1.5, y, 4 - (y - 140) * .15, .5, 'rgba(255,190,110,.32)');
+      F(g, 0, 138, 320, 18, '#3a3660'); F(g, 0, 138, 320, 1.5, '#8a82ac'); F(g, 0, 139, 320, .5, HD_OUT); for (let x = 4; x < 320; x += 20) F(g, x, 147, 10, 1, '#d8d0ec'); for (let i = 0; i < 150; i++) F(g, _hs(i, 1) * 320, 141 + _hs(i, 2) * 14, 2 + _hs(i, 3) * 6, .5, '#3a3660', _hs(i, 4) < .5 ? 2 : -1);
+      for (let x = 8; x < 320; x += 17) for (let y = 140; y < 154; y += 1.5) F(g, x + Math.sin(y * 2) * 1.5, y, 4 - (y - 140) * .15, .5, 'rgba(255,190,110,.32)');
     },
   });
   const CARS = [['#d8404a', 26, 0], ['#3a78c8', 26, 190], ['#e8b83a', 26, 300], ['#8a5ac8', 26, 430]];
   sc.lights = []; sc.anim = (g, cx, t) => {
     // окна башни иногда гаснут и зажигаются
-    for (let i = 0; i < 5; i++) { const n = Math.floor(t / (5 + i) + i * 3), x = 181 + (_hs(n, i, 5) * 4 | 0) * 4, y = 41 + (_hs(n, i, 6) * 22 | 0) * 4; F(g, x, y, 3, 2, _hs(n, i, 7) < .5 ? '#fff0b0' : '#4a4890'); }
+    for (let i = 0; i < 5; i++) { const n = Math.floor(t / (5 + i) + i * 3), x = 181 + (_hs(n, i, 5) * 4 | 0) * 4, y = 41 + (_hs(n, i, 6) * 15 | 0) * 4; F(g, x, y, 3, 2, _hs(n, i, 7) < .5 ? '#fff0b0' : '#2a3064'); }
     for (const [c, v, x0] of CARS) { const x = Math.round(((x0 + t * v) % 560) * 2) / 2 - 60; if (x < -50 || x > 330) continue; objC('mcar' + c, g, x, 136, 36, 18, s => { s.save(); s.translate(2, 2); s.scale(.85, .85); pxCar(s, c, { night: true }); s.restore(); }); F(g, x + 31, 146, 15, 2, 'rgba(255,236,160,.35)'); F(g, x - 5, 146, 6, 1.5, 'rgba(255,60,60,.4)'); }
     const f = menuFore(); g.drawImage(f, 0, 0, 320, H);
   };
@@ -7117,7 +7150,7 @@ sceneTitle = function () {
 };
 // меню, титры и письмо берут новую палитру
 { const _rich0 = rich; rich = function (sc, kind) { return _rich0(sc, kind === 'title' ? 'menu' : kind); }; }
-// пара на лавочке: те же цветные мазки и тёплый свет заката, что и на героях в игре
+// пара на лавочке: те же цветные мазки и ночной свет, что и на героях в игре
 let _bpC = null;
 drawBackPair = (old => function (g, cx, base, s, t) {
   if (!_bpC) { const [c, q] = mkHD(130, 110), h0 = heartPix; try { heartPix = () => { }; old(q, 65, 104, s, 0); } finally { heartPix = h0; } _bpC = _richSprite(_richTex(c, Object.assign({}, RICH.menu, { tex: .35 })), RICH.menu); }
@@ -7128,7 +7161,8 @@ drawBackPair = (old => function (g, cx, base, s, t) {
 { const plank = (c, line, lit) => { const [cv, g] = mkHD(48, 16); F(g, 1, 0, 46, 16, HD_OUT); F(g, 0, 1, 48, 14, HD_OUT); BV(g, 1, 1, 46, 14, c); F(g, 1.5, 1.5, 45, 1, c, 3); F(g, 1.5, 13, 45, 1.5, c, -2);
     for (let i = 0; i < 14; i++) { const x = 4 + _hs(i, 1, 61) * 34, y = i % 2 ? 2.5 + _hs(i, 2, 61) * 1.5 : 11 + _hs(i, 2, 61) * 1.5; F(g, x, y, 3 + _hs(i, 3, 61) * 6, .5, c, _hs(i, 4, 61) < .55 ? -1 : 1); }
     for (const x of [2.5, 44.5]) for (const y of [3, 12]) F(g, x, y, 1, 1, line); if (lit) { F(g, 2, 2.5, 44, .5, '#fff0b8'); } return `url(${cv.toDataURL()})`; };
-  const st = document.documentElement.style; st.setProperty('--plank', plank('#4e3a78', '#c8b0e0')); st.setProperty('--plankS', plank('#c8703a', '#ffe8b0', true)); }
+  const st = document.documentElement.style; { const [cv, g] = mkHD(48, 48); F(g, 1, 0, 46, 48, HD_OUT); F(g, 0, 1, 48, 46, HD_OUT); BV(g, 1, 1, 46, 46, '#6a4a9a'); F(g, 1.5, 1.5, 45, 1, '#c8b0e8'); F(g, 3.5, 3.5, 41, 41, HD_OUT); F(g, 4, 4, 40, 40, '#2e2458'); F(g, 4, 4, 40, 1, '#1e1640'); for (const x of [2, 45]) for (const y of [2, 45]) F(g, x, y, 1, 1, '#ffd98a'); st.setProperty('--panel', `url(${cv.toDataURL()})`); }
+  st.setProperty('--plank', plank('#4e3a78', '#c8b0e0')); st.setProperty('--plankS', plank('#c8703a', '#ffe8b0', true)); }
 
 </script>
 <script>
@@ -8377,13 +8411,14 @@ function _ir(kind) {
   for (let c = 0; c < 2; c++) { const x = new Float32Array(n); for (let i = pre * SND_SR | 0; i < n; i++) x[i] = _nz() * Math.exp(-5.5 * i / n); const y = _bq(x, 'lp', k => lp * (1 - .6 * k) + 300, .6); let e = 0; for (const v of y) e += v * v; e = Math.sqrt(SND_SR / R0 / e); const q = b.getChannelData(c); for (let i = 0; i < N; i++) { const u = i * SND_SR / R0, j = Math.floor(u), w = u - j; q[i] = (y[j] * (1 - w) + (y[j + 1] || 0) * w) * e; } }
   return IR[kind] = b;
 }
+function sndVol(s) { if (_fx) { s(_fx.bus, .25 * volK('fx')); s(_fx.steps, .25 * volK('steps')); s(_fx.amb, .155 * volK('amb')); } }
 function sndInit() {
   if (_fx || !AC || !master) return !!_fx;
   const lim = AC.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .16; // не даёт громким местам хрипеть
   master.disconnect(); master.connect(lim); lim.connect(AC.destination);
-  const bus = AC.createGain(), amb = AC.createGain(), send = AC.createGain(), wet = AC.createGain(), conv = AC.createConvolver(); bus.gain.value = .25; amb.gain.value = .155; wet.gain.value = 0; conv.normalize = false;
-  bus.connect(master); amb.connect(master); bus.connect(send); send.connect(conv); conv.connect(wet); wet.connect(master);
-  _fx = { bus, amb, conv, wet, rv: null, key: null, nodes: [], lim, ev: {}, step: 0, wind: null };
+  const bus = AC.createGain(), steps = AC.createGain(), amb = AC.createGain(), send = AC.createGain(), wet = AC.createGain(), conv = AC.createConvolver(); bus.gain.value = .25 * volK('fx'); steps.gain.value = .25 * volK('steps'); amb.gain.value = .155 * volK('amb'); wet.gain.value = 0; conv.normalize = false;
+  bus.connect(master); amb.connect(master); bus.connect(send); steps.connect(master); steps.connect(send); send.connect(conv); conv.connect(wet); wet.connect(master);
+  _fx = { bus, steps, amb, conv, wet, rv: null, key: null, nodes: [], lim, ev: {}, step: 0, wind: null };
   for (const k in SND_V) for (let i = 0; i < SND_V[k][0]; i++) _sq.push([k, i]);
   for (const k in SNDL) _sq.push([k, -1]);
   const pump = () => { const t0 = performance.now(); while (_sq.length && performance.now() - t0 < 5) { const [k, i] = _sq.shift(); if (i < 0) { _getL(k); continue; } const a = _sb[k] || (_sb[k] = []); if (!a[i]) a[i] = _bufOf(_norm(SND[k](i))); } if (_sq.length) setTimeout(pump, 40); };
@@ -8391,12 +8426,13 @@ function sndInit() {
 }
 const _sndErr = e => { if (window.SND_DEBUG) console.error('SND ' + e.stack); }; // звук никогда не останавливает игру
 // один звук: v громкость, p место в кадре от -1 до 1, r высота, d задержка
-function snd(name, { v = 1, p = 0, r = 1, d = 0, far = 0, vary = .05, only = null } = {}) {
+function snd(name, { v = 1, p = 0, r = 1, d = 0, far = 0, vary = .05, only = null, amb = 0 } = {}) {
   try {
     if (!AC || AC.state !== 'running' || skipTo != null || !SND[name] || !sndInit()) return null;
     const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + d; s.buffer = _get(name, only); s.playbackRate.value = r * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * (SND_V[name] || [1, 1])[1];
     let out = s; if (far) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = far; s.connect(f); out = f; }
-    out.connect(g); if (p && AC.createStereoPanner) { const q = AC.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * .75; g.connect(q); q.connect(_fx.bus); } else g.connect(_fx.bus);
+    const to = amb ? _fx.amb : name.startsWith('st_') ? _fx.steps : _fx.bus; if (amb) g.gain.value *= 1.61; // редкие звуки природы слушаются ползунка фона
+    out.connect(g); if (p && AC.createStereoPanner) { const q = AC.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * .75; g.connect(q); q.connect(to); } else g.connect(to);
     s.start(t); return { s, g };
   } catch (e) { _sndErr(e); return null; }
 }
@@ -8449,7 +8485,7 @@ function _season(s, n, o) {
   if (night) s.snd = fall ? 'nightautumn' : 'night';
   else if (fall && (n === 'sceneHome' || n === 'sceneYard18')) s.snd = 'autumnyard';
   else if (n === 'sceneHerHouse' && !fall) s.snd = 'day';
-  s.wl = { sceneTitle: 'few', sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
+  s.wl = { sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
 }
 for (const n in SCN_AMB) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a), o = a[0] || {}; s.nm = n; s.snd = SCN_AMB[n]; _season(s, n, o); return s; }; }
 let sndOver = null; // отдельное место поверх сцены: лифт, салон машины
@@ -8518,7 +8554,7 @@ function sndTick(dt) {
     for (const n of _fx.nodes) if (n.at) { const d = Math.min(...n.at.map(x => Math.abs(x - cam - W / 2))); n.g.gain.setTargetAtTime(n.v * clamp(1.15 - d / 260, .12, 1), t, .2); } // вода у труб слышна ближе
   }
   { const c = A('cat'); if (c && !c.hidden && Math.abs(c.x - cam - W / 2) < W / 2 + 20 && (_catT -= Math.min(dt, .05)) <= 0) { _catT = 6 + Math.random() * 9; snd('meow', { p: panAt(c.x) }); } }
-  for (const [n, [lo, hi], v, far] of a.ev) if ((_fx.ev[n] -= Math.min(dt, .05)) <= 0) { _fx.ev[n] = lo + Math.random() * (hi - lo); if (n === 'CAR') sndCar(2.6 + Math.random() * 1.6, { v, dir: Math.random() < .5 ? 1 : -1, far: 520 }); else snd(n, { v, far, p: Math.random() * 1.6 - .8 }); }
+  for (const [n, [lo, hi], v, far] of a.ev) if ((_fx.ev[n] -= Math.min(dt, .05)) <= 0) { _fx.ev[n] = lo + Math.random() * (hi - lo); if (n === 'CAR') sndCar(2.6 + Math.random() * 1.6, { v, dir: Math.random() < .5 ? 1 : -1, far: 520 }); else snd(n, { v, far, amb: 1, p: Math.random() * 1.6 - .8 }); }
 }
 frameHooks.add(dt => { try { sndTick(dt); } catch (e) { _sndErr(e); } });
 
@@ -8565,6 +8601,42 @@ function windLeaves(g, cx) {
   if (_wl.sc !== scene) { _wl.length = 0; _wl.sc = scene; }
   if (_wl.length < want && Math.random() < dt * (pal ? 1.2 + gust.k * 9 : gust.k * 40)) _wl.push({ x: cx + (gust.k > .25 || Math.random() < .5 ? -8 : Math.random() * W), y: gust.k > .25 ? 20 + Math.random() * 120 : -6, z: .7 + Math.random() * .6, p: Math.random() * 6.28, c: pal ? WINDC[pal][Math.floor(Math.random() * WINDC[pal].length)] : null, vy: 9 + Math.random() * 9, s: 0 });
   for (let i = _wl.length - 1; i >= 0; i--) { const l = _wl[i]; l.s += (gust.k * 118 - l.s) * Math.min(1, dt * 1.6); l.p += dt * (3 + l.s * .05); l.x += (10 + l.s) * l.z * dt; l.y += (l.vy * (1 - gust.k * .55) + Math.sin(l.p) * (9 + l.s * .22)) * dt; if (l.x - cx > W + 12 || l.x - cx < -40 || l.y > 176) { _wl.splice(i, 1); continue; } if (l.c) windLeaf(g, l.x - cx, l.y, l.c, Math.floor(l.p * 1.1) % 4, l.z); else { F(g, l.x - cx, l.y, 1 + l.s * .03, .5, 'rgba(255,255,255,.75)'); F(g, l.x - cx, l.y, 1, 1, '#ffffff'); } }
+}
+
+</script>
+<script>
+// ===== Настройки звука: ползунки громкости, открываются из главного меню и из паузы =====
+// значения хранятся в браузере и действуют сразу; 100 — громкость, как задумано
+const VOL_ROWS = [['all', 'Общая громкость'], ['music', 'Музыка'], ['steps', 'Шаги'], ['fx', 'Предметы и события'], ['amb', 'Природа и фон'], ['voice', 'Голоса и сигналы']];
+const VOL_MAX = 150;
+const settings = { on: false, sel: 0, back: null, t: 0 };
+{
+  const box = document.createElement('div'); box.id = 'settings'; box.className = 'ov';
+  box.innerHTML = '<div class="sp" role="dialog" aria-label="Настройки звука"><h2>Настройки звука</h2>' + VOL_ROWS.map(([k, s]) => `<label class="vr" data-k="${k}"><span class="vn">${s}</span><input type="range" min="0" max="${VOL_MAX}" step="5" aria-label="${s}"><span class="vv"></span></label>`).join('') + '<div class="sb"><button class="btn" data-b="reset">Сбросить</button><button class="btn" data-b="ok">Готово</button></div></div>';
+  $('screen').appendChild(box);
+  const rows = [...box.querySelectorAll('.vr')], btns = [...box.querySelectorAll('.btn')], N = rows.length;
+  const show = () => rows.forEach(r => { const v = VOL[r.dataset.k], i = r.querySelector('input'); i.value = v; i.style.setProperty('--v', v / VOL_MAX * 100 + '%'); r.querySelector('.vv').textContent = v ? v + '%' : 'выкл'; });
+  const mark = i => { settings.sel = i; rows.forEach((r, k) => r.classList.toggle('sel', k === i)); btns.forEach((b, k) => b.classList.toggle('sel', k + N === i)); };
+  // короткий пример, чтобы громкость было слышно сразу
+  const TRY = { steps: () => { sndStep('concrete'); snd('st_concrete', { d: .28 }); }, fx: () => snd('register'), amb: () => snd('bird', { amb: 1 }), voice: () => { for (let i = 0; i < 4; i++) setTimeout(() => voiceBlip('nastya', 'аеиоу'[i]), i * 70); }, all: () => snd('clunk') };
+  const set = (k, v, quiet) => { v = clamp(Math.round(v / 5) * 5, 0, VOL_MAX); if (v === VOL[k]) return; VOL[k] = v; saveVol(); applyVol(); show(); const n = performance.now(); if (!quiet && TRY[k] && n - settings.t > 260) { settings.t = n; TRY[k](); } };
+  const close = () => { if (!settings.on) return; settings.on = false; box.classList.remove('on'); sfx('select'); if (paused) setTimeout(() => { if (paused && !settings.on && AC) AC.suspend(); }, 160); const b = settings.back; settings.back = null; b && b(); };
+  const act = i => { if (i === N) { for (const [k] of VOL_ROWS) VOL[k] = 100; saveVol(); applyVol(); show(); sfx('select'); } else if (i === N + 1) close(); };
+  settings.open = back => { if (settings.on) return; settings.on = true; settings.back = back || null; unlockAudio(); if (AC && AC.state === 'suspended') AC.resume(); for (const k in keys) keys[k] = false; show(); mark(0); box.classList.add('on'); sfx('select'); };
+  rows.forEach((r, i) => { r.addEventListener('pointerenter', () => mark(i)); r.querySelector('input').addEventListener('input', e => { mark(i); set(r.dataset.k, +e.target.value); }); });
+  btns.forEach((b, i) => { b.addEventListener('pointerenter', () => mark(N + i)); b.addEventListener('click', () => act(N + i)); });
+  // пока плашка открыта, клавиши управляют только ей
+  addEventListener('keydown', e => {
+    if (!settings.on) return; e.stopImmediatePropagation(); const k = KEYMAP[e.code], n = N + 2, r = rows[settings.sel];
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) close(); return; }
+    if (e.code === 'Tab') { e.preventDefault(); mark((settings.sel + (e.shiftKey ? n - 1 : 1)) % n); return; }
+    if (e.code === 'Enter' || k === 'a') { e.preventDefault(); if (!e.repeat) act(settings.sel); return; }
+    if (!k) return; e.preventDefault();
+    if (k === 'up' || k === 'down') mark((settings.sel + (k === 'down' ? 1 : n - 1)) % n);
+    else if (r) set(r.dataset.k, VOL[r.dataset.k] + (k === 'right' ? 10 : -10));
+    else mark(settings.sel === N ? N + 1 : N);
+  }, true);
+  $('pset').addEventListener('click', () => settings.open(() => $('pset').focus()));
 }
 
 </script>
@@ -10500,6 +10572,7 @@ async function credits() {
     R(g, 0, 0, W, 28, 'rgba(10,8,24,.6)');
     text(g, 'В ролях', 160 - Math.round(textW('В ролях', 14) / 2), 20, '#ffd35c', 14);
     const a = actors.filter(x => x.x > 0 && x.x < W);
+    R(g, 0, 119, W, 12, 'rgba(10,8,24,.62)'); // полоса под именами, чтобы они читались на витринах
     for (const x of a) { const i = cast.findIndex(c => c[0] === x.id), nm = cast[i][1]; otext(g, nm, Math.round(x.x - textW(nm) / 2), 128, i < 2 ? '#ff8fa3' : '#f4ecd8', 8); }
     otext(g, 'Малиновка, Минск', 160 - Math.round(textW('Малиновка, Минск') / 2), 60, '#f4ecd8', 8);
     if (yk) {
@@ -10546,7 +10619,7 @@ async function titleScreen(after) {
     if (progress.cp && CPNAMES[progress.cp] && progress.ch < CHAPTERS.length) it.push([`Продолжить: глава ${progress.ch + 1}, ${CPNAMES[progress.cp]}`, progress.ch, progress.cp]);
     else if (progress.ch > 0 && progress.ch < CHAPTERS.length) it.push([`Продолжить (глава ${progress.ch + 1})`, progress.ch]);
     it.push([after ? 'Сыграть ещё раз' : 'Начать', 0, 'prolog']);
-    it.push(['Выбрать главу', -1]);
+    it.push(['Выбрать главу', -1], ['Настройки', -3]);
     return it;
   };
   items = mainItems();
@@ -10555,7 +10628,7 @@ async function titleScreen(after) {
     const build = () => {
       menu.innerHTML = ''; sel = 0; menu.classList.toggle('compact', items.length > 4);
       bs = items.map(([s, ch, cp], i) => {
-        const b = document.createElement('button'); b.className = 'btn'; b.textContent = s;
+        const b = document.createElement('button'); b.className = ch === -1 || ch === -3 ? 'btn half' : 'btn'; b.textContent = s;
         b.addEventListener('click', () => go(ch, cp)); b.addEventListener('pointerenter', () => { sel = i; mark(); });
         menu.appendChild(b); return b;
       });
@@ -10576,6 +10649,7 @@ async function titleScreen(after) {
     async function go(ch, cp) {
       if (gone) return;
       if (ch === -1) { items = [['Пролог: прощание со старым домом', 100]].concat(NAMES.map((s, k) => [s, k])).concat([['Эпилог: комната с Настей', 101], ['Титры', 102], ['Назад', -2]]); sfx('select'); build(); return; }
+      if (ch === -3) { settings.open(); return; }
       if (ch === -2) { items = mainItems(); sfx('select'); build(); return; }
       gone = true;
       removeEventListener('keydown', kh); frameHooks.delete(ph);
