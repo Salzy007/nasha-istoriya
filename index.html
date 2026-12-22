@@ -22,20 +22,22 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .ov.on{display:flex}
 /* title */
 #title{flex-direction:column;justify-content:flex-start;padding:1.8cqw 6cqw;gap:.7cqw;pointer-events:none}
+#title .save,#title .sub{text-shadow:.09em 0 #1a1024,-.09em 0 #1a1024,0 .09em #1a1024,0 -.09em #1a1024,.09em .09em #1a1024,-.09em .09em #1a1024,.09em -.09em #1a1024,-.09em -.09em #1a1024}
 #title .save{font-size:clamp(14px,2.7cqw,26px);color:#7fe08a;display:flex;align-items:center;gap:.6em}
 #title .save::before{content:"";width:.6em;height:.6em;background:#7fe08a}
-#title h1{margin:0;font-size:clamp(28px,7.4cqw,70px);line-height:1.05;color:var(--gold);text-shadow:.08em .08em 0 #3a1e0a;font-weight:400}
+#title h1{margin:0;font-size:clamp(28px,7.4cqw,70px);line-height:1.05;font-weight:400;align-self:flex-start;color:transparent;background:linear-gradient(#fff3b8 0 34%,#ffd35c 34% 58%,#ffab42 58% 76%,#ee7a3a 76%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(.045em 0 0 #1a1024) drop-shadow(-.045em 0 0 #1a1024) drop-shadow(0 .045em 0 #1a1024) drop-shadow(0 -.045em 0 #1a1024) drop-shadow(0 .06em 0 #7a2a3a)}
 #title .sub{font-size:clamp(13px,2.6cqw,24px);color:#f4ecd8;display:flex;align-items:center;gap:.4em}
 #title .ph{width:1.2em;height:1.03em;shape-rendering:crispEdges;animation:beat 1.2s steps(2) infinite}
 @keyframes beat{50%{transform:scale(1.15)}}
 #menu{display:flex;flex-direction:column;gap:1.2cqw;margin-top:.5cqw;pointer-events:auto;width:max-content}
 #menu:not(.compact){gap:.7cqw}
 #menu:not(.compact) .btn{min-height:38px;padding:.34em 1.1em .34em .8em;font-size:clamp(13px,2.2cqw,21px)}
-.btn{font:inherit;font-size:clamp(14px,2.4cqw,22px);color:var(--ink);background:rgba(10,8,24,.82);border:2px solid var(--line);
+.btn{font:inherit;font-size:clamp(14px,2.4cqw,22px);color:var(--ink);background:none;border:0 solid transparent;border-image:var(--plank) 10 fill/.62em stretch;image-rendering:pixelated;text-shadow:.09em .09em 0 #1a1024;
   padding:.45em 1.2em .45em .9em;text-align:left;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.6em}
 .btn::before{content:"▸";color:var(--gold);visibility:hidden}
 .compact{display:grid!important;grid-template-columns:1fr 1fr;gap:.7cqw!important}
 .compact .btn{min-height:30px;padding:.2em .8em .2em .6em;font-size:clamp(11px,1.8cqw,16px)}
+.btn:hover,.btn:focus-visible,.btn.sel{border-image-source:var(--plankS);color:#fff6d8}
 .btn:hover::before,.btn:focus-visible::before,.btn.sel::before{visibility:visible}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* dialog */
@@ -75,9 +77,9 @@ body.touch:not(.land) #rot{display:block}
 #obj.on{display:block}
 #toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:clamp(14px,3cqw,28px);color:var(--gold);text-shadow:2px 2px 0 #000;display:none;font-weight:400;white-space:nowrap}
 #toast.on{display:block}
-#mute{position:absolute;right:1cqw;bottom:1cqw;width:40px;height:40px;border:2px solid var(--line);background:rgba(10,8,24,.7);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;display:none;z-index:5}
+#mute{position:absolute;right:1cqw;bottom:1cqw;width:40px;height:40px;border:0 solid transparent;border-image:var(--plank) 10 fill/9px stretch;background:none;image-rendering:pixelated;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;display:none;z-index:5}
 #mute.on{display:block}
-#pbtn{position:absolute;right:calc(1cqw + 46px);bottom:1cqw;width:40px;height:40px;border:2px solid var(--line);background:rgba(10,8,24,.7);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;z-index:5}
+#pbtn{position:absolute;right:calc(1cqw + 46px);bottom:1cqw;width:40px;height:40px;border:0 solid transparent;border-image:var(--plank) 10 fill/9px stretch;background:none;image-rendering:pixelated;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;z-index:5}
 #title.on ~ #pbtn{display:none}
 #pause{z-index:9;background:rgba(8,6,20,.82);flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw}
 #pause.on{display:flex}
@@ -7063,6 +7065,73 @@ pixRoomBack = function () { return _richTex(_roomBackR(), RICH.myroom); };
 
 </script>
 <script>
+// ===== Главное меню: вечерняя Малиновка в той же рисовке, что и сама игра =====
+// закат за домами, осенние деревья, цветная плитка, тёплые фонари, по проспекту едут машины
+RICH.menu = { keep: 1, key: 'menu', lum: 1.05, warm: [40, 16, -4], shade: [.76, .64, .90], beam: [46, 18, 6], k: .9, shadow: 'ground', sh: .7, tex: 1, rim: [54, 24, 10], right: true };
+let _menuFore = null;
+function menuFore() { // всё, что стоит ближе дороги: рисуется поверх машин, один раз
+  if (_menuFore) return _menuFore;
+  const [c, g] = mkHD(320, H);
+  // цветная плитка с бордюром, как во дворах
+  F(g, 0, 155, 320, 25, '#4a3a58');
+  const P = ['#a8848e', '#b8948e', '#96809e', '#c4a090', '#8e7a96', '#b08a9a'];
+  for (let row = 0, y = 158.5; y < 180; row++) { const h = 3 + row * .5, w = 11 + row, off = (row % 2) * w / 2; for (let x = -off; x < 320; x += w) { const k = P[Math.floor(_hs(Math.round(x + off), row, 41) * 6)]; F(g, x + .5, y + .5, w - .5, h - .5, k); F(g, x + .5, y + .5, w - .5, .5, k, 2); F(g, x + .5, y + h - .5, w - .5, .5, k, -2); } y += h; }
+  F(g, 0, 155, 320, 2.5, '#b8a0ac'); F(g, 0, 155, 320, .5, '#e8d0cc'); F(g, 0, 157.5, 320, 1, HD_OUT); for (let x = 0; x < 320; x += 14) F(g, x, 155.5, .5, 2, '#7a6880');
+  // дерево между лавочкой и метро, кусты и трава вокруг ствола
+  tree(g, 158, 160, 62, '#e8922e', { trunk: '#5a3a28', seed: 23 });
+  bush(g, 146, 161, 6, '#c8503a'); bush(g, 172, 161, 5, '#8a9a3e');
+  nearLamp(g, 10, 170, 1, 68); nearLamp(g, 310, 162, -1);
+  bush(g, 24, 161, 6, '#7f9a3e');
+  g.save(); g.translate(194, 175); g.scale(1.2, 1.2); metroEntrance(g, 0, 0); g.restore();
+  metroSign(g, 211, 155); streetBin(g, 164, 174);
+  // опавшие листья
+  for (let i = 0; i < 130; i++) { const x = _hs(i, 1, 4) * 320, y = 159 + _hs(i, 2, 4) * 20; if (x > 184 && y < 176) continue; const k = LEAFC[i % 5]; F(g, x, y, 1.5, 1, k); F(g, x + .5, y - .5, .5, .5, k, 2); F(g, x + 1, y + 1, 1, .5, k, -3); }
+  return _menuFore = _richTex(c, RICH.menu);
+}
+sceneTitle = function () {
+  const sc = makeScene({
+    w: 320, skyTop: '#241c58', skyBot: '#ff9a6a', stars: 34, moon: [296, 30], clouds: 5, cloudC: '#d87a9a', far: (g, w) => farTowers(g, w, { c: '#7a5a9a', base: 136, minH: 24, varH: 40, win: '#ffd98a', lit: .3, seed: 91 }),
+    draw: g => {
+      const r = rng(77), win = (s, x, y, w, h, lit) => { const on = r() < lit, v = r(); const c = on ? (v < .3 ? '#ffe9b0' : v < .8 ? '#ffc66a' : '#ff9a5a') : '#4a4890'; F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, c); F(s, x, y, w, .5, c, 2); if (!on && v < .4) F(s, x + .5, y + .5, .5, 1, c, 3); };
+      const block = (x, y, w, h, c, lit) => obj(g, x - 2, y - 6, w + 4, h + 7, s => { BV(s, x, y, w, h, c); BV(s, x - 1, y - 2, w + 2, 2.5, c, 2); for (let yy = y + 3; yy < 134; yy += 5) { F(s, x, yy + 3.5, w, .5, c, -2); for (let xx = x + 3; xx < x + w - 4; xx += 4) win(s, xx, yy, 3, 2.5, lit); } for (let xx = x + 16; xx < x + w - 6; xx += 17) { BV(s, xx, y, 2.5, h, '#c84a50'); } F(s, x + w - 3, y, 3, h, c, -2); BV(s, x + 6, y - 5, 8, 3.5, c); BV(s, x + w - 18, y - 4.5, 5, 3, c); });
+      block(96, 86, 74, 52, '#a07ea8', .5); block(280, 62, 30, 76, '#947098', .45); block(202, 68, 80, 70, '#b08aac', .5);
+      const tx = 170, tw = 32;
+      obj(g, tx - 2, 4, tw + 4, 135, s => { BV(s, tx, 34, tw, 104, '#a88cba'); BV(s, tx, 34, 9, 104, '#cc4850'); for (let y = 36; y < 136; y += 3) { F(s, tx + .5, y, 8, .5, '#cc4850', 2); F(s, tx + .5, y + .5, 8, .5, '#cc4850', -2); } for (let y = 37; y < 134; y += 4) { for (let x = tx + 11; x < tx + tw - 4; x += 4) win(s, x, y, 3, 2, .55); } F(s, tx + tw - 3, 34, 3, 104, '#a88cba', -2); BV(s, tx + 2, 22, tw - 4, 12, '#c4a8cc'); BV(s, tx + 1, 20.5, tw - 2, 2, '#c4a8cc', 2); BV(s, tx + 6, 14, tw - 12, 7, '#c4a8cc'); for (let x = tx + 4; x < tx + tw - 5; x += 3) { F(s, x, 24.5, 2, 7, '#ffd98a'); F(s, x, 24.5, 2, 1.5, '#fff6d8'); } for (let x = tx + 8; x < tx + tw - 8; x += 3) F(s, x, 16, 2, 3, '#ffe9b0'); BV(s, tx + 15, 7, 2, 7, '#c4a8cc'); F(s, tx + 15, 6, 2, 1.5, '#ff5a5a'); });
+      obj(g, 94, 127, 218, 12, s => { BV(s, 96, 129, 214, 9, '#4a4070'); for (let x = 99, i = 0; x < 306; x += 9, i++) { const on = r() < .65; F(s, x, 132, 6.5, 5, on ? '#ffcf7a' : '#5a5080'); F(s, x, 132, 6.5, 1, on ? '#fff4c8' : '#8a80b0'); F(s, x - .5, 130, 7.5, 1.5, ['#e8404a', '#3a78e8', '#40c860', '#ffc83a'][i % 4]); if (on) F(s, x + 1.5, 134.5, 2, 2.5, '#b05a4a'); } });
+      // газон с осенними деревьями вдоль проспекта
+      grass(g, 0, 320, 134, 6, '#7f9a3e');
+      for (const [x, h, k] of [[16, 50, '#e8b83a'], [52, 42, '#d0522e'], [86, 46, '#a9b84a'], [122, 38, '#f0a03a'], [226, 34, '#e8b83a'], [300, 44, '#d8602e']]) tree(g, x, 139, h, k, { trunk: '#5a3a28' });
+      // проспект: асфальт с отсветами окон и фар
+      F(g, 0, 138, 320, 18, '#4a4270'); F(g, 0, 138, 320, 1, '#a898b8'); F(g, 0, 139, 320, .5, HD_OUT); for (let x = 4; x < 320; x += 20) F(g, x, 147, 10, 1, '#e8d8e4'); for (let i = 0; i < 150; i++) F(g, _hs(i, 1) * 320, 141 + _hs(i, 2) * 14, 2 + _hs(i, 3) * 6, .5, '#4a4270', _hs(i, 4) < .5 ? 2 : -1);
+      for (const x of [104, 122, 182, 214, 246, 268]) for (let y = 140; y < 154; y += 1.5) F(g, x + Math.sin(y * 2) * 1.5, y, 4 - (y - 140) * .15, .5, 'rgba(255,190,110,.32)');
+    },
+  });
+  const CARS = [['#d8404a', 26, 0], ['#3a78c8', 26, 190], ['#e8b83a', 26, 300], ['#8a5ac8', 26, 430]];
+  sc.lights = []; sc.anim = (g, cx, t) => {
+    // окна башни иногда гаснут и зажигаются
+    for (let i = 0; i < 5; i++) { const n = Math.floor(t / (5 + i) + i * 3), x = 181 + (_hs(n, i, 5) * 4 | 0) * 4, y = 41 + (_hs(n, i, 6) * 22 | 0) * 4; F(g, x, y, 3, 2, _hs(n, i, 7) < .5 ? '#fff0b0' : '#4a4890'); }
+    for (const [c, v, x0] of CARS) { const x = Math.round(((x0 + t * v) % 560) * 2) / 2 - 60; if (x < -50 || x > 330) continue; objC('mcar' + c, g, x, 136, 36, 18, s => { s.save(); s.translate(2, 2); s.scale(.85, .85); pxCar(s, c, { night: true }); s.restore(); }); F(g, x + 31, 146, 15, 2, 'rgba(255,236,160,.35)'); F(g, x - 5, 146, 6, 1.5, 'rgba(255,60,60,.4)'); }
+    const f = menuFore(); g.drawImage(f, 0, 0, 320, H);
+  };
+  return sc;
+};
+// меню, титры и письмо берут новую палитру
+{ const _rich0 = rich; rich = function (sc, kind) { return _rich0(sc, kind === 'title' ? 'menu' : kind); }; }
+// пара на лавочке: те же цветные мазки и тёплый свет заката, что и на героях в игре
+let _bpC = null;
+drawBackPair = (old => function (g, cx, base, s, t) {
+  if (!_bpC) { const [c, q] = mkHD(130, 110), h0 = heartPix; try { heartPix = () => { }; old(q, 65, 104, s, 0); } finally { heartPix = h0; } _bpC = _richSprite(_richTex(c, Object.assign({}, RICH.menu, { tex: .35 })), RICH.menu); }
+  g.drawImage(_bpC, cx - 65, base - 104, 130, 110);
+  heartPix(g, cx - 5, base - 98 + Math.round(Math.sin(t * 2.5) * 2), '#ff4d6d', 2);
+})(drawBackPair);
+// таблички кнопок: доски с обводкой, как лавочка; выбранная горит тёплым деревом
+{ const plank = (c, line, lit) => { const [cv, g] = mkHD(48, 16); F(g, 1, 0, 46, 16, HD_OUT); F(g, 0, 1, 48, 14, HD_OUT); BV(g, 1, 1, 46, 14, c); F(g, 1.5, 1.5, 45, 1, c, 3); F(g, 1.5, 13, 45, 1.5, c, -2);
+    for (let i = 0; i < 14; i++) { const x = 4 + _hs(i, 1, 61) * 34, y = i % 2 ? 2.5 + _hs(i, 2, 61) * 1.5 : 11 + _hs(i, 2, 61) * 1.5; F(g, x, y, 3 + _hs(i, 3, 61) * 6, .5, c, _hs(i, 4, 61) < .55 ? -1 : 1); }
+    for (const x of [2.5, 44.5]) for (const y of [3, 12]) F(g, x, y, 1, 1, line); if (lit) { F(g, 2, 2.5, 44, .5, '#fff0b8'); } return `url(${cv.toDataURL()})`; };
+  const st = document.documentElement.style; st.setProperty('--plank', plank('#4e3a78', '#c8b0e0')); st.setProperty('--plankS', plank('#c8703a', '#ffe8b0', true)); }
+
+</script>
+<script>
 // ===== Портреты диалогов в едином стиле с персонажами: чиби-пропорции, тёмный контур, та же рампа тонов и свет слева-сверху =====
 // 64x64. Каждая прядь ведётся по кривой и получает свою светотень, поэтому волосы читаются крупными локонами, как у спрайтов.
 const PAV = {
@@ -8380,7 +8449,7 @@ function _season(s, n, o) {
   if (night) s.snd = fall ? 'nightautumn' : 'night';
   else if (fall && (n === 'sceneHome' || n === 'sceneYard18')) s.snd = 'autumnyard';
   else if (n === 'sceneHerHouse' && !fall) s.snd = 'day';
-  s.wl = { sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
+  s.wl = { sceneTitle: 'few', sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
 }
 for (const n in SCN_AMB) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a), o = a[0] || {}; s.nm = n; s.snd = SCN_AMB[n]; _season(s, n, o); return s; }; }
 let sndOver = null; // отдельное место поверх сцены: лифт, салон машины
