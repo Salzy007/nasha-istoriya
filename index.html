@@ -4764,8 +4764,8 @@ PX_HEAD.flat = ['............................',
   '....ohhhhhdddhhhhhhhhhhhhdo.',
   '....ohhhhhdsssdddhhhhhhhhdo.',
   '....ohhhhdsssssssssddhhhhdo.'].concat(_MFACE);
-// девичья чёлка набок с хвостом, платок
-PX_HEAD.ponytail = HD_HEAD.nastya.map((r, y) => y < 11 ? r : r.replace(/^..ohhd(h+)/, (m, a) => { return y < 16 ? '...ohh' + a.slice(0) : y < 19 ? '....oSsS' + a.slice(2).replace(/h/g, 's') : '.....ooS' + a.slice(2).replace(/h/g, 's'); }).replace(/dh+do$|h+do$/, 'dSo.'));
+// хвост: волосы убраны назад, видно ухо, лицо того же овала, что у остальных
+PX_HEAD.ponytail = HD_HEAD.nastya.map((r, y) => y < 11 ? r : y >= 19 ? ['.....ohSSssssbbsssssssbbSSo.', '......ooSsssssssssnsssssSSo.', '........ooSsssssssssmsssSo..', '..........ooSsssssssssSSo...', '...........ooSSSSSSSSSoo....'][y - 19] : (y < 14 ? '...ohhhhhhh' : ['...ohhhhhhd', '...ohhhhSSd', '...ohhSssSs', '...ohhSsSSs', '...oohSSSss'][y - 14]) + (y < 14 ? r.slice(11) : r.slice(11).replace(/[dh]+o$/, m => 'S'.repeat(m.length - 1) + 'o')));
 PX_HEAD.scarf = HD_HEAD.nastya.map((r, y) => { let s = r.replace(/[hHId]/g, c => ({ h: 'q', H: 'Q', I: 'Q', d: 'y' }[c])); if (y === 11 || y === 12) s = s.replace(/s/g, 'h'); return s; });
 const PX_TAIL = ['..oooo..', '.ohhhdo.', 'ohHhhhdo', 'ohHhhhdo', 'ohHhhhdo', 'ohhhhhdo', 'ohhhhhdo', '.ohhhdo.', '.ohhhdo.', '..ohhdo.', '..ohdo..', '...oo...'];
 const PX_EYEY = { flat: 15, mop: 15, long: 14, buzz: 15, fringe: 15, tower: 18, curly: 15, ponytail: 14, scarf: 14 };
@@ -7946,12 +7946,20 @@ function pavCat(mood, talk, blink, bg) {
   // плечи и грудка
   ell(32, 68, 20, 18, (u, v, d, x, y) => E(d) ? HD_OUT : fur(u, v, d, x, y, Math.abs(Math.sin(y * .9 + Math.abs(x - 32) * .25)) > .86 ? -1.8 : -.4), .06, 22);
   ell(31.5, 64, 8.5, 10, (u, v, d, x, y) => d > .92 ? null : tn(W, 3 - u * 1.3 - v + (_rv(x / 1.6, y / 5, 73) - .5) * 2.6), .2, 14);
-  // острые уши: тёмный край, розовая середина, кисточка света слева
-  const flat = mood === 'scared' || mood === 'angry' ? 5 : 0;
-  for (const s of [-1, 1]) for (let i = 0; i <= 21; i += .5) { const k = i / 21, tipX = 32 + s * (16.5 + flat), y = 9.5 + flat + i, w = 2.5 + k * 17, L = tipX - (s < 0 ? w * .38 : w * .62) + (s < 0 ? -k * 1 : k * 1); for (let q = 0; q <= w; q += .5) { const e = q < 1.4 || q > w - 1.4 || i < 1.5, inn = q > 3.6 && q < w - 3.4 && i > 6; put(L + q, y, e ? HD_OUT : inn ? tn(P, 2.4 - k * 1.2 - (q / w) * 1.3 + (_rv(q, i / 3, 74) - .5)) : tn(F, 5.4 - q / w * 3 + (_rv(q / 1.5, i / 3, 75) - .5) * 1.6)); } }
+  // острые уши растут из головы: меховой край, розовая раковина, пучок светлой шерсти у основания
+  const flat = mood === 'scared' || mood === 'angry' ? 1 : 0, earM = new Set();
+  for (const s of [-1, 1]) {
+    const tx = 32 + s * (18 + flat * 6), ty = 8 + flat * 7, ox = 32 + s * 20.6, oy = 35, ix = 32 + s * 5, iy = 23;
+    const inTri = (x, y, m) => { const dl = (ax, ay, bx, by, bow) => { const L = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L / L)); return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / L * s + bow * 4 * t * (1 - t); }; return Math.min(dl(tx, ty, ox, oy, 1.5) - m, -dl(tx, ty, ix, iy, 0) + 1.3 * Math.sin(Math.max(0, Math.min(1, (y - ty) / (iy - ty))) * 3.14) - m); };
+    for (let y = 5; y < 37; y++) for (let x = 4; x < 60; x++) { if ((y - iy) * (ox - ix) * s > (x - ix) * (oy - iy) * s + 40 || y < ty) continue; const d = inTri(x, y, 0); if (d < 0) continue; earM.add(y * 64 + x); const k = (y - ty) / 22, lit = s < 0 ? 1 : 0, nz = _rv(x / 1.4 + y * .3 * s, y / 3.2, 74) - .5;
+      put(x, y, d < 1.25 ? HD_OUT : d < 3.1 || k < .28 ? tn(F, 4.2 + lit * 1.2 - k * 1.2 + nz * 2 - ((x - tx) * .12)) : d < 3.9 ? P[0] : tn(P, 2.7 - k * 1.7 + nz * .8 + lit * .4)); }
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 7 - i; k++) put(32 + s * (9.5 + i * 1.9 + k * .5), 23.5 + i * 1.2 - k, tn(F, (k > 3 ? 7 : 5.6) - (i % 2) * 1.6 - (s > 0 ? 1 : 0)));
+  }
   // голова со скулами
   ell(32, 39, 21.5, 18, (u, v, d, x, y) => E(d) ? HD_OUT : d > .87 && u > .4 ? '#8a86c4' : fur(u, v, d, x, y), .05, 30);
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const y0 = 42 + k * 4; for (let i = 0; i < 6 - k; i++) { put(32 + s * (20 + i * .8), y0 + i * .9, i > 3 ? HD_OUT : tn(F, (s < 0 ? 5 : 3) - k * .5)); put(32 + s * (19 + i * .8), y0 + 1 + i * .9, tn(F, (s < 0 ? 4 : 2))); } }
+  for (let y = 18; y < 37; y++) for (let x = 6; x < 58; x++) { const i = y * 64 + x; if ((col[i] === HD_OUT || col[i] === '#8a86c4') && earM.has(i) && Math.hypot((x - 32) / 21.5, (y - 39) / 18) > .84 && Math.abs(x - 32) > 7 && Math.abs(x - 32) < 19.5) col[i] = tn(F, 2.4 + (x < 32 ? 1.6 : 0) + (_rv(x / 1.3, y / 2, 76) - .5) * 2); } // ухо переходит в голову без чёрного шва
+  { const T = new Set(); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const y0 = 43 + k * 3.6, n = 6.5 - k * .6, x0 = 18.2 - k * 1.6; for (let i = 0; i <= n; i += .5) for (let h = -2.4 * (1 - i / n); h <= 2.4 * (1 - i / n); h += .5) { const x = Math.round(32 + s * (x0 + i)), y = Math.round(y0 + h + i * .35); put(x, y, tn(F, (s < 0 ? 5 : 3) - h * .5 - k * .4 + (_rv(x / 2, y, 77) - .5) * 1.6)); T.add(y * 64 + x); } }
+    for (const i of T) for (const q of [i - 1, i + 1, i - 64, i + 64]) if (!col[q]) col[q] = HD_OUT; } // щёки пучками
   // полоски: «М» на лбу и на щеках
   for (const [bx, h, sl] of [[32, 8, 0], [27, 7, -.12], [37, 7, .12], [22.5, 5, -.3], [41.5, 5, .3]]) for (let y = 0; y < h; y++) for (let i = 0; i < (y > h - 3 ? 1 : 2); i++) put(bx + i - .5 + sl * -y, 22.5 + Math.abs(bx - 32) * .22 + y, F[y < 2 ? 1 : 0]);
   for (const s of [-1, 1]) for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) put(32 + s * (20 - i), 41 + k * 4 + i * .3, F[1]);
