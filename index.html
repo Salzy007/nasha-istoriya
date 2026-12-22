@@ -1176,7 +1176,7 @@ async function waitPress(max = 99) {
   while (t < max) { await wait(0.05); t += 0.05; if (aCount !== c0) break; }
 }
 let toastT = 0;
-function toast(s, dur = 1.2) { const e = $('toast'); e.textContent = s; e.classList.add('on'); toastT = dur; }
+function toast() {} // крупные всплывающие слова отключены: хватает звука, счёта и подсказки снизу
 function hud(s) { const e = $('hud'); if (s == null) { e.classList.remove('on'); return; } e.textContent = s; e.classList.add('on'); }
 function objective(s) { const e = $('obj'); if (!s) { e.classList.remove('on'); return; } e.textContent = s; e.classList.add('on'); }
 
@@ -9766,8 +9766,7 @@ async function ch1() {
     [null, 'Новый дом. Новый двор. Новая школа. И ни одного знакомого лица.'],
     ['Я', 'Ладно… Школа где-то справа, за 18-м домом. Главное — не опоздать в первый же день.', 'calm'],
   ]);
-  toast('Прыжок: ↑ / W / ▲', 3.5);
-  objective('Дойди до школы →');
+  objective('Дойди до школы →  Прыжок: ↑ / W / ▲');
   await explore({
     targets: ['school'],
     optional: {
