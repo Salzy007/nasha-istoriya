@@ -5142,7 +5142,7 @@ drawActor = function (g, a, cx) {
   const pose = poseOf(a), bob = (a.isMoving && !PXA.test(pose) && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const sitOff = (pose === 'sit' || pose === 'sitdown' || pose === 'sitback') ? 3 : 0, k = a.scale || 1, y = Math.round(a.y), up = bob + sitOff + (a.lift || 0);
   if (!a.scale && !a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
-  const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrj]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
+  const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
@@ -6534,9 +6534,6 @@ function drawYorik(g, x, y, t, o = {}) {
   objC(['yor', d, z, run, chew, blink, ts, night].join('|'), g, x - 15, y - 22, 30, 23, s => _yorPaint(s, d, z, { run, chew, blink, ts, night }));
   const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; for (const [v, h, c] of [[9, -8.3, '#fff6ea'], [8.8, -6.7, '#e4d4ee']]) F(g, wx(v), Q2(y + h * z), 2.5, .5, c); // усы
   if (o.chew) pxLeaf(g, d > 0 ? x + 8.6 * z : x - 8.6 * z - 3, Q2(y - 6.6 * z) - 1 + chew * .5, '#f08a2a', 1); // листок во рту
-  if (o.held) for (const [v, h] of [[-3.2, -4.4], [2.4, -3.8]]) { // ладошки Насти поддерживают снизу
-    const X = Q2(d > 0 ? x + v * z - 1.5 : x - v * z - 1.5), Y = Q2(y + h * z); F(g, X, Y - .5, 2.5, 3, HD_OUT); F(g, X - .5, Y, 3.5, 2, HD_OUT); F(g, X, Y, 2.5, 2, '#f6c29e'); F(g, X, Y, 1.5, .5, '#ffe6ca'); F(g, X + .5, Y + 1.5, 2, .5, '#cc7e70'); F(g, X + 2, Y + .5, .5, 1, '#dc9a80');
-  }
 };
 // вис на ветке: руки уходят вверх за головой, из-за волос видны предплечья, пальцы лежат поверх ветки
 function pxHangArms(g, x, sy, grip, L) {
@@ -6884,7 +6881,7 @@ drawActor = function (g, a, cx) {
   if (!q && !talking && !emo) return _pxDrawActor(g, a, cx);
   const p = poseOf(a);
   if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|n\d|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
-  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrj]\d|g[a-zA-Z]+\d|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
+  if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
   let face = null, dx = 0, lift = 0, dir = a.dir, u = 0;
   if (talking && Math.floor(T * 9) % 2 === 0) face = 'o';
   if (q) {
@@ -9078,12 +9075,12 @@ function farSky(g, cx, L) {
 <script>
 // ===== Движение: плавный шаг и бег, прыжок, дыхание, жесты в разговоре, отклик двора =====
 // тела для кадров строятся в той же сетке, что и остальные позы: ноги и руки рисуются кистью с общей обводкой
-const PXA = /^(?:[wsrnj]\d|g[a-zA-Z]+\d)$/;
+const PXA = /^(?:[wsrnjy]\d|g[a-zA-Z]+\d)$/;
 const PXA_PAD = 7, _pxaC = new Map();
 Object.assign(HD_LET, { '@': ['slv', .2], '%': ['slv', -1.1] });
-function pxaBody(p, skirt, item) { // w — шаг, s — короткий шаг, r — бег, n — ноги без рук, j — прыжок, g — жест по ключевым кадрам
+function pxaBody(p, skirt, item) { // w — шаг, s — короткий шаг, r — бег, y — шаг с питомцем на руке, n — ноги без рук, j — прыжок, g — жест по ключевым кадрам
   const key = p + (skirt ? 'k' : '') + (item ? 'i' : ''); let b = _pxaC.get(key); if (b) return b;
-  const P = PXA_PAD, type = p[0], f = +p[p.length - 1], gait = { w: [4.6, 2.6, [0, 0, 1, 0]], n: [4.6, 2.6, [0, 0, 1, 0]], s: [2.2, 1.4, [0, 0, 0, 0]], r: [6.4, 4.6, [0, 1, 1, 0]] }[type], ex = gait ? gait[2][f % 4] : type === 'j' && f === 2 ? -2 : 0;
+  const P = PXA_PAD, type = p[0], f = +p[p.length - 1], gait = { w: [4.6, 2.6, [0, 0, 1, 0]], n: [4.6, 2.6, [0, 0, 1, 0]], y: [4.6, 2.6, [0, 0, 1, 0]], s: [2.2, 1.4, [0, 0, 0, 0]], r: [6.4, 4.6, [0, 1, 1, 0]] }[type], ex = gait ? gait[2][f % 4] : type === 'j' && f === 2 ? -2 : 0;
   const LB = 24 + ex, WW = 24 + P * 2, M = Array.from({ length: LB + P }, () => new Array(WW).fill('.')), set = (x, y, c) => { if (x >= -P && y >= -P && x < 24 + P && y < LB) M[y + P][x + P] = c; };
   const near = (x, y, A) => { let d = 99; for (let i = 0; i < A.length - 1; i++) { const [x0, y0] = A[i], [x1, y1] = A[i + 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - x0 - dx * t, y - y0 - dy * t)); } return d; };
   const limb = (A, r, fn) => { A = A.map(q => q.map(Math.round)); // суставы ровно по пикселям: толщина руки и ноги не гуляет между кадрами
@@ -9107,12 +9104,12 @@ function pxaBody(p, skirt, item) { // w — шаг, s — короткий ша�
   const arm = (sx, sy, ex2, ey, hx, hy) => { limb([[sx, sy], [ex2, ey], [hx, hy]], 1.45, (x, y) => Math.hypot(x - Math.round(sx), y - Math.round(sy)) < 2.3 ? 't' : '@'); limb([[hx, hy], [hx, hy + .01]], 1.5, (x, y) => y > hy + .6 ? 'S' : 's'); };
   const swing = (sx, a, b) => { const ex2 = sx + Math.sin(a) * 3.6, ey = 6 + Math.cos(a) * 3.6; arm(sx, 6, ex2, ey, ex2 + Math.sin(a + b) * 3.6, ey + Math.cos(a + b) * 3.6); };
   const keep = side => { for (let y = 4; y < 14; y++) { const r = PX_BODY.stand[y]; for (let x = side < 0 ? 0 : 16; x < (side < 0 ? 9 : 24); x++) if (r[x] && r[x] !== '.' && !(y === 13 && !/[osS]/.test(r[x]))) set(x, y, r[x]); } }; // свободная рука остаётся той же, что в покое
-  const SW = { w: [.62, .3], s: [.3, .15], r: [1, 1.35] }[type], c = Math.cos(f / 8 * 2 * Math.PI);
+  const SW = { w: [.62, .3], s: [.3, .15], r: [1, 1.35], y: [.62, .3] }[type], c = Math.cos(f / 8 * 2 * Math.PI);
   if (SW && !item) swing(17.8, SW[0] * c, SW[1]); // дальняя рука идёт за телом
   const T0 = PX_BODY.hang; // туловище без рук
   for (let y = 0; y < 15; y++) for (let x = 0; x < 24; x++) { const ch = (y > 12 && skirt ? PX_BODY.skirt[y].replace(/oSSo/g, '....') : T0[y])[x]; if (ch && ch !== '.') set(x, y, ch); }
   if (skirt) for (let y = 15; y < 20; y++) for (let x = 0; x < 24; x++) { const ch = PX_BODY.skirt[y][x]; if (ch && ch !== '.' && /[ojJkK]/.test(ch)) set(x, y, ch); }
-  if (SW) swing(6.4, -SW[0] * c, SW[1]);
+  if (type === 'y') arm(6, 6, ...PXA_CARRY); else if (SW) swing(6.4, -SW[0] * c, SW[1]);
   else if (type !== 'n') { const [l, r] = type === 'j' ? PXA_J[f] : pxaKey(p.slice(1, -1), f); if (r) { if (!item) arm(18, 6, ...r); } else if (!item) keep(1); if (l) arm(6, 6, ...l); else keep(-1); }
   b = M.map(r => r.join('')); b.pad = P;
   if (item) { b = b.slice(P).map(r => r.slice(P)); b.pad = 0; }
@@ -9132,6 +9129,7 @@ pxSprite = (old => function (L, pose, dir) { return old(L, typeof pose === 'stri
 // ---------- жесты ----------
 // каждый кадр: [левая рука, правая рука], у руки локоть и кисть в сетке тела; null — рука опущена, как в покое
 const PXA_J = [[[3, 9, 1, 11], [21, 9, 23, 11]], [[3, 9, 1, 11], [21, 9, 23, 11]], [[4, 10, 3, 13], [20, 10, 21, 13]]]; // взлёт, полёт вниз, приземление
+const PXA_CARRY = [3, 11, 12, 15]; // на этой руке сидит питомец, жесты делает другая
 const PXA_K = { // f — кадры, s — секунд на кадр, loop — повторять
   wave: { f: [[null, [22, 7, 24, 1]], [null, [22, 7, 26, 1]], [null, [22, 7, 27, 3]], [null, [22, 7, 26, 1]]], s: .11, loop: 1 },
   talk: { f: [[null, [20, 10, 24, 8]], [null, [20, 10, 24, 10]]], s: .34, loop: 1 },
@@ -9151,7 +9149,10 @@ const PXA_K = { // f — кадры, s — секунд на кадр, loop — 
   give: { f: [[null, [20, 10, 24, 8]], [null, [21, 8, 26, 7]]] },
 };
 // кадр 9 — промежуточный: рука на полпути от бедра к жесту
-function pxaKey(n, f) { const F0 = PXA_K[n].f; if (f !== 9) return F0[f % F0.length]; const mid = (a, r) => a && a.map((v, i) => Math.round((v + r[i]) / 2)); return [mid(F0[0][0], [5, 9, 6, 13]), mid(F0[0][1], [19, 9, 18, 13])]; }
+function pxaKey(n, f) {
+  if (n === 'carry') return [PXA_CARRY, null];
+  if (n.endsWith('Y')) { const [l, r] = pxaKey(n.slice(0, -1), f); return [PXA_CARRY, r || l && [24 - l[0], l[1], 24 - l[2], l[3]]]; }
+  const F0 = PXA_K[n].f; if (f !== 9) return F0[f % F0.length]; const mid = (a, r) => a && a.map((v, i) => Math.round((v + r[i]) / 2)); return [mid(F0[0][0], [5, 9, 6, 13]), mid(F0[0][1], [19, 9, 18, 13])]; }
 function pxaPick(id, text, mood) {
   if (/(^|[^а-яё])(привет|пока|здаров|здорово|до завтра|салют)([^а-яё]|$)/i.test(text) && mood !== 'sad') return 'wave';
   const M = { laugh: 'laugh', wow: 'wow', scared: 'scared', angry: 'hips', shame: 'shy', shy: 'shy', awe: 'heart', sad: null }; if (mood in M) return M[mood];
@@ -9169,15 +9170,15 @@ function pxaGest(a) { // какой жест сейчас, или null
   }
   if (!n || t < 0 || t >= d) return null;
   const K = PXA_K[n], IN = .07; // вход и выход по одному промежуточному кадру, сам жест стоит чётко
-  return 'g' + n + (t < IN || d - t < IN ? 9 : K.loop ? Math.floor((t - IN) / K.s) % K.f.length : 0);
+  return 'g' + n + (a.carry ? 'Y' : '') + (t < IN || d - t < IN ? 9 : K.loop ? Math.floor((t - IN) / K.s) % K.f.length : 0);
 }
 poseOf = (old => function (a) {
   if (a.pose !== 'stand' || !a.look) return old(a);
   if (a.pz) return a.pz;
   if (a.jT != null && !a.gest) return a.jT < .55 ? 'j0' : 'j1';
   if (a._land != null && T - a._land < .09 && T >= a._land && !a.isMoving && !a.gest) return 'j2'; // присел на приземлении
-  if (a.isMoving) { const v = a._v == null ? 60 : a._v; return (a.gest ? 'n' : v > 92 ? 'r' : v < 32 ? 's' : 'w') + Math.floor(a.walkT * 14) % 8; }
-  return pxaGest(a) || old(a);
+  if (a.isMoving) { const v = a._v == null ? 60 : a._v; return (a.gest ? 'n' : a.carry ? 'y' : v > 92 ? 'r' : v < 32 ? 's' : 'w') + Math.floor(a.walkT * 14) % 8; }
+  return pxaGest(a) || (a.carry ? 'gcarry0' : old(a));
 })(poseOf);
 
 // ---------- дыхание: плечи и голова раз в несколько секунд поднимаются ровно на один пиксель ----------
@@ -9277,6 +9278,13 @@ function pxaPass(from, to, kind) {
     };
     if (kind === 'cup' || kind === 'can') from.hold = kind; itemHook = hook; frameHooks.add(f);
   });
+}
+// питомец сидит на согнутой руке у груди: предплечье и ладонь держат его снизу, вторая рука свободна
+function pxaPet(g, a, cx, t, o = {}) {
+  const d = a.dir, X = Math.round((a.x - cx) * 2) / 2, y = Math.round(a.y) - 3.5 - (a.isMoving ? 0 : Math.round(Math.sin(t * 2)) * .5); drawYorik(g, X - 4 * d, y, t, Object.assign({ k: .56 }, o, { dir: d, hop: false }));
+  const C = _lift(a.look.top, .16), P = [[-7, -4], [-6, -1.5], [-3, 0], [-.5, 0]], pt = (u, v, r, c) => F(g, Q2(X + d * u - r), Q2(y + v - r), r * 2, r * 2, c);
+  for (const q of [0, 1, 2]) for (let i = 0; i < 3; i++) for (let k = 0; k <= 1; k += .1) { const u = P[i][0] + (P[i + 1][0] - P[i][0]) * k, v = P[i][1] + (P[i + 1][1] - P[i][1]) * k; if (q === 0) pt(u, v, 1.25, HD_OUT); else if (q === 1) pt(u, v, .75, _lift(a.look.top, -.04)); else pt(u, v - .25, .5, C); }
+  pt(.75, -.25, 1.5, HD_OUT); pt(.75, -.25, 1, '#f4c8a6'); F(g, Q2(X + d * .75 - 1), Q2(y + .25), 2, .5, '#dc9a80'); // ладонь под грудкой
 }
 // шапка: снятая того же цвета, что на голове; на дереве лежит на ветке, а листья закрывают её край
 function pxaHat(g, x, y, tilt = 0) {
@@ -10857,9 +10865,9 @@ async function yorikScene() {
   await talk([[null, 'Мы поднялись на её этаж. Третий.'], ['Настя', 'Подожди тут секунду.']]);
   await walkTo(sn, 272, 50); await moveDoor('stairs', 1); sn.hidden = true; await moveDoor('stairs', 0);
   await wait(1.4);
-  let held = true; sn.x = 272; sn.hold = null; // Ерик у неё на руках уже в дверях
+  let held = true; sn.x = 272; sn.hold = null; sn.carry = true; // Ерик у неё на руках уже в дверях
   overlayHook = (g, cx, t) => { if (!held || sn.hidden) return; const q = g.globalAlpha; g.globalAlpha = q * (sn.alpha ?? 1); // Ерик у неё на руках так же, как потом на улице
-    drawYorik(g, Math.round(sn.x - 2 * sn.dir - cx), Math.round(sn.y - 2 - Math.sin(t * 3)), t, { dir: -sn.dir, k: .66, held: true }); g.globalAlpha = q;
+    pxaPet(g, sn, cx, t); g.globalAlpha = q;
   };
   sfx('squeak', { d: .7 }); await comeOut('stairs', sn);
   await walkTo(sn, 205, 40); face(sn, sm); face(sm, sn);
@@ -10869,14 +10877,14 @@ async function yorikScene() {
   // двор осенью
   setScene(rich(sceneHerHouse(), 'sunset'), 320);
   scene.weather = makeWeather('leaves');
-  const fm = addActor('me', LOOKS.me, 470), fn = addActor('nastya', LOOKS.nastya, 492, { dir: -1 });
-  const yk = { x: 482, y: fn.y - 8, dir: -1, chew: false, hop: false, k: .66, held: true };
+  const fm = addActor('me', LOOKS.me, 470), fn = addActor('nastya', LOOKS.nastya, 492, { dir: -1, carry: true });
+  const yk = { x: 482, y: fn.y - 5, chew: false };
   let tt = 0;
   const tick = dt => tt += dt; frameHooks.add(tick);
   const leaves = [];
   overlayHook = (g, cx) => {
     for (const l of leaves) { const k = Math.min(1, l.t); pxLeaf(g, l.x - cx, l.y - Math.sin(k * 3.14) * 6, l.c, 1); }
-    yk.x = fn.x - 2 * fn.dir; yk.dir = -fn.dir; drawYorik(g, Math.round(yk.x - cx), Math.round(fn.y - 2 - Math.sin(tt * 3)), tt, yk);
+    yk.x = fn.x + 1.5 * fn.dir; pxaPet(g, fn, cx, tt, { chew: yk.chew });
   };
   sfx('squeak', { d: .9 }); await fade(0, false, 0.5);
   await talk([[null, 'Мы вынесли Ерика на улицу. Настя держала его на руках.'], ['Настя', 'Я его на землю не ставлю. Он у меня не очень здоровый, ему нельзя простужаться.'], ['Настя', 'Зато листья с деревьев ему можно. Попробуй покормить.', 'happy']]);
@@ -10884,12 +10892,12 @@ async function yorikScene() {
     objective(`Покорми Ерика листом — жми Пробел (${3 - k})`);
     await waitPress(); sfx('leaves', { v: .55 });
     const l = { x: fm.x + 8, y: fm.y - 14, t: 0, c: k % 2 ? '#e8b52c' : '#e2762a' }; leaves.push(l);
-    await new Promise(res => { const f = dt => { l.t += dt * 2.2; l.x = lerp(fm.x + 8, yk.x + 4, Math.min(1, l.t)); l.y = lerp(fm.y - 14, yk.y - 6, Math.min(1, l.t)); if (l.t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
-    leaves.length = 0; yk.chew = true; yk.hop = false; sfx('heart');
+    await new Promise(res => { const f = dt => { l.t += dt * 2.2; l.x = lerp(fm.x + 8, yk.x, Math.min(1, l.t)); l.y = lerp(fm.y - 14, yk.y - 6, Math.min(1, l.t)); if (l.t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
+    leaves.length = 0; yk.chew = true; sfx('heart');
     emote(fn, 'heart', 1.2);
     sfx('chew'); await wait(0.35); sfx('chew');
     await say('Ерик', ['*хрум-хрум*', '*хрум-хрум-хрум*', '*чмок-чмок… хрум!*'][k], 'happy'); closeDlg();
-    sfx('chew'); await wait(0.5); yk.chew = false; yk.hop = false;
+    sfx('chew'); await wait(0.5); yk.chew = false;
     if (k === 1) { sfx('squeak'); await say('Ерик', 'Пи-пи-пи!', 'happy'); closeDlg(); }
   }
   objective(null);
