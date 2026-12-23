@@ -1494,15 +1494,15 @@ function updateActors(dt) {
 
 // ---------- двери: створка берётся прямо из нарисованной сцены, поэтому совпадает с ней по стилю ----------
 const DOORS = {
-  stairs: { x: 254, y: 35, w: 36, h: 73 }, her: { x: 622, y: 125, w: 11, h: 13.5 }, typo: { x: 343, y: 94, w: 34, h: 46.5 },
-  pod1: { x: 257, y: 125, w: 11, h: 13.5 }, pod2: { x: 622, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
+  stairs: { x: 254, y: 35, w: 36, h: 73 }, her: { x: 46, y: 125, w: 11, h: 13.5 }, typo: { x: 343, y: 94, w: 34, h: 46.5 },
+  lift: { x: 326, y: 44, w: 44, h: 64, slide: true }, pod1: { x: 152, y: 125, w: 11, h: 13.5 }, pod2: { x: 46, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
   euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: 1188, y: 118, w: 18, h: 22, slide: true },
 };
 function moveDoor(name, to, dur = .4) {
   if (skipTo != null) return Promise.resolve();
   scene.doors = scene.doors || {};
   const d = scene.doors[name] || (scene.doors[name] = Object.assign({ k: 0 }, DOORS[name])), from = d.k;
-  sfx(to ? 'select' : 'knock');
+  sfx(name === 'lift' ? 'liftdoor' : to ? 'select' : 'knock');
   return new Promise(r => { let t = 0; const f = dt => { t += dt / dur; const q = Math.min(1, t); d.k = from + (to - from) * q * q * (3 - 2 * q); if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
 }
 function drawDoors(g, cx) {
@@ -2926,52 +2926,47 @@ function vitalur(g, dx, dy) {
 // двор 18-го дома со школой и Виталюром (одна и та же местность во всех главах), ширина 1340
 const H18 = [{ f: .3, c: '#6e5f70' }, { f: .45, c: '#d9a596' }, { f: .25, c: '#e6e0d4' }]; // фасад 18-го дома — как у дома Насти
 function yardDraw(g, day, lamps, o = {}) {
-  building(g, 0, 140, 110, 118, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 21, balc: 3 });
-  building(g, 110, 140, 80, 98, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .4, seed: 22 });
-  building(g, 190, 140, 140, 112, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 23, balc: 2, door: 70, door2: true, num: 7 }); // в 7-м подъезде тамбур пацанов
-  building(g, 340, 140, 90, 80, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .35, seed: 24 });
-  building(g, 430, 140, 140, 120, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .5, seed: 25, balc: 3 });
-  building(g, 560, 140, 140, 112, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 23, balc: 2, door: 70, num: 8 }); // в 8-м живёт Настя
-  building(g, 690, 140, 170, 116, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 27, balc: 2 });
+  // 18-й дом: одна длинная панелька без разрывов, все секции по одному плану. От моего дома идут подъезды 8, 7, 6 … 1, потом школа
+  for (let i = 0; i < 8; i++) building(g, i * 106, 140, 106, 116, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 23, balc: 2, door: 54, num: 8 - i });
   // школа, а сразу за ней — Виталюр
   school(g, 876, 140, 214);
   // магазин Виталюр
   vitalur(g, 0, 0);
-  obj(g, 198, 32, 24, 17, s => { BV(s, 200, 34, 19, 12, '#3a6fd6'); F(s, 201, 35, 17, .5, '#a8c8ff'); }); digit(g, 1, 204, 37, '#ffffff', 1); digit(g, 8, 210, 37, '#ffffff', 1);
+  for (const x of [94, 730]) { obj(g, x, 32, 24, 17, s => { BV(s, x + 2, 34, 19, 12, '#3a6fd6'); F(s, x + 3, 35, 17, .5, '#a8c8ff'); }); digit(g, 1, x + 6, 37, '#ffffff', 1); digit(g, 8, x + 12, 37, '#ffffff', 1); }
   const TR = day ? '#4a9440' : '#2f6a40', BS = day ? '#4a9a40' : '#2f6a40';
   grass(g, 0, 1340, 140, 8, day ? '#4f9a3c' : '#2f5a3c');
   pavement(g, 0, 1340, 148, 32, day ? '#8a857d' : '#56526a', '#3a3842');
-  for (const x of [262.5, 627.5]) obj(g, x - 9, 138, 18, 12, s => { for (let i = 0; i < 10; i += .5) F(s, x - 6 - i * .16, 139.5 + i, 12 + i * .32, .5, '#a89ca8', i % 5 === 4.5 ? -2 : 0); for (let i = 0; i < 9; i++) F(s, x - 5 + _hs(i, x) * 9, 140 + _hs(i, x, 2) * 8, 1.5, .5, '#a89ca8', i % 2 ? 1 : -1); }, '#4a3a58'); // дорожки к подъездам
+  for (let x = 51.5; x < 848; x += 106) obj(g, x - 9, 138, 18, 12, s => { for (let i = 0; i < 10; i += .5) F(s, x - 6 - i * .16, 139.5 + i, 12 + i * .32, .5, '#a89ca8', i % 5 === 4.5 ? -2 : 0); for (let i = 0; i < 9; i++) F(s, x - 5 + _hs(i, x) * 9, 140 + _hs(i, x, 2) * 8, 1.5, .5, '#a89ca8', i % 2 ? 1 : -1); }, '#4a3a58'); // дорожки к подъездам
   obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); });
   // большие деревья растут на газоне у домов: их закрывают гаражи, машины, лавки и площадка
   for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, 148, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: 0.9 - (i % 2) * .08 });
-  tree(g, 50, 160, 54, TR, { trunk: '#5a3a28' });
-  bench(g, 108, 162, '#5a2424');
-  slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 380, 160, 30);
+  tree(g, 92, 160, 54, TR, { trunk: '#5a3a28' });
+  bench(g, 112, 162, '#5a2424');
+  slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
   // брусья (два синих параллельных перила) и лужа грязи
   F(g, 322, 161, 30, 1.5, 'rgba(20,8,40,.35)');
   for (const [x, y, c] of [[324, 135, '#2f5fc8'], [326, 139, '#4a86f0']]) obj(g, x - 2, y - 2, 28, 166 - y, s => { BV(s, x + 1, y, 2, 162 - y, c, -1); BV(s, x + 19, y, 2, 162 - y, c, -1); BV(s, x - 1, y, 24, 2.5, c); BV(s, x, 160, 4, 2, '#8a8498'); BV(s, x + 18, 160, 4, 2, '#8a8498'); });
   if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
-  bush(g, 529, 151, 9, BS); bush(g, 543, 150, 8, BS); bush(g, 446, 150, 7, BS);
-  garage(g, 452, 155, 70, { label: 'ТП 2887' }); // стоит в глубине, за дорожкой
-  car(g, 551, 158, '#2b3a5a', { night: !day }); car(g, 588, 158, '#7a2430', { night: !day });
-  bush(g, 700, 151, 9, BS); bush(g, 712, 150, 7, BS);
-  bins(g, 760, 162);
-  for (const x of [150, 430, 666, 812, 930, 1140]) lamps.push(lamp(g, x, 162, 36));
+  bush(g, 467, 151, 8, BS); bush(g, 498, 150, 7, BS);
+  garage(g, 392, 155, 70, { label: 'ТП 2887' }); // стоит в глубине, за дорожкой
+  car(g, 606, 158, '#2b3a5a', { night: !day }); car(g, 643, 158, '#7a2430', { night: !day });
+  bush(g, 726, 151, 9, BS); bush(g, 738, 150, 7, BS);
+  bins(g, 818, 162);
+  for (const x of [140, 402, 560, 756, 930, 1140]) lamps.push(lamp(g, x, 162, 36));
   bench(g, 1282, 162, '#3a3a40');
 }
-const YARD_TREES = [272, 410, 582, 744]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
+const YARD_TREES = [319, 425, 533, 854]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
 function sceneYard18(o = {}) {
   const lamps = [], day = !!o.day;
   const sc = makeScene({
-    w: 1340, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 26], clouds: day ? 4 : 0, things: [{ id: 'shop', x: 1197, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
+    w: 1340, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 13], clouds: day ? 4 : 0, things: [{ id: 'shop', x: 1197, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
     far: (g, w) => farTowers(g, w, day ? { c: '#a9bfd6', base: 140, minH: 40, varH: 40, seed: 8 } : { c: '#151935', base: 140, minH: 50, varH: 50, win: '#c9a25a', lit: 0.12, seed: 8 }),
     dark: day ? 0 : 0.5,
     draw: g => yardDraw(g, day, lamps, o),
   });
   sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: 1197, y: 128, r: 60, glow: 'rgba(255,240,190,.25)' }, { x: 1197, y: 90, r: 44 }, { x: 1298, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
-  sc.spots = [{ id: 'tree', x: 50 }, { id: 'bench', x: 117 }, { id: 'slide', x: 214 }, { id: 'pod1', x: 260, door: true }, { id: 'swing', x: 302 }, { id: 'sandbox', x: 395 },
-    { id: 'tpbush', x: 535 }, { id: 'pod2', x: 630, door: true }, { id: 'bush', x: 705 }, { id: 'bins', x: 772 }];
+  sc.spots = [{ id: 'tree', x: 92 }, { id: 'bench', x: 122 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 468 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
+    { id: 'pod2', x: 54, door: true }, { id: 'pod1', x: 160, door: true }, ...[6, 5, 4, 3, 2, 1].map(n => ({ id: 'padik' + n, x: 54 + (8 - n) * 106, door: true }))];
   sc.weather = day ? null : makeWeather('fireflies');
   return sc;
 }
@@ -5936,7 +5931,8 @@ sceneWC = function () {
 
 // ---------- свет и цвет в помещениях ----------
 function _atmo(make, spec) { return function (...a) { const sc = make.apply(this, a); sc.lights = []; sc.dark = 0; sc.atmo = typeof spec === 'function' ? spec(a[0] || {}) : spec; return sc; }; }
-sceneStairs = _atmo(sceneStairs, { amb: '#c0b0d0', fill: 6, vig: .2, motes: 30, // вечер: закат из окна
+sceneStairs = _atmo(sceneStairs, o => o.night ? { amb: '#b4b4dc', fill: 8, vig: .2, motes: 22, // ночь: та же клетка, в окне луна, над лифтом светит табло
+  shafts: [[10, 10, 38, 128, 128, .8, '#8aa8ff'], [10, 40, 38, 60, 135, .4, '#7a90f0']], glows: [[23, 22, 60, .8, '#9ab4ff'], [348, 30, 80, .75, '#ffd49a']] } : { amb: '#c0b0d0', fill: 6, vig: .2, motes: 30, // вечер: закат из окна
   shafts: [[10, 10, 38, 128, 128, 1.15, '#ff7a30'], [10, 40, 38, 60, 135, .5, '#ff5a48']], glows: [[23, 22, 60, .95, '#ff8a34']] });
 sceneClass = _atmo(sceneClass, { amb: '#f0e4e4', fill: 6, vig: .15, motes: 34, // низкое солнце из двух окон
   shafts: [[199, 24, 48, -92, 142, .9, '#ffc066'], [256, 24, 48, -92, 142, .9, '#ffc066']], glows: [[223, 52, 44, .45, '#ffe0a0'], [280, 52, 44, .45, '#ffe0a0']] });
@@ -6202,17 +6198,17 @@ sceneToHill = function () {
   return sc;
 };
 // ---------- дом Насти ----------
-// «дом Насти» — это тот же двор 18-го дома, что и в прятках, только осенним вечером; её подъезд второй (x = 630)
+// «дом Насти» — это тот же двор 18-го дома, что и в прятках, только осенним вечером; её подъезд восьмой, крайний к моему дому (x = 54)
 sceneHerHouse = function () {
   const sc = sceneYard18({ day: true, evening: true, skyTop: '#7a4590', skyBot: '#ffb454' });
-  sc.things = [{ id: 'door', x: 630, h: 40 }]; sc.dusk = 1; sc.tint = 'rgba(255,140,50,.16)';
+  sc.things = [{ id: 'door', x: 54, h: 40 }]; sc.dusk = 1; sc.tint = 'rgba(255,140,50,.16)';
   return sc;
 };
 // ---------- подъезд ----------
 // чёрная металлическая дверь в тамбур Насти: филёнки из листа, глазок, замок с накладкой, ручка-скоба, петли; 48x82 вместе с коробкой
-function pxBlackDoor(g, x, y, z = 1) {
+function pxBlackDoor(g, x, y, z = 1, D = '#34343f', K = '#4c4a5a') {
   obj(g, x, y, 48 * z, 82 * z, s => {
-    const q = (a, b, w, h, c, k) => F(s, x + a * z, y + b * z, w * z, h * z, c, k), D = '#34343f', K = '#4c4a5a';
+    const q = (a, b, w, h, c, k) => F(s, x + a * z, y + b * z, w * z, h * z, c, k);
     BV(s, x + 2 * z, y + 3 * z, 44 * z, 77 * z, K, -1); q(5, 6.5, 38, 73.5, HD_OUT); BV(s, x + 6 * z, y + 7 * z, 36 * z, 73 * z, D);
     for (let i = 0; i < 90; i++) q(7 + _hs(i, 1, 8) * 33, 8 + _hs(i, 2, 8) * 70, 1, .5, D, _hs(i, 3, 8) < .5 ? 1 : -1); // порошковая краска
     for (const [a, h] of [[12, 25], [45, 28]]) { q(10, a, 28, .5, D, -3); q(10, a, .5, h, D, -3); q(10, a + h, 28.5, .5, D, 4); q(38, a, .5, h, D, 4); q(11.5, a + 1.5, 25, .5, D, 2); q(11.5, a + 1.5, .5, h - 3, D, 1); }
@@ -6221,19 +6217,21 @@ function pxBlackDoor(g, x, y, z = 1) {
     for (const a of [14, 40, 66]) { q(4.5, a, 1.5, 5, '#8a8ea4'); q(4.5, a, 1.5, 1, '#c8ccdc'); }
   });
 }
-sceneStairs = function () {
+// floor — этаж. В 7-м подъезде (night) та же клетка, что у Насти, только кадр шире: правее двери виден лифт
+sceneStairs = function ({ floor = 3, night = false } = {}) {
+  const EW = night ? 400 : 320, LX = 348;
   const Y0 = 108, SX = 150, SW = 12, SH = 8, N = 10, ST = '#a8988e';
   const sc = makeScene({
-    w: 320, ground: Y0, skyTop: '#2a2350', skyBot: '#2a2350', dark: .22, things: [{ id: 'herdoor', x: 272, h: 50 }],
+    w: EW, ground: Y0, skyTop: '#2a2350', skyBot: '#2a2350', dark: .22, things: [{ id: 'herdoor', x: 272, h: 50 }],
     draw: g => {
-      pxWall(g, 0, 0, 320, 63, '#d8c49a', [[190, 20, 130, 60]]); pxWall(g, 0, 63, 320, 117, '#3f8a68', [[210, 60, 120, 60]]);
-      for (let i = 0; i < 130; i++) { const x = _hs(i, 1, 5) * 320, y = 68 + _hs(i, 2, 5) * 110, n = _hs(i, 3, 5); F(g, x, y, 2 + n * 4, .5, '#3f8a68', n < .5 ? 1 : -2); }
-      F(g, 0, 61.5, 320, 2, '#2a5a48'); F(g, 0, 61, 320, .5, HD_OUT); F(g, 0, 62, 320, .5, '#2a5a48', 2);
-      obj(g, 217, 37, 22, 22, s => { BV(s, 219, 39, 18, 18, '#3f8a68'); }); digit(g, 3, 225, 43, '#ffffff', 2);
+      pxWall(g, 0, 0, EW, 63, '#d8c49a', [[190, 20, 130, 60]]); pxWall(g, 0, 63, EW, 117, '#3f8a68', [[210, 60, 120, 60]]);
+      for (let i = 0; i < 130 * EW / 320; i++) { const x = _hs(i, 1, 5) * EW, y = 68 + _hs(i, 2, 5) * 110, n = _hs(i, 3, 5); F(g, x, y, 2 + n * 4, .5, '#3f8a68', n < .5 ? 1 : -2); }
+      F(g, 0, 61.5, EW, 2, '#2a5a48'); F(g, 0, 61, EW, .5, HD_OUT); F(g, 0, 62, EW, .5, '#2a5a48', 2);
+      obj(g, 217, 37, 22, 22, s => { BV(s, 219, 39, 18, 18, '#3f8a68'); }); digit(g, floor, 225, 43, '#ffffff', 2);
       // окно
       obj(g, 0, -2, 44, 32, s => { BV(s, 4, 0, 36, 26, '#f0e8ec'); [['#3e4f9a', 0], ['#6a5aa8', 5], ['#b46aa8', 10], ['#f4a3a0', 14]].forEach(([c, y]) => F(s, 7, 3 + y, 30, 20 - y, c)); for (let i = 0; i < 3; i++) { F(s, 9 + i * 9, 13 - i * 2, 6, 10 + i * 2, '#3a3260'); for (let y = 15 - i * 2; y < 22; y += 2.5) for (const q of [1, 3.5]) F(s, 9 + q + i * 9, y, 1.5, 1.5, _hs(i, y + q) < .5 ? '#ffd27a' : '#5a4a88'); } BV(s, 21, 3, 2, 20, '#f0e8ec'); BV(s, 7, 12, 30, 2, '#f0e8ec'); BV(s, 1, 25.5, 42, 3, '#f0e8ec'); });
       // площадка 3-го этажа
-      obj(g, SX - 1, Y0 - 1, 174, 76, s => { BV(s, SX, Y0 + 8, 172, 72, ST, -1); for (let y = Y0 + 20; y < 180; y += 12) F(s, SX, y, 172, .5, ST, -3); for (let r = 0; r < 6; r++) for (let x = SX + (r % 2) * 12; x < 322; x += 24) { F(s, x, Y0 + 8 + r * 12, .5, 12, ST, -3); if (_hs(x, r, 3) < .3) F(s, x + .5, Y0 + 9 + r * 12, 23, 10.5, ST, _hs(x, r, 3) < .15 ? 0 : -2); } BV(s, SX, Y0, 172, 8, '#c8b4a0'); for (let x = SX; x < 320; x += 10) F(s, x, Y0 + 1, .5, 6.5, '#c8b4a0', -2); F(s, SX, Y0 + 3.5, 172, .5, '#c8b4a0', -1); });
+      obj(g, SX - 1, Y0 - 1, EW - 146, 76, s => { BV(s, SX, Y0 + 8, EW - 148, 72, ST, -1); for (let y = Y0 + 20; y < 180; y += 12) F(s, SX, y, EW - 148, .5, ST, -3); for (let r = 0; r < 6; r++) for (let x = SX + (r % 2) * 12; x < EW + 2; x += 24) { F(s, x, Y0 + 8 + r * 12, .5, 12, ST, -3); if (_hs(x, r, 3) < .3) F(s, x + .5, Y0 + 9 + r * 12, 23, 10.5, ST, _hs(x, r, 3) < .15 ? 0 : -2); } BV(s, SX, Y0, EW - 148, 8, '#c8b4a0'); for (let x = SX; x < EW; x += 10) F(s, x, Y0 + 1, .5, 6.5, '#c8b4a0', -2); F(s, SX, Y0 + 3.5, EW - 148, .5, '#c8b4a0', -1); });
       // марш вверх (влево)
       obj(g, 28, Y0 - N * SH - 2, 126, N * SH + 16, s => { for (let i = 0; i < N; i++) { const x = SX - (i + 1) * SW, y = Y0 - (i + 1) * SH; for (let c = 0; c < SW; c += .5) { const bot = Y0 - (SX - (x + c)) * SH / SW + 10; F(s, x + c, y, .5, bot - y, ST, -1); F(s, x + c, bot - 2, .5, 2, ST, -3); } BV(s, x - .5, y, SW + 1, 2, '#c8b4a0'); F(s, x + SW - 1, y + 2, 1, 6, ST, -2); } });
       // межэтажная площадка и марш выше
@@ -6247,11 +6245,20 @@ sceneStairs = function () {
       for (let j = 0; j < 8; j++) rail(SX - j * SW - 6, Y0 + (j + 1) * SH - 15, 15); hand(SX - 5, Y0 + SH - 17, SX - 6 - 7 * SW, Y0 + SH - 17 + 7 * SH);
       // опорная стойка: к ней сходятся перила обоих маршей
       obj(g, SX - 9, Y0 - 34, 9, 44, s => { BV(s, SX - 6, Y0 - 29, 3.5, 37, '#8a4030'); F(s, SX - 6, Y0 - 29, .5, 37, '#b04a34', 2); BV(s, SX - 7, Y0 - 31, 5.5, 2, '#b04a34'); circ(s, SX - 4.5, Y0 - 32, 1.5, '#d86a48'); BV(s, SX - 6.5, Y0 + 5.5, 4.5, 2.5, '#8a4030'); });
-      // дверь Насти
-pxBlackDoor(g, 248, 28);
+      // дверь тамбура чёрная, на первом этаже на её месте синяя уличная
+      if (floor === 1) pxBlackDoor(g, 248, 28, 1, '#2f66c0', '#5a6a8a'); else pxBlackDoor(g, 248, 28);
+      if (night) { g.save(); g.translate(0, Y0 - 162); pxLiftFrame(g, LX); pxLiftFront(g, LX, 0, floor, false, () => { }); g.restore(); }
+      if (floor === 1) { // объявление и почтовые ящики
+        obj(g, 160, 20, 50, 34, q => { BV(q, 162, 22, 46, 30, '#fff4d8'); BV(q, 162, 22, 46, 7, '#3a78c8'); F(q, 165, 45, 28, 1, '#8a86a0'); F(q, 165, 48, 20, 1, '#8a86a0'); circ(q, 201, 46, 2.2, '#e8404a'); }); text(g, 'Подъезд 7', 164, 40, '#3a2a5a', 8);
+        obj(g, 168, 66, 42, 26, q => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { BV(q, 170 + i * 9.5, 68 + r * 11, 9, 10.5, '#5a86c8'); F(q, 172 + i * 9.5, 71 + r * 11, 5, 1, HD_OUT); F(q, 176 + i * 9.5, 75 + r * 11, 1, 1, '#ffd86a'); } });
+      }
       obj(g, 296, 53, 10, 12, s => { BV(s, 298, 55, 6, 8, '#f0e8f4'); circ(s, 300.5, 58.5, 1.2, '#e8404a'); });
     },
   });
+  if (night) { // кнопка вызова загорается, когда её нажали
+    sc.doorIn = { stairs: floor === 1 ? 'street' : 'tambur' };
+    sc.anim = (g, cx) => { if (!sc.call) return; circ2(g, LX + 38 - cx, 71, 2.25, '#ffcf5a'); circ2(g, LX + 38 - cx, 71, 1.25, '#fff4c8'); };
+  }
   sc.lights = []; return sc; // лампочки нет: этаж освещает только закат из окна
 };
 // ---------- титульный экран ----------
@@ -6503,7 +6510,7 @@ function pxLiftIn(g, s) {
   const go = s.go ? Math.round(Math.sin(T * 34)) * .25 : 0, { x, y, w, h } = LIFT, k = s.anim || 0, o = Math.round(k * w) / 2; g.save(); if (go > 0) g.translate(0, .5);
   bgHD(g, 'lift3', 0, 0, W, H, pxCabin);
   if (o) { // за дверью площадка девятого этажа
-    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { F(z, 0, 0, w, 46, '#d0c0b0'); F(z, 0, 46, w, 42, '#4a86b0'); F(z, 0, 45, w, 1.5, '#4a86b0', -3); for (let i = 0; i < 60; i++) F(z, _hs(i, 1, 2) * w, _hs(i, 2, 2) * 86, 2, .5, _hs(i, 2, 2) < .5 ? '#d0c0b0' : '#4a86b0', _hs(i, 3, 2) < .5 ? 1 : -1); F(z, 0, 86, w, 2, '#8a6a6a'); F(z, 0, 88, w, 14, '#b0a0a0'); for (let i = 0; i < 6; i++) F(z, i * 16, 88, .5, 14, '#9a8a94'); F(z, 0, 94, w, .5, '#9a8a94'); z._flat = 1; digit(z, 9, 9, 15, '#4a86b0', 4); z._flat = 0; F(z, 34.5, 13.5, 35, 75, HD_OUT); BV(z, 35, 14, 34, 74, '#7a4432'); BV(z, 39, 19, 26, 69, '#b06a40'); BV(z, 42, 24, 20, 24, '#a05e38'); BV(z, 42, 54, 20, 28, '#a05e38'); circ2(z, 62, 52, 1.5, '#ffd86a'); }); pxPpl(g, s, true, 2); });
+    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { F(z, 0, 0, w, 46, '#d8c49a'); F(z, 0, 46, w, 42, '#3f8a68'); F(z, 0, 45, w, 1.5, '#3f8a68', -3); for (let i = 0; i < 60; i++) F(z, _hs(i, 1, 2) * w, _hs(i, 2, 2) * 86, 2, .5, _hs(i, 2, 2) < .5 ? '#d8c49a' : '#3f8a68', _hs(i, 3, 2) < .5 ? 1 : -1); F(z, 0, 86, w, 2, '#8a6a6a'); F(z, 0, 88, w, 14, '#b0a0a0'); for (let i = 0; i < 6; i++) F(z, i * 16, 88, .5, 14, '#9a8a94'); F(z, 0, 94, w, .5, '#9a8a94'); z._flat = 1; BV(z, 6, 13, 19, 23, '#3f8a68'); digit(z, 9, 11, 18, '#ffffff', 2.5); z._flat = 0; pxBlackDoor(z, 31, 12, .93); }); pxPpl(g, s, true, 2); });
   }
   pxClip(g, x, y, w, h, () => { for (const [X, d] of [[148 - w / 2 - o, 1], [148 + o, -1]]) { const c = '#c9b9a6', ww = w / 2; F(g, X, y, ww, h, c); for (let i = 0; i < 18; i++) F(g, X + 1 + i * 2.15, y, .5, h, c, [-.7, .5, 0, .8][i % 4]); F(g, X, y, ww, 1, '#fff0dc'); F(g, X + 6, y + 8, 28, .5, HD_OUT); for (const [a, b, ww2, hh] of [[6, 8, 28, 40], [6, 53, 28, 40]]) { F(g, X + a, y + b, ww2, .5, c, -3); F(g, X + a, y + b, .5, hh, c, -3); F(g, X + a, y + b + hh, ww2 + .5, .5, c, 3); F(g, X + a + ww2, y + b, .5, hh, c, 3); } const e = d > 0 ? X + ww - .5 : X; F(g, e, y, .5, h, HD_OUT); F(g, d > 0 ? e - 1 : e + .5, y, 1, h, '#fff4e2'); } });
   if (s.go && !o) { const q = (T * 2.6) % 1; F(g, 147.5, y + h * q - 8, 1, 14, '#ffe9a8'); } // свет этажей бежит в щели
@@ -6516,40 +6523,30 @@ function pxLiftIn(g, s) {
   pxPpl(g, s, false, 2); g.restore();
 }
 function pxInside(g, s) {
-  if (s.stage === 'lobby') {
-    bgHD(g, 'lobby3', 0, 0, W, H, z => { pxHall(z, '#d8c49a', '#3f8a68', 5); obj(z, 56, 36, 70, 48, q => { BV(q, 60, 40, 62, 40, '#fff4d8'); BV(q, 60, 40, 62, 10, '#3a78c8'); F(q, 64, 69, 40, 1, '#8a86a0'); F(q, 64, 73, 28, 1, '#8a86a0'); circ(q, 114, 72, 3, '#e8404a'); }); text(z, 'Подъезд 7', 66, 62, '#3a2a5a', 8);
-      obj(z, 62, 104, 42, 26, q => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { BV(q, 64 + i * 9.5, 106 + r * 11, 9, 10.5, '#5a86c8'); F(q, 66 + i * 9.5, 109 + r * 11, 5, 1, HD_OUT); F(q, 70 + i * 9.5, 113 + r * 11, 1, 1, '#ffd86a'); } }); pxPlant(z, 290, 162, 1.6);
-      obj(z, 8, 84, 42, 79, q => { BV(q, 10, 86, 38, 76, '#5a6a8a', -1); F(q, 14, 90, 30, 72, HD_OUT); }); pxLiftFrame(z, 208); });
-    const e = s.street || 0; if (e) { F(g, 14, 90, 30, 72, '#1c1c46'); F(g, 14, 146, 30, 16, '#4a3c78'); F(g, 14, 146, 30, .5, '#8a78b8'); for (const [wx, wy, q] of [[18, 98, 1], [26, 98, 0], [34, 98, 1], [18, 110, 0], [26, 110, 1], [34, 110, 0], [26, 122, 1]]) F(g, wx, wy, 5, 7, q ? '#ffb45a' : '#2c2c66'); pxClip(g, 14 + 30 * (1 - .8 * e), 90, 30, 72, () => pxPpl(g, { ppl: (s.ppl || []).filter(p => p.st) }, true)); }
-    if (!pxInside.st) { const [c, z] = mkHD(30, 72); const D = '#2f66c0'; BV(z, 0, 0, 30, 72, D); for (const [y, h] of [[5, 26], [38, 28]]) { F(z, 4, y, 21, h, D, -3); BV(z, 4.5, y + .5, 20, h - 1, D); F(z, 6, y + 2, 17, .5, D, 2); } for (const y of [2, 34, 69]) for (const x of [1.5, 27.5]) F(z, x, y, 1, 1, '#a8c8ff'); F(z, 22, 32.5, 6, 3, HD_OUT); BV(z, 22.5, 33, 5, 2, '#d8e0f4'); BV(z, 24, 25, 3, 5, '#c8d0e4'); F(z, 25, 26, 1, 1, '#3ad07a'); for (let i = 0; i < 14; i++) F(z, 2 + _hs(i, 1, 3) * 25, 3 + _hs(i, 2, 3) * 66, 1.5, .5, D, _hs(i, 3, 3) < .5 ? 1 : -1); pxInside.st = c; }
-    if (e) pxLeafSwing(g, pxInside.st, 0, 0, 60, 144, 14, 90, 30, 72, e); else g.drawImage(pxInside.st, 14, 90, 30, 72);
-    pxLiftFront(g, 208, s.anim || 0, 1, s.call, () => pxPpl(g, { ppl: (s.ppl || []).filter(p => !p.st) }, true)); pxPpl(g, s, false);
-  } else if (s.stage === 'lift') pxLiftIn(g, s);
-  else if (s.stage === 'tambur') pxTambur(g, s);
-  else {
-    bgHD(g, 'land3', 0, 0, W, H, z => { pxHall(z, '#d0c0b0', '#4a86b0', 9); z._flat = 1; digit(z, 9, 33, 41, HD_OUT, 6); digit(z, 9, 32, 40, '#4a86b0', 6); z._flat = 0; text(z, 'этаж', 22, 90, '#3a5a80', 8); pxPlant(z, 48, 162, 1.4); obj(z, 192, 82, 58, 81, q => { BV(q, 195, 85, 52, 77, '#7a4432', -1); }); F(z, 200, 90, 42, 72, '#2a1c30'); obj(z, 249, 117, 12, 18, q => { BV(q, 251, 119, 8, 13, '#d8d4ea'); circ(q, 254.5, 123, 1.4, '#e8404a'); }); obj(z, 270, 130, 32, 33, q => { circ(q, 285.5, 152, 9.5, '#3a3458'); circ(q, 285.5, 152, 6, '#c8c4dc'); BV(q, 284, 132, 3, 14, '#e8404a'); BV(q, 279, 131, 13, 2.5, '#3a3458'); }); obj(z, 194, 160, 54, 6, q => BV(q, 196, 161, 50, 3, '#8a5ac8')); pxLiftFrame(z, 112); });
-    pxLiftFront(g, 112, s.lift || 0, 9, false, () => pxPpl(g, { ppl: (s.ppl || []).filter(p => !p.tb) }, true));
-    const k = s.anim || 0; if (!pxInside.leaf) { const [c, z] = mkHD(42, 72); BV(z, 0, 0, 42, 72, '#b06a40'); for (const [y, h] of [[5, 26], [37, 29]]) { F(z, 4, y, 34, h, '#b06a40', -2); BV(z, 5, y + 1, 32, h - 2, '#b06a40'); } BV(z, 35, 33, 5, 2, '#ffd86a'); circ(z, 20, 18, 1.4, '#ffd86a'); pxInside.leaf = c; }
-    if (k) { g.drawImage(pxDoorIn('tambur', 42, 72), 200, 90, 42, 72); const e = 42 * (1 - .8 * k); pxClip(g, 200 + e, 90, 42 - e, 72, () => pxPpl(g, { ppl: (s.ppl || []).filter(p => p.tb) }, true)); pxLeafSwing(g, pxInside.leaf, 0, 0, 84, 144, 200, 90, 42, 72, k); pxDoorSpill(g, 200, 164, 42, k); } else g.drawImage(pxInside.leaf, 200, 90, 42, 72);
-    pxPpl(g, s, false);
-  }
+  if (s.stage === 'lift') pxLiftIn(g, s); else pxTambur(g, s);
 }
+const TAMB = { x: 11, y: 39.5, w: 59.5, h: 120 };
 // тесный тамбур: коробки, лыжи, санки, велик и тусклая лампочка; мы сидим на коробках
 function pxTambur(g, s) {
   bgHD(g, 'tambur', 0, 0, W, H, z => {
     pxWall(z, 0, 0, W, 97, '#8a7a72', [[160, 30, 110, 70]]); pxWall(z, 0, 97, W, 66, '#3a6a5a', [[160, 120, 130, 50]]); F(z, 0, 95, W, 2.5, '#3a6a5a', -3);
     pxTiles(z, 0, W, 162, 18, '#8a7468', '#76625a', 16);
-    obj(z, 2, 20, 50, 144, q => { BV(q, 6, 24, 42, 138, '#7a4432', -1); BV(q, 11, 32, 32, 54, '#7a4432'); BV(q, 11, 96, 32, 56, '#7a4432'); circ(q, 27, 60, 2.5, '#ffe9a0'); BV(q, 38, 92, 6, 3, '#ffd86a'); });
+    pxBlackDoor(z, 1, 28, 1.65);
     obj(z, 252, 36, 18, 126, q => { for (const [x, c] of [[254, '#d8404a'], [262, '#3a78c8']]) { BV(q, x, 40, 4, 122, c); BV(q, x, 38, 4, 6, c, 2); F(q, x, 100, 4, 3, HD_OUT); } });
     obj(z, 270, 96, 50, 68, q => { circ(q, 296, 138, 22, '#2a2636'); circ(q, 296, 138, 18, '#8a7a72'); for (let i = 0; i < 8; i++) for (let k = 0; k < 18; k += .5) F(q, 296 + Math.cos(i * .785) * k, 138 + Math.sin(i * .785) * k, .5, .5, '#c8c4dc'); circ(q, 296, 138, 3, '#d8404a'); BV(q, 280, 108, 26, 3, '#d8404a'); });
-    obj(z, 62, 40, 40, 20, q => { BV(q, 64, 46, 36, 5, '#b8862a'); for (let i = 0; i < 4; i++) F(q, 66 + i * 9, 51, 2, 7, '#6a6480'); BV(q, 70, 40, 10, 6, '#c8c4dc'); BV(q, 84, 42, 8, 4, '#3a78c8'); });
+    z.save(); z.translate(38, 0); obj(z, 62, 40, 40, 20, q => { BV(q, 64, 46, 36, 5, '#b8862a'); for (let i = 0; i < 4; i++) F(q, 66 + i * 9, 51, 2, 7, '#6a6480'); BV(q, 70, 40, 10, 6, '#c8c4dc'); BV(q, 84, 42, 8, 4, '#3a78c8'); }); z.restore();
     for (const x of [96, 144, 192]) obj(z, x - 2, 138, 38, 26, q => { BV(q, x, 140, 34, 22, '#c8964a'); F(q, x + 14, 140, 6, 22, '#c8964a', 2); F(q, x, 146, 34, .5, '#c8964a', -3); });
     F(z, 159.5, 0, 1, 20, HD_OUT); circ(z, 160, 24, 4.5, '#ffe9a0'); circ(z, 160, 24, 2.5, '#ffffff');
   });
   const shake = T - (s.knock || -9) < .15 ? 1.5 : 0;
-  if (shake) { g.fillStyle = 'rgba(255,230,160,.25)'; g.fillRect(6 + shake, 24, 42, 138); }
+  if (shake) { g.fillStyle = 'rgba(255,230,160,.25)'; g.fillRect(4 + shake, 33, 73, 126); }
+  if (s.door) { // дверь открывается к нам в тамбур: в проёме площадка, входим по одному
+    const D = TAMB; if (!pxTambur.leaf) { const [c, q] = mkHD(D.w, D.h); q.translate(-D.x, -D.y); pxBlackDoor(q, 1, 28, 1.65); pxTambur.leaf = _richSprite(_richTex(c, RICH.mbulb), RICH.mbulb); }
+    g.drawImage(pxDoorIn('padik', D.w, D.h), D.x, D.y, D.w, D.h); pxClip(g, D.x, D.y, D.w, D.h, () => pxPpl(g, s, true, 2)); pxLeafSwing(g, pxTambur.leaf, 0, 0, D.w * 2, D.h * 2, D.x, D.y, D.w, D.h, s.door); pxDoorSpill(g, D.x, D.y + D.h, D.w, s.door);
+  }
   for (let i = 4; i > 0; i--) { g.fillStyle = 'rgba(255,220,140,.035)'; g.beginPath(); g.arc(160, 40, 20 + i * 24, 0, 7); g.fill(); }
-  (s.who || []).forEach(([L, x, d, pose], i) => { const a = fakeActor(L, x, d); a.pose = pose || 'sit'; a.scale = 2; a.y = 162; drawActor(g, a, 0); if (s.emo && s.emo[i]) drawEmote(g, s.emo[i], x, 92 + Math.sin(T * 6 + i) * 1.5); });
+  (s.who || []).forEach((w, i) => { if (!w) return; const [L, x, d, pose] = w, a = fakeActor(L, x, d); a.pose = pose || 'sit'; a.scale = 2; a.y = 162; drawActor(g, a, 0); if (s.emo && s.emo[i]) drawEmote(g, s.emo[i], x, 92 + Math.sin(T * 6 + i) * 1.5); });
+  pxPpl(g, s, false, 2);
 }
 
 </script>
@@ -7031,13 +7028,22 @@ function pxLeafSwing(g, src, sx, sy, sw, sh, x, y, w, h, k) {
 }
 // тёплый прямоугольник света ложится перед порогом
 function pxDoorSpill(g, x, y, w, k, cold) { g.save(); g.globalCompositeOperation = 'lighter'; const n = Math.min(12, w * .45); for (let i = 0; i < n; i += .5) { const q = i / n; g.fillStyle = `rgba(${cold ? '200,220,255' : '255,206,130'},${(.2 * k * (1 - q)).toFixed(3)})`; g.fillRect(x - q * w * .22, y + i, w * (1 + q * .44), .5); } g.restore(); }
+// за уличной дверью подъезда: ночной двор, дом напротив с горящими окнами и дорожка
+function pxStreetIn(w, h) {
+  const key = 'street' + w + 'x' + h; let c = _doorIn.get(key); if (c) return c; const r = mkHD(w, h), g = r[1]; c = r[0];
+  for (let y = 0; y < h; y += .5) F(g, 0, y, w, .5, y < h * .3 ? '#14163c' : '#1e1c4c'); for (let i = 0; i < 14; i++) F(g, _hs(i, 1, 4) * w, _hs(i, 2, 4) * h * .25, .5, .5, '#e8e4ff');
+  F(g, 0, h * .2, w * .78, h * .56, '#2e2a5c'); F(g, 0, h * .2, w * .78, .5, '#5a549a'); F(g, w * .78, h * .36, w * .22, h * .4, '#26234f');
+  for (let y = h * .25; y < h * .7; y += 6.5) for (let x = 2; x < w * .78 - 4; x += 5.5) { const q = _hs(x * 2, y * 2, 7); F(g, x - .5, y - .5, 4, 5, '#1a183c'); F(g, x, y, 3, 4, q < .4 ? '#ffc05e' : q < .5 ? '#9ad0f4' : '#3e3c78'); F(g, x + 1.5, y, .5, 4, '#1a183c'); }
+  F(g, 0, h * .74, w, h * .06, '#24483c'); F(g, 0, h * .8, w, h * .2, '#4a4478'); for (let y = h * .8, i = 0; y < h; y += 3.5, i++) { F(g, 0, y, w, .5, '#322e5c'); for (let x = (i % 2) * 5; x < w; x += 10) F(g, x, y, .5, 3.5, '#322e5c'); }
+  _doorIn.set(key, c); return c;
+}
 let _doorNow = null; // сейчас рисуем тех, кто за порогом
-const DOOR_KIND = { stairs: 'home', her: 'padik', pod1: 'padik', pod2: 'padik', typo: 'typo', euroopt: 'shopg', vitalur: 'shop' };
+const DOOR_KIND = { stairs: 'home', her: 'padik', pod1: 'padik', pod2: 'padik', typo: 'typo', euroopt: 'shopg', vitalur: 'shop', lift: 'lift' };
 drawDoors = function (g, cx) {
   for (const n in scene.doors) {
     const d = scene.doors[n]; if (!(d.k > 0)) continue;
-    const x = Q2(d.x - cx), L = scene.layer, q = L.width > scene.w * 1.5 || scene.hd || L._hd ? 2 : 1, kind = DOOR_KIND[n] || 'flat';
-    g.drawImage(pxDoorIn(kind, d.w, d.h), x, d.y, Math.ceil(d.w), Math.ceil(d.h));
+    const x = Q2(d.x - cx), L = scene.layer, q = L.width > scene.w * 1.5 || scene.hd || L._hd ? 2 : 1, kind = scene.doorIn && scene.doorIn[n] || DOOR_KIND[n] || 'flat';
+    g.drawImage(kind === 'street' ? pxStreetIn(d.w, d.h) : pxDoorIn(kind, d.w, d.h), x, d.y, Math.ceil(d.w), Math.ceil(d.h));
     const inn = actors.filter(a => a.inDoor === n && !a.hidden && a.alpha !== 0); if (inn.length) { g.save(); g.beginPath(); g.rect(x, d.y, d.w, d.h); g.clip(); _doorNow = n; for (const a of inn) drawActor(g, a, cx); _doorNow = null; g.restore(); }
     if (d.slide) { // створки уезжают за боковые панели, а не сплющиваются
       const h = d.w / 2, s = Q2(h * .84 * d.k), v = h - s;
@@ -7080,6 +7086,7 @@ const RICH = {
   // туалет: холодные лампы, прохладные тени по углам
   wc: { lum: 1, warm: [16, 24, 26], shade: [.70, .74, .90], beam: [10, 20, 26], k: 1, shadow: 'ground', tex: .55, str: .12, lamps: [80, 162, 220] },
   // подъезд Насти: оранжевый закат из окна на площадке
+  stairsN: { lum: 1.06, warm: [12, 16, 34], shade: [.62, .58, .86], beam: [16, 30, 74], k: 1, shadow: 'wall', tex: 1.2, win: [23, 22] },
   stairs: { lum: 1, warm: [46, 6, -8], shade: [.68, .54, .80], beam: [104, 26, -16], k: 1, shadow: 'wall', tex: 1.2, win: [23, 22] },
   // ---- остальные главы. keep: лампы, фонари и лучи самой сцены остаются на своих местах, сверху только цвет ----
   noon: { lum: 1.02, warm: [26, 18, -4], shade: [.78, .76, .96], beam: [36, 24, 0], k: .75, sun: [280, 30], shadow: 'ground', tex: 1, right: true },   // летний полдень, солнце справа
@@ -9369,7 +9376,7 @@ const PXC = {
   'Квест в трубе': { ic: 'pipe', sc: () => rich(scenePipes(), 'grey'), wt: 'leaves', x: 240, cast: ['danik', 'me', 'fedya'] },
   'Зима с Егором': { ic: 'snow', sc: () => rich(sceneWinter(), 'snow'), wt: 'snow', x: 420, cast: ['me', 'egor'], winter: true },
   'Весна': { ic: 'flower', sc: () => rich(sceneYard18({ day: true, mud: true }), 'day'), x: 480, cast: ['me', 'nastya', 'dasha', 'egor'], gap: 24 },
-  'Дошик': { ic: 'cup', sc: () => rich(sceneHerHouse(), 'sunset'), x: 330, cast: ['nastya', 'dasha', 'me'] },
+  'Дошик': { ic: 'cup', sc: () => rich(sceneHerHouse(), 'sunset'), x: 150, cast: ['nastya', 'dasha', 'me'] },
   'Сейчас': { ic: 'heart', sc: () => rich(sceneTitle(), 'title'), x: 120, cast: [] },
 };
 function pxcIcon(k) {
@@ -10897,10 +10904,10 @@ async function hideRound2(me, danik) {
     ['Влад', 'Считаем до тридцати. Прячьтесь, пока добрые.', 'smirk'],
   ]);
   // водящие уходят считать, остальные разбегаются
-  const podX = 262, away = 1, from = me.x - podX > 300 ? 1 : 0; // тамбур пацанов в 7-м подъезде
+  const podX = 163, away = 1, run = podX > me.x + 60 ? -1 : 1; // тамбур пацанов в 7-м подъезде
   for (const a of actors) { if (a.id !== 'me') { a.follow = null; a.idle = false; a.y = GROUND; } }
-  for (const [a, q] of [[ks, 0], [vl, 18]]) walkTo(a, from ? clamp(me.x + 230 + q, 10, 1560 + q) : podX + 330 + q, 60); // считать уходят в другую сторону
-  others.forEach((a, i) => walkTo(a, clamp((from ? me.x : podX) + 230 + i * 40, 10, 1600), 95).then(() => { a.hidden = true; }));
+  for (const [a, q] of [[ks, 0], [vl, 18]]) walkTo(a, me.x + run * (230 + q), 60); // считать уходят в другую сторону
+  others.forEach((a, i) => walkTo(a, me.x + run * (270 + i * 40), 95).then(() => { a.hidden = true; }));
   await wait(0.9);
   face(fed, me); face(danik, me); face(me, fed);
   await talk([
@@ -10921,35 +10928,41 @@ async function hideRound2(me, danik) {
 
   // подъезд: лифт, тамбур
   const man = (id, x, d) => ({ id, L: LOOKS[id], x, y: 162, d, w: 0 }), P = [man('me', 0, 1), man('danik', 0, 1), man('fedya', 0, 1)], [pm, pd, pf] = P;
-  const s = { stage: 'lobby', floor: 1, anim: 0, lift: 0, knock: 0, empty: true, ppl: P, who: [] };
-  overlayHook = g => drawInside(g, s); sndPlace('stairs');
+  const s = { stage: 'lift', floor: 1, anim: 0, door: 0, lift: 0, knock: 0, empty: true, ppl: P, who: [] };
   const slide = (dur, key = 'anim', to = 1) => new Promise(res => { const from = s[key] || 0; let t = 0; const f = dt => { t = Math.min(1, t + dt / dur); s[key] = from + (to - from) * t * t * (3 - 2 * t); if (t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
   // идти к точке обычным шагом; за порогом человека видно только в проёме
   const go = (p, x, y = p.y, sp = 58) => new Promise(res => { if (skipTo != null) { p.x = x; p.y = y; return res(); } const x0 = p.x, y0 = p.y, D = Math.max(.05, Math.hypot(x - x0, (y - y0) * 1.5) / sp); let t = 0; if (Math.abs(x - x0) > 1) p.d = Math.sign(x - x0); p.mv = true;
     const f = dt => { t = Math.min(1, t + dt / D); p.x = x0 + (x - x0) * t; p.y = y0 + (y - y0) * t; p.w += dt; sndPace('pp' + p.id, Math.floor(p.w * 3.5), () => sndStep('concrete', { v: .6, p: (p.x - 160) / 160 })); if (t >= 1) { p.mv = false; p.w = 0; frameHooks.delete(f); res(); } }; frameHooks.add(f); });
+  // лестничная клетка: та же сцена, что у Насти, только ночью и с лифтом в кадре
+  const yardActors = actors.slice(), team = [me, danik, fed], cabin = g => drawInside(g, s);
+  const hall = floor => { overlayHook = null; scene = rich(sceneStairs({ floor, night: true }), 'stairsN'); scene.doors = {}; actors.length = 0; actors.push(...team); for (const a of team) { a.y = scene.ground; a.alpha = null; a.hidden = true; a.follow = null; a.tx = null; } focus({ x: 240 }); cam = 80; sndPlace('stairs'); };
+  const place = L => team.forEach((a, i) => { a.x = L[i]; a.y = scene.ground; });
   // заходим с улицы
-  for (const p of P) { p.in = p.st = true; p.x = 32; p.y = 160; } s.street = 1;
-  await fade(0, false, 0.35);
-  await Promise.all([[pm, 172], [pd, 150], [pf, 128]].map(async ([p, x], i) => { await wait(i * .42); p.in = p.st = false; await go(p, 40, 162); if (i === 2) { sfx('door_metal', { v: .7 }); slide(.45, 'street', 0); } await go(p, x); }));
+  hall(1); place([310, 236, 214]); await fade(0, false, 0.35); await outOf('stairs', team); for (const a of team) a.dir = 1;
   objective('Вызови лифт — Пробел');
-  await waitPress(); objective(null); pm.d = 1; await go(pm, 176, 162); s.call = true; sfx('button'); await wait(.45); sfx('liftding', { v: .6 }); sfx('liftdoor', { d: .1 }); await slide(0.7);
-  await Promise.all([[pm, 220], [pd, 207], [pf, 195]].map(async ([p, x], i) => { await wait(i * .4); await go(p, 206, 162); p.in = true; await go(p, 208, 158); await go(p, x, 157); p.d = i ? 1 : -1; }));
-  s.call = false; sfx('liftdoor'); await slide(0.7, 'anim', 0); await wait(.15);
-  await fade(1, false, 0.3); s.stage = 'lift'; sndPlace('lift'); for (const [p, x, d] of [[pf, 74, 1], [pd, 122, 1], [pm, 204, -1]]) Object.assign(p, { x, y: 170, d, in: false }); await fade(0, false, 0.3);
+  await waitPress(); objective(null); await walkTo(me, 378, 58); reachTo(me, 387, 78, .5); await wait(.22); scene.call = true; sfx('button'); await wait(.45); sfx('liftding', { v: .6 });
+  await goThrough('lift', team, true); await wait(.15);
+  await fade(1, false, 0.3); overlayHook = cabin; sndPlace('lift'); for (const [p, x, d] of [[pf, 74, 1], [pd, 122, 1], [pm, 204, -1]]) Object.assign(p, { x, y: 170, d, in: false }); await fade(0, false, 0.3);
   await talk([['Федя', 'Жми девятый.']]); closeDlg();
   await go(pm, 226, 168, 90); pm.d = 1; pm.pose = 'gtoss3'; await wait(.12); s.target = 9; sfx('button'); await wait(.25); pm.pose = null; await go(pm, 204, 170, 90); pm.d = -1; s.go = true;
   for (let f = 2; f <= 9; f++) { await wait(0.38); s.floor = f; sfx('clunk', { v: .35, r: .7 }); }
   s.go = false; s.target = 0; sfx('liftding'); await wait(.25); sfx('liftdoor'); await slide(.8);
   await Promise.all([[pd, 0], [pf, .5], [pm, 1]].map(async ([p, w]) => { await wait(w); await go(p, 148, 163, 105); await go(p, 150, 146, 80); p.in = true; await go(p, 212, 140, 105); p.gone = true; }));
-  await fade(1, false, 0.3); s.stage = 'landing'; sndPlace('stairs'); s.anim = 0; s.lift = 1; for (const [p, x] of [[pm, 124], [pd, 112], [pf, 101]]) Object.assign(p, { x, y: 157, d: 1, in: true, gone: false }); await fade(0, false, 0.3);
-  await Promise.all([[pm, 182], [pd, 162], [pf, 142]].map(async ([p, x], i) => { await wait(i * .4); await go(p, 114, 158); p.in = false; await go(p, 118, 162); await go(p, x); }));
-  sfx('liftdoor', { v: .7 }); slide(.7, 'lift', 0);
+  await fade(1, false, 0.3); hall(9); place([308, 330, 352]); scene.doors.lift = Object.assign({ k: 1 }, DOORS.lift); await fade(0, false, 0.3);
+  await outOf('lift', team);
+  // камера доезжает до того же кадра, что на этаже у Насти
+  focus({ x: 160 }); await Promise.all([[me, 192], [danik, 215], [fed, 238]].map(([a, x], i) => wait(i * .12).then(() => walkTo(a, x, 58)))); for (const a of team) a.dir = 1;
   objective('Открой дверь тамбура — Пробел');
-  await waitPress(); objective(null); await go(pm, 190); sfx('door_open'); await slide(0.6);
-  await Promise.all(P.map(async (p, i) => { await wait(i * .42); await go(p, 224, 163); p.in = p.tb = true; await go(p, 230, 157); await go(p, 262, 155); p.gone = true; }));
-  await wait(.1); await fade(1, false, 0.4);
-  s.stage = 'tambur'; sndPlace('tambur'); sfx('door_metal', { v: .8 }); s.anim = null; s.ppl = []; s.who = [[LOOKS.me, 112, 1], [LOOKS.danik, 160, 1], [LOOKS.fedya, 208, -1]];
-  await fade(0, false, 0.4);
+  await waitPress(); objective(null); await goThrough('stairs', [fed, danik, me], true);
+  await fade(1, false, 0.3);
+  // тамбур: дверь открывается, входим и рассаживаемся по коробкам
+  s.stage = 'tambur'; overlayHook = cabin; sndPlace('tambur'); s.who = [null, null, null]; s.anim = null; for (const p of P) Object.assign(p, { x: 44, y: 153, d: 1, in: true, gone: true, pose: null });
+  await fade(0, false, 0.3); sfx('door_open'); await slide(.5, 'door');
+  await Promise.all([[pf, 208, 2], [pd, 160, 1], [pm, 112, 0]].map(async ([p, x, k], i) => {
+    await wait(i * .75); p.gone = false; await go(p, 48, 160, 60); p.in = false; await go(p, 60, 166, 90); await go(p, x, 166, 95); if (k < 2) await wait(.05);
+    p.pose = 'sitdown'; p.y = 162; sfx('cloth'); await wait(.16); p.gone = true; s.who[k] = [p.L, x, k < 2 ? 1 : -1];
+  }));
+  sfx('door_metal', { v: .7 }); await slide(.45, 'door', 0);
   const laugh = async () => { s.emo = ['note', 'note', 'note']; await wait(1.1); s.emo = null; };
   await talk([
     [null, 'Тамбур на девятом. Тесно, пахнет картошкой и старыми лыжами.'],
@@ -10987,7 +11000,7 @@ async function hideRound2(me, danik) {
 
   // выходим втроём, остальные ждут у подъезда
   await fade(1, false, 0.5); closeDlg();
-  overlayHook = null; sndPlace(null);
+  overlayHook = null; sndPlace(null); scene = yard; actors.length = 0; actors.push(...yardActors); camTarget = null;
   me.x = podX; danik.x = podX - away * 18; fed.x = podX - away * 36; for (const a of [me, danik, fed]) { a.hidden = true; a.y = GROUND; } // пока дверь закрыта, нас во дворе нет
   [vl, ks, ...others].forEach((a, i) => { a.hidden = false; a.tx = null; a.follow = null; a.y = GROUND; a.x = clamp(podX + away * (30 + i * 17), 10, 1330); face(a, me); });
   face(me, vl); face(danik, vl); face(fed, vl); cam = clamp(me.x - W / 2, 0, yard.w - W);
@@ -11345,16 +11358,16 @@ async function phoneScene() {
 
 // ---------- Ерик ----------
 async function yorikScene() {
-  setScene(rich(sceneHerHouse(), 'sunset'), 320);
+  setScene(rich(sceneHerHouse(), 'sunset'), 54);
   scene.weather = makeWeather('leaves');
-  const m = addActor('me', LOOKS.me, 470), n = addActor('nastya', LOOKS.nastya, 442, { follow: 'me', gap: 15 });
+  const m = addActor('me', LOOKS.me, 214, { dir: -1 }), n = addActor('nastya', LOOKS.nastya, 230, { dir: -1, follow: 'me', gap: 15 });
   music('love');
   await fade(0);
   await talk([
     [null, 'В начале осени мы с Настей встретились вдвоём. Мы тогда ещё не встречались.'],
     ['Настя', 'Пойдём ко мне на этаж. Я кое-кого тебе покажу.', 'happy'],
   ]);
-  objective('Иди к её подъезду →');
+  objective('← Иди к её подъезду');
   banter([['nastya', 'Только не шуми, он пугливый.']]);
   await explore({ targets: ['door'] });
   objective(null);
@@ -11377,10 +11390,10 @@ async function yorikScene() {
   sfx('door_metal', { d: .3, v: .6 }); await fade(1, false, 0.5); closeDlg();
   held = false; sn.pet = false; overlayHook = null;
   // двор осенью
-  setScene(rich(sceneHerHouse(), 'sunset'), 320);
+  setScene(rich(sceneHerHouse(), 'sunset'), 54);
   scene.weather = makeWeather('leaves');
-  const fm = addActor('me', LOOKS.me, 470), fn = addActor('nastya', LOOKS.nastya, 492, { dir: -1, carry: true });
-  const yk = { x: 482, y: fn.y - 5, chew: false };
+  const fm = addActor('me', LOOKS.me, 130), fn = addActor('nastya', LOOKS.nastya, 152, { dir: -1, carry: true });
+  const yk = { x: 142, y: fn.y - 5, chew: false };
   let tt = 0;
   const tick = dt => tt += dt; frameHooks.add(tick);
   const leaves = [];
@@ -12138,14 +12151,14 @@ async function ch6() {
   sm.hold = null;
   await talk([[null, 'Мы скинулись, расплатились и вышли с пакетом Дошиков.']]);
   await fade(1, false, 0.4); closeDlg();
-  setScene(rich(sceneHerHouse(), 'sunset'), 310);
-  const me = addActor('me', LOOKS.me, 420);
-  const dasha = addActor('dasha', LOOKS.dasha, 402, { follow: 'me', gap: 16 });
-  const nastya = addActor('nastya', LOOKS.nastya, 450, { dir: -1 });
+  setScene(rich(sceneHerHouse(), 'sunset'), 104);
+  const me = addActor('me', LOOKS.me, 264, { dir: -1 });
+  const dasha = addActor('dasha', LOOKS.dasha, 282, { dir: -1, follow: 'me', gap: 16 });
+  const nastya = addActor('nastya', LOOKS.nastya, 234, { dir: 1 });
   await fade(0, false, 0.4);
   await talk([['Настя', 'Вот мой дом. Идём на третий этаж, кипяток у меня есть.', 'happy']]);
   nastya.follow = 'me'; nastya.gap = 30;
-  objective('Иди к подъезду Насти →');
+  objective('← Иди к подъезду Насти');
   banter([['nastya', 'Только на площадке не орите.', 'angry'], ['dasha', 'Мы всегда тихие.'], ['me', 'Ага, конечно.']]);
   await explore({ targets: ['door'] });
   objective(null);
