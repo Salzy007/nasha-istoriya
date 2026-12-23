@@ -2,8 +2,16 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0b1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Наша история">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Наша история</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,12 +68,6 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #dlg .ch{display:flex;flex-direction:column;gap:.3em;margin-top:.2em}
 #dlg .ch button{font:inherit;color:var(--ink);background:transparent;border:2px solid #4a4280;padding:.25em .7em;text-align:left;cursor:pointer;min-height:40px}
 #dlg .ch button.sel{border-color:var(--gold);color:var(--gold)}
-/* below-screen host for portrait */
-#below{width:100vw;flex:none;position:relative;padding:0 8px;min-height:0}
-body.touch:not(.land) #below{min-height:132px}
-#rot{font-size:13px;color:#9b91d6;margin-top:.6em}
-body.touch:not(.land) #rot{display:block}
-#below #dlg{position:relative;left:auto;right:auto;top:auto;margin-top:10px;min-height:96px;font-size:18px}
 /* card */
 #card{flex-direction:column;align-items:center;justify-content:center;background:#0d0b1a;gap:1cqw;text-align:center;padding:4cqw}
 #card .n{font-size:clamp(12px,2.2cqw,20px);color:#9b91d6}
@@ -117,17 +119,7 @@ body.touch:not(.land) #rot{display:block}
 #letter .t{color:var(--gold);font-size:clamp(18px,4cqw,38px);font-weight:400}
 #letter p{margin:0;font-size:clamp(13px,2.5cqw,22px);line-height:1.45;max-width:70ch}
 #letter .sg{color:#ff8fa3}
-/* touch pad */
-#pad{display:none;width:100%;justify-content:space-between;align-items:center;padding:14px 18px 18px;flex:none;gap:10px;touch-action:none}
-#pad .dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,48px);gap:4px}
-#pad button{font:inherit;font-size:20px;color:var(--ink);background:#221d44;border:2px solid #5a52a0;border-radius:10px;touch-action:none}
-#pad button:active,#pad button.dn{background:#3d3480}
-#pad .a{width:84px;height:84px;border-radius:50%;font-size:26px;background:#5a1f2e;border-color:#ff8fa3;font-weight:400}
-body.touch #pad{display:flex}
-body.touch.land #pad{position:fixed;inset:auto 0 0 0;pointer-events:none;background:none}
-body.touch.land #pad button{pointer-events:auto;opacity:.55}
-body.touch.land #pad .dp{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,40px)}
-body.touch.land #pad .a{width:70px;height:70px}
+#pad{display:none}
 #rot{display:none}
 @media (prefers-reduced-motion:reduce){#title .ph{animation:none}#fade{transition:none}#dlg .more{animation:none}}
 /* ===== надписи и плашки в одном стиле с картинкой: тонкий пиксельный шрифт, тёплые буквы, рамки как у кнопок ===== */
@@ -195,6 +187,80 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
 #card .ic canvas{display:block;width:4.1cqw;height:4.1cqw;image-rendering:pixelated}
 #title .save{font-weight:500;color:#8fe89a;font-size:clamp(15px,2.7cqw,34px)}#title .save::before{background:#8fe89a;width:.4em;height:.4em}
 #title .sub{font-weight:500;color:#f6ecdc;font-size:clamp(16px,2.9cqw,37px)}#title .ph{width:.8em;height:.69em;animation:none}#title .ph path{fill:#ff5a78}
+/* ===== телефон ===== */
+body.touch{position:fixed;inset:0;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+body.touch.land #app{background:#000}body.port #app{background:linear-gradient(#17102e,#0d0b1a)}
+body.touch #mute,body.touch #pbtn{display:none!important}
+body.touch #pad{display:block;position:fixed;inset:0;padding:max(8px,var(--st)) max(10px,var(--sr)) max(12px,var(--sb)) max(10px,var(--sl));pointer-events:none;z-index:20;touch-action:none}
+#pad button,#pad .lr{position:absolute;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,visibility 0s .16s;touch-action:none;font:inherit;color:#fff6d8;background:none;padding:0;border:0}
+#pad .on{opacity:.88;visibility:visible;pointer-events:auto;transition:opacity .16s}
+#pad .lr{left:max(10px,var(--sl));bottom:max(12px,var(--sb));display:flex;gap:6px;padding:14px 14px 0 0;margin:0 -14px 0 0}
+#pad .lr span,#pad .j,#pad .a,#pad .p{display:flex;align-items:center;justify-content:center;border:0 solid transparent;border-image:var(--plank) 10 fill/12px stretch;image-rendering:pixelated}
+#pad .lr span{width:66px;height:66px}
+#pad .dn{border-image-source:var(--plankS)!important;transform:translateY(2px)}
+#pad i{display:block;background:#ffe9b8;width:22px;height:22px;filter:drop-shadow(2px 2px 0 #1a1024)}
+#pad .r i{clip-path:polygon(12% 0,37% 0,37% 12%,50% 12%,50% 25%,62% 25%,62% 37%,75% 37%,75% 63%,62% 63%,62% 75%,50% 75%,50% 88%,37% 88%,37% 100%,12% 100%)}
+#pad .l i{clip-path:polygon(88% 0,63% 0,63% 12%,50% 12%,50% 25%,38% 25%,38% 37%,25% 37%,25% 63%,38% 63%,38% 75%,50% 75%,50% 88%,63% 88%,63% 100%,88% 100%)}
+#pad .j i{clip-path:polygon(0 88%,0 63%,12% 63%,12% 50%,25% 50%,25% 38%,37% 38%,37% 25%,63% 25%,63% 38%,75% 38%,75% 50%,88% 50%,88% 63%,100% 63%,100% 88%)}
+#pad .p i{width:16px;height:16px;clip-path:polygon(0 0,36% 0,36% 100%,64% 100%,64% 0,100% 0,100% 100%,0 100%)}
+#pad .p i{clip-path:none;background:linear-gradient(90deg,#ffe9b8 0 36%,transparent 36% 64%,#ffe9b8 64%)}
+#pad .p{right:max(8px,var(--sr));top:max(8px,var(--st));width:44px;height:44px;border-image-width:9px}
+#pad .j{right:calc(max(10px,var(--sr)) + 66px);bottom:calc(max(12px,var(--sb)) + 58px);width:58px;height:58px}
+#pad .a{right:max(10px,var(--sr));bottom:max(12px,var(--sb));width:76px;height:76px;font-size:36px;font-weight:700;line-height:1;text-shadow:3px 3px 0 #1a1024}
+body.touch #pad .j.solo{right:max(10px,var(--sr));bottom:max(12px,var(--sb));width:84px;height:84px}#pad .j.solo i{width:32px;height:32px}body.port #pad .j.solo{bottom:max(26px,calc(var(--sb) + 10px));width:96px;height:96px}
+/* уно боком: счётчик не нужен, подсказка гаснет, чтобы не закрывать ребят */
+body.touch.land.uno #hud{display:none}body.touch.land.uno #obj{animation:gone .5s 5s forwards}@keyframes gone{to{opacity:0;visibility:hidden}}
+#pad .a.hot{border-image-source:var(--plankS);animation:hot .7s steps(2) infinite}
+@keyframes hot{50%{filter:brightness(1.22)}}
+.ka{display:inline-block;font-weight:inherit;color:#fff6d8;background:#c8541e;box-shadow:0 0 0 1px #1a1024;padding:0 .4em;margin:0 .1em}
+/* телефон боком: картинка во всю высоту, кнопки по краям */
+body.touch.land #obj{bottom:auto;top:1.4cqw;left:1.4cqw;max-width:calc(62% - var(--ov,0px));font-size:clamp(13px,2.3cqw,20px)}
+body.touch.land #hud{top:1.4cqw;right:calc(1.4cqw + var(--ov,0px));font-size:clamp(13px,2.3cqw,20px)}
+body.touch.land #dlg{right:max(3cqw,calc(var(--ov,0px) + 1cqw))}
+body.touch #dlg .ch button{min-height:44px}
+body.touch #menu .btn{min-height:44px}
+body.touch #menu.compact .btn{min-height:38px;font-size:clamp(15px,2.6cqw,28px)}
+body.touch #menu.compact{gap:5px!important}
+body.touch.land #title:has(.compact){padding-top:1cqw}body.touch.land #title:has(.compact) .save,body.touch.land #title:has(.compact) .sub{display:none}
+body.touch #rot:not(:empty){display:block;font-size:14px;color:#d8c8f4;margin-top:.5em;text-shadow:0 0 3px #1a1024,1px 1px 0 #1a1024}
+body.touch.land #title:has(.compact) #rot{display:none}
+body.touch #pmenu .btn{min-height:46px}
+body.touch.land #pause .pw{width:min(74cqw,460px);padding:1.4cqw 1.8cqw 1.6cqw}body.touch.land #pause canvas{aspect-ratio:176/50;object-fit:cover}
+body.touch.land #settings .sp{width:min(94cqw,640px);max-height:98%;padding:1cqw 2.4cqw;gap:0}
+body.touch #settings .vr{grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) 3.2em;min-height:min(40px,11.4vh);font-size:clamp(16px,2.8cqw,26px)}
+body.touch #settings h2{font-size:clamp(20px,3.8cqw,34px);margin:0}
+body.touch #settings input{height:min(38px,10.6vh)}
+body.touch #settings input::-webkit-slider-runnable-track{height:12px;border-width:2px}
+body.touch #settings input::-webkit-slider-thumb{width:20px;height:30px;margin-top:-11px;border-width:2px}
+body.touch #settings .btn{min-height:min(40px,11.8vh);padding:.2em 1.4em .25em .9em}
+body.touch.land #phone .ph{width:min(62cqw,400px)}
+body.touch #phone .ft button{min-height:44px;font-size:clamp(16px,2.6cqw,22px)}
+/* телефон прямо: картинка сверху, разговор и кнопки под ней */
+body.port #screen{width:100vw;height:100dvh;aspect-ratio:auto;background:none;--g:calc(max(8px,var(--st)) + 48px + max(0px,(100dvh - 680px)*.22))}
+body.port canvas#cv{inset:auto;left:0;top:var(--g);width:100%;height:auto;aspect-ratio:16/9;box-shadow:0 0 0 2px #2b2552}
+body.port #card{top:var(--ct);height:56.25vw;bottom:auto}
+body.port #toast{top:calc(var(--ct) + 14vw)}
+body.port #hud{left:10px;right:auto;top:calc(var(--ct) - 42px);font-size:16px;max-width:calc(100vw - 74px);overflow:hidden}
+body.port #obj,body.port #obj.top{left:10px;right:10px;bottom:auto;top:calc(var(--cb) + 12px);max-width:none;font-size:18px;line-height:1.3;padding:.4em .7em}
+body.port #dlg{left:10px;right:10px;top:calc(var(--cb) + 12px);min-height:128px;padding:12px 14px 22px;font-size:19px;gap:6px}
+body.port #dlg .pt{left:10px;top:12px;transform:none;width:84px;height:84px;max-height:none}
+body.port #dlg.hasp{padding-left:108px}
+body.port #dlg .ch button{min-height:48px}
+body.port #title{padding:calc(var(--cb) + 14px) 18px max(12px,var(--sb));gap:6px}
+body.port #title .save{font-size:18px}body.port #title h1{font-size:46px}body.port #title .sub{font-size:20px;margin-bottom:6px}
+body.port #menu{width:100%;gap:10px}body.port #menu:not(.compact) .btn{min-height:54px;font-size:21px}
+body.port #menu.compact .btn{min-height:46px;font-size:17px;white-space:normal;line-height:1}
+body.port #title:has(.compact) :is(.save,.sub,#rot){display:none}body.port #title:has(.compact) h1{font-size:32px}
+body.port #pause .pw,body.port #settings .sp{width:94vw;padding:16px;gap:10px}
+body.port #pmenu{gap:10px!important}body.port #pmenu .btn{min-height:52px;font-size:20px;padding:.2em .4em}
+body.port #pause .pt2{margin:10px 0 0 14px}body.port #pause h2{font-size:34px}
+body.port #settings .vr{min-height:50px;grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) 2.9em;gap:8px;font-size:17px;line-height:1}body.port #settings h2{font-size:28px}
+body.port #settings .btn{min-height:48px;font-size:19px}body.port #settings .sb{gap:10px;margin-top:6px}
+body.port #phone{background:#0d0b1a}body.port #phone .ph{width:92vw;height:calc(100% - 130px);margin-top:44px}body.port #phone .ms,body.port #phone .ft button{font-size:18px}
+body.port #letter{padding:60px 22px 24px;justify-content:safe center;gap:12px}body.port #letter p{font-size:19px}body.port #letter .t{font-size:27px}
+body.port #pad .lr span{width:82px;height:76px}body.port #pad .a{width:90px;height:90px}body.port #pad .j{right:calc(max(10px,var(--sr)) + 84px);bottom:calc(max(12px,var(--sb)) + 62px);width:64px;height:64px}
+body.port #pad .lr,body.port #pad .a{bottom:max(26px,calc(var(--sb) + 10px))}body.port #pad .j{bottom:calc(max(26px,var(--sb) + 10px) + 66px)}
+@media (hover:none){.btn:hover:not(.sel){border-image-source:var(--plank);color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -206,7 +272,7 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
       <h1>Наша история</h1>
       <div class="sub">с любовью, Андрей <svg class="ph" viewBox="0 0 7 6" aria-hidden="true"><path fill="#ff4d6d" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/><rect x="1" y="1" width="1" height="1" fill="#ffd0da"/></svg></div>
       <div id="menu"></div>
-      <div id="rot">Поверни телефон горизонтально — так удобнее</div>
+      <div id="rot"></div>
     </div>
     <div id="card" class="ov"><div class="n"></div><div class="t"></div><div class="ln"><i></i><span class="ic"></span><i></i></div><div class="s"></div></div>
     <div id="phone" class="ov"><div class="ph"><div class="hd"><canvas id="phav" width="14" height="14"></canvas><span>Настя</span></div><div class="ms"></div><div class="ft"></div></div></div>
@@ -220,15 +286,7 @@ html,body{font-family:"Handjet","Tiny5",monospace;font-weight:600;letter-spacing
     <button id="pbtn" aria-label="Пауза">❚❚</button>
     <div id="pause" class="ov"><div class="pw"><canvas id="pcv" width="352" height="128"></canvas><div class="pt2"><h2>Пауза</h2><div class="pch"></div></div><div id="pmenu"><button class="btn sel" id="presume"><i class="i1"></i>Продолжить</button><button class="btn" id="pset"><i class="i2"></i>Настройки</button><button class="btn" id="pexit"><i class="i3"></i>В главное меню</button></div></div></div>
   </div>
-  <div id="below"></div>
-  <div id="pad">
-    <div class="dp">
-      <span></span><button data-k="up" aria-label="Вверх">▲</button><span></span>
-      <button data-k="left" aria-label="Влево">◀</button><span></span><button data-k="right" aria-label="Вправо">▶</button>
-      <span></span><button data-k="down" aria-label="Вниз">▼</button><span></span>
-    </div>
-    <button class="a" data-k="a" aria-label="Действие">A</button>
-  </div>
+  <div id="pad"><button class="p" aria-label="Пауза"><i></i></button><div class="lr" aria-label="Влево и вправо"><span class="l"><i></i></span><span class="r"><i></i></span></div><button class="j" aria-label="Прыжок"><i></i></button><button class="a" aria-label="Действие">A</button></div>
 </div>
 <script>
 // Крупные пиксельные портреты 64x64, нарисованные кодом по чертам каждого персонажа
@@ -1115,34 +1173,16 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) release(k); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-for (const id of ['letter', 'card']) document.getElementById(id).addEventListener('pointerdown', () => { aCount++; unlockAudio(); });
+for (const id of ['letter', 'card']) document.getElementById(id).addEventListener('pointerdown', () => { unlockAudio(); if (id === 'letter' && document.body.classList.contains('touch')) return; aCount++; });
 function hit(k) { if (pressed[k]) { pressed[k] = false; return true; } return false; }
 
-for (const b of document.querySelectorAll('#pad button')) {
-  const k = b.dataset.k;
-  const dn = e => { e.preventDefault(); b.classList.add('dn'); unlockAudio(); press(k); };
-  const up = e => { e.preventDefault(); b.classList.remove('dn'); release(k); };
-  b.addEventListener('pointerdown', dn);
-  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
-  b.addEventListener('contextmenu', e => e.preventDefault());
-}
 cv.addEventListener('pointerdown', e => {
   unlockAudio();
   const r = cv.getBoundingClientRect();
   taps.push({ x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }); aCount++;
 });
 
-// касание / ориентация
-function layout() {
-  const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-  const land = innerWidth > innerHeight;
-  document.body.classList.toggle('touch', touch);
-  document.body.classList.toggle('land', land);
-  const dlg = $('dlg');
-  const want = (!land && innerWidth < 700) ? $('below') : $('screen');
-  if (dlg.parentElement !== want) want.appendChild(dlg);
-}
-addEventListener('resize', layout); layout();
+function layout() { } // раскладка под телефон: phone.js
 
 // ---------- время / ожидания ----------
 let T = 0;
@@ -1591,6 +1631,13 @@ function updateExplore(dt) {
 let _fxC = null, _fxG = null, _vig = null, _grade = null;
 // мягкое свечение: кадр уменьшаем по шагам вдвое (честное среднее), а сетка едет вместе с миром, поэтому при ходьбе ничего не мигает
 let _fxS = null;
+// в Safari фильтров холста нет: тот же контраст (1.52·цвет − 0.36) набираем режимами наложения
+function fxNoFilter(q, src) {
+  const all = (op, c, a = 1) => { q.globalCompositeOperation = op; q.globalAlpha = a; q.fillStyle = c; q.fillRect(0, 0, 82, 46); };
+  q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.drawImage(src, 0, 0, 82, 46);
+  all('lighten', '#3c3c3c'); all('darken', '#c3c3c3'); all('difference', '#3c3c3c'); // max(цвет − 0.237, 0)
+  q.globalCompositeOperation = 'lighter'; q.globalAlpha = .52; q.drawImage(q.canvas, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+}
 function postFx(g, cx = 0) {
   try {
     if (!_fxC) {
@@ -1602,9 +1649,11 @@ function postFx(g, cx = 0) {
     q0.imageSmoothingEnabled = false; q0.globalCompositeOperation = 'copy'; q0.drawImage(g.canvas, 0, 0, 640, 360, o, 0, 640, 360); q0.globalCompositeOperation = 'source-over';
     if (o) q0.drawImage(g.canvas, 0, 0, 1, 360, 0, 0, o, 360); q0.drawImage(g.canvas, 639, 0, 1, 360, 640 + o, 0, 16 - o, 360); q0.drawImage(q0.canvas, 0, 359, 656, 1, 0, 360, 656, 8);
     _fxS[1].drawImage(q0.canvas, 0, 0, 328, 184); _fxS[2].drawImage(_fxS[1].canvas, 0, 0, 164, 92);
-    _fxG.filter = 'contrast(1.9) brightness(0.8) saturate(1.3) blur(0.7px)';
-    _fxG.clearRect(0, 0, 82, 46); _fxG.drawImage(_fxS[2].canvas, 0, 0, 82, 46);
-    _fxG.filter = 'none';
+    if (_fxG.filter === undefined) fxNoFilter(_fxG, _fxS[2].canvas); else {
+      _fxG.filter = 'contrast(1.9) brightness(0.8) saturate(1.3) blur(0.7px)';
+      _fxG.clearRect(0, 0, 82, 46); _fxG.drawImage(_fxS[2].canvas, 0, 0, 82, 46);
+      _fxG.filter = 'none';
+    }
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (scene && scene.layer._hd ? 0.07 : 0.20) + 0.35 * night; g.imageSmoothingEnabled = true;
     g.drawImage(_fxC, -o / 2, 0, 328, 184); g.restore(); g.imageSmoothingEnabled = false;
     if (!_vig) { _vig = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); _vig.addColorStop(0, 'rgba(0,0,0,0)'); _vig.addColorStop(1, 'rgba(20,6,34,.36)'); }
@@ -1847,7 +1896,7 @@ function applyVol() {
 }
 let AC = null, musicLP = null, master = null, musicGain = null, sfxGain = null, muted = false;
 function unlockAudio() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC) { if (AC.state !== 'running' && AC.state !== 'closed') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = muted ? 0 : 0.8 * volK('all'); master.connect(AC.destination);
@@ -8125,7 +8174,7 @@ function hideSeekGame(names) {
   let time = 75, found = 0, hintT = 8, checked = {};
   const me = A('me');
   const m = {
-    world: true,
+    world: true, spotGame: true,
     start() { music('tense');
       sc.dark = 0.74;
       sc.extraLights = () => [{ x: me.x + me.dir * 16, y: me.y - 14, r: 38 }, { x: me.x, y: me.y - 14, r: 16 }];
@@ -8194,7 +8243,7 @@ function shopGame() {
   const helpers = [{ look: LOOKS.dasha, x: 60, dir: 1, walkT: 0, isMoving: false, home: 60 }, { look: LOOKS.fedya, x: 260, dir: -1, walkT: 0, isMoving: false, home: 260, onion: true }];
   let items = [], spawn = 0.3, got = 0, time = 45, need = 16;
   const m = {
-    rk: 'mshop', snd: 'shop',
+    rk: 'mshop', pad: 'lr', drag: true, snd: 'shop',
     start() { hud(`Корзина: 0/${need}`); objective('Ловим всей компанией! Лук не брать'); music('fun'); },
     update(dt) {
       time -= dt;
@@ -8283,7 +8332,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   }
   const ctext = (g, s, cx, y, c, sz = 8) => otext(g, s, Math.round(cx - textW(s, sz) / 2), y, c, sz);
   const m = {
-    rk: 'mtable', snd: 'summer',
+    rk: 'mtable', pad: 'a', snd: 'summer',
     start() { for (let i = 0; i < 9; i++) sfx('card', { d: .15 + i * .11, v: .7 }); objective('Цвет или число как на столе. Играем до последнего'); hud('Уно в беседке'); music('day'); },
     update(dt) {
       if (msgT > 0) msgT -= dt;
@@ -8298,7 +8347,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
         let act = hit('a');
         for (const t of taps) {
           const xs = handX(n);
-          for (let i = 0; i < n; i++) if (t.x >= xs + i * STEP(n) && t.x < xs + i * STEP(n) + (i === n - 1 ? 20 : STEP(n)) && t.y > 140) { sel = i; act = true; }
+          for (let i = 0; i < n; i++) if (t.x >= xs + i * STEP(n) && t.x < xs + i * STEP(n) + (i === n - 1 ? 20 : STEP(n)) && t.y > (isTouch() ? 130 : 140)) { if (!isTouch() || sel === i) act = true; sel = i; } // пальцем: первое касание поднимает карту, второе кладёт
           if (t.x >= 196 && t.x < 218 && t.y > 70 && t.y < 104) { sel = n; act = true; }
         }
         if (act) {
@@ -8341,7 +8390,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
       if (!winner) {
         const line = P[0].out ? `Я вышел (${P[0].out} место). Ходит ${P[turn].name}…` : turn === 0 ? (sel === n ? 'Пробел — взять карту из колоды' : ok(P[0].hand[sel]) ? 'Пробел — положить эту карту' : 'Эта не подходит, выбери другую') : `Ходит ${P[turn].name}…`;
         ctext(g, turn === 0 ? 'ТВОЙ ХОД' : line, 160, 118, '#ffd35c');
-        if (turn === 0) ctext(g, line, 160, 129, '#ffffff');
+        if (turn === 0) ctext(g, touchText(line), 160, 129, '#ffffff');
       }
       if (msgT > 0) { const w = Math.min(300, textW(msg) + 16); panel(g, 160 - w / 2, 44, w, 16); ctext(g, msg, 160, 56, '#ffd35c'); }
     },
@@ -8389,7 +8438,7 @@ function ballGame(full = false) {
     for (const q of all) q.fumble = null;
   }
   const m = {
-    rk: 'mball', snd: 'court',
+    rk: 'mball', pad: 'lr', drag: true, snd: 'court',
     start() { $('obj').classList.add('top'); sfx('whistle', { v: .8, d: .3 }); hud('Мы 0 : 0 Они'); objective('Встань в круг: зелёный значит поймаешь'); music('energy'); },
     update(dt) {
       // я
@@ -8488,7 +8537,7 @@ function sledGame() {
   for (let i = 0; i < 30; i++) tracks.push({ x: 30 + Math.random() * (W - 60), y: Math.random() * H, l: 6 + Math.random() * 20 });
   const kids = [['fedya', 80, 0, -26, .42], ['ksyusha', 248, 2, -40, .34], ['danik', 194, 4, -14, .5]].map(([id, x, ph, rel, need]) => ({ id, x, home: x, ph, rel, need, lead: false, y: PY + rel, path: [], lean: 0, tube: id === 'fedya' })), meR = { id: 'me', x: 160, path: [], turn: 1 }; // ватрушка только у Феди
   const m = {
-    rk: 'msnow',
+    rk: 'msnow', pad: 'lr', drag: true,
     snd: 'sled', peek: () => ({ x, obs }),
     start() { hud('Сердечки: 0'); objective('Собирай сердечки, чтобы ехать быстрее всех! ◀ ▶ объезжай ёлки'); music('energy'); },
     update(dt) {
@@ -8649,7 +8698,7 @@ function pipeRunGame() {
   const friends = ['nastya', 'dasha', 'ksyusha', 'vlad'];
   const jump = () => { if (py === 0 && stun <= 0) { vy = -150; sfx('jump'); } };
   const m = {
-    rk: 'mpipe', snd: 'pipe',
+    rk: 'mpipe', pad: 'j', snd: 'pipe',
     start() { hud('Беги! Пробел — прыжок'); objective('Прыгай через лужи и ящики — Пробел / ▲'); music('tense'); },
     update(dt) {
       if (over) return;
@@ -8722,7 +8771,7 @@ function snowFightGame() {
   };
   const splash = (x, y) => puffs.push({ x, y, t: 0 }), i3 = p => ['danik', 'vlad', 'tema', 'fedya'].includes(p.id) ? 2 : 0;
   const m = {
-    rk: 'msnow', snd: 'winter',
+    rk: 'msnow', snd: 'winter', pad: 'lrja',
     start() { hud('Сбито: 0'); objective('◀ ▶ беги · ▲ прыжок через снежки · Пробел — кинуть'); music('energy'); },
     update(dt) {
       time -= dt; me.cd -= dt; inv = Math.max(0, inv - dt);
@@ -8816,6 +8865,7 @@ function ramenGame() {
   let step = 0, presses = 0, level = 0, holding = false, tmr = 3, stir = 0, lastDir = 0, res = '', resT = 0;
   const steps = ['Жми Пробел — открываем крышку', 'Пробел — лить кипяток, ещё раз Пробел — стоп у жёлтой линии', 'Ждём три минуты…', 'Мешай: ◀ ▶ по очереди'];
   const m = {
+    get pad() { return step === 3 ? 'lr' : step < 2 ? 'a' : 'x'; },
     start() { objective(steps[0]); hud('Дошик'); music('day'); },
     update(dt) {
       updateActors(dt);
@@ -9964,6 +10014,118 @@ for (const b of ['presume', 'pset', 'pexit'].map($)) b.addEventListener('pointer
 $('settings').addEventListener('input', e => uiSnd('slide', { p: e.target.value / 150 }));
 // меню: старые пункты растворяются, новые выезжают по очереди
 function uiSwap(box, build) { return new Promise(r => { box.classList.add('out'); setTimeout(() => { build(); box.classList.remove('out'); r(); }, 170); }); }
+
+</script>
+<script>
+// ===== Телефон: кнопки под пальцы, раскладка под экран, касания, полный экран и звук =====
+// всё здесь работает только при классе touch у body; на компьютере игра остаётся прежней
+const PH = { hold: null, waitA: 0, near: false, st: '' };
+const isTouch = () => document.body.classList.contains('touch');
+
+// ---------- раскладка ----------
+layout = function () {
+  const B = document.body.classList, land = innerWidth > innerHeight;
+  if (matchMedia('(pointer:coarse)').matches) B.add('touch');
+  B.toggle('land', land); B.toggle('port', B.contains('touch') && !land);
+  if (!isTouch()) return;
+  const s = $('screen').getBoundingClientRect(), c = cv.getBoundingClientRect(), css = getComputedStyle($('pad')), safeR = parseFloat(css.getPropertyValue('padding-right')) || 0;
+  const S = document.documentElement.style; // насколько кнопка паузы заходит на картинку: окно диалога и счётчик отодвигаются от неё
+  S.setProperty('--ov', (land ? Math.max(0, safeR + 52 - (innerWidth - c.right)) : 0) + 'px');
+  S.setProperty('--cb', c.bottom - s.top + 'px'); S.setProperty('--ct', c.top - s.top + 'px'); _cvG = null;
+};
+addEventListener('resize', () => layout()); addEventListener('orientationchange', () => setTimeout(layout, 250));
+addEventListener('touchstart', () => { if (!isTouch()) { document.body.classList.add('touch'); layout(); } }, { passive: true, capture: true }); // экран с касаниями у ноутбука: кнопки появляются, только когда его тронули
+layout();
+
+// картинка на телефоне и так очень плотная: лишнее увеличение холста только греет его
+const _fitCanvas = fitCanvas;
+fitCanvas = function () {
+  if (!isTouch()) return _fitCanvas();
+  const r = cv.getBoundingClientRect(), k = clamp(Math.ceil(r.width * (window.devicePixelRatio || 1) / (W * HIRES) - .02), 1, 3);
+  if (k === _cvK && _cvG) return; _cvK = k; cv.width = W * HIRES * k; cv.height = H * HIRES * k; _cvG = cv.getContext('2d'); _cvG.imageSmoothingEnabled = false;
+};
+
+// ---------- подсказки: вместо клавиш названия кнопок на экране ----------
+function touchText(s) {
+  return isTouch() && s ? String(s).replace('↑ / W / ▲', '▲').replace('Пробел / ▲', '▲').replace('Беги! Пробел', 'Беги! ▲').replace(/Пробел/g, 'A') : s;
+}
+// буква A в подсказке выглядит как сама кнопка; \uFE0E не даёт телефону подменить стрелки на смайлики
+function touchHint(e, s) {
+  e.textContent = ''; for (const p of touchText(s).replace(/([◀▶])/g, '$1\uFE0E').split(/\b(A)\b/)) { if (p === 'A') { const b = document.createElement('b'); b.className = 'ka'; b.textContent = 'A'; e.append(b); } else e.append(p); }
+}
+const _objective = objective, _hud = hud;
+objective = function (s) { _objective(s); if (s && isTouch()) touchHint($('obj'), s); };
+hud = function (s) { _hud(s); if (s != null && isTouch()) touchHint($('hud'), s); };
+const _waitPress = waitPress; waitPress = async function (max) { PH.waitA++; try { return await _waitPress(max); } finally { PH.waitA--; } };
+
+// ---------- кнопки ----------
+{
+  const pad = $('pad'), lr = pad.querySelector('.lr'), L = lr.querySelector('.l'), R = lr.querySelector('.r'), act = pad.querySelector('.a'), up = pad.querySelector('.j');
+  // влево и вправо: одна площадка, палец можно переводить со стрелки на стрелку не отрывая
+  let id = null; const show = k => { if (k !== 'left') release('left'); if (k !== 'right') release('right'); L.classList.toggle('dn', k === 'left'); R.classList.toggle('dn', k === 'right'); if (k && !keys[k]) press(k); };
+  const side = e => { const r = lr.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'left' : 'right'; };
+  lr.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { lr.setPointerCapture(id); } catch (_) { } show(side(e)); });
+  lr.addEventListener('pointermove', e => { if (e.pointerId === id) show(side(e)); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) lr.addEventListener(n, e => { if (e.pointerId === id) { id = null; show(null); } });
+  for (const [b, k] of [[act, 'a'], [up, 'up']]) {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('dn'); press(k); });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { b.classList.remove('dn'); release(k); });
+  }
+  pad.querySelector('.p').addEventListener('click', () => setPause(true));
+  // какие кнопки сейчас нужны: в разговоре и в сцене без игрока экран чистый
+  const need = () => {
+    if (paused || settings.on || dlg.on || $('title').classList.contains('on')) return '';
+    if (+$('fade').style.opacity > .5) return '';
+    if (mode === 'mini' && mini) return mini.pad || 'lra';
+    if (mode === 'explore' && ex) return ex.busy ? '' : 'lrja';
+    return PH.waitA && $('obj').classList.contains('on') ? 'a' : '';
+  };
+  const tick = () => {
+    requestAnimationFrame(tick); if (!isTouch()) return;
+    document.body.classList.toggle('uno', mode === 'mini' && !!mini && mini.rk === 'mtable');
+    const n = need(), st = n + ($('title').classList.contains('on') || paused ? '' : 'p') + (PH.phone = $('phone').classList.contains('on') ? 'f' : '');
+    if (st !== PH.st) {
+      PH.st = st; for (const [el, k] of [[lr, 'l'], [up, 'j'], [act, 'a'], [pad.querySelector('.p'), 'p']]) el.classList.toggle('on', k === 'j' ? n.includes('j') : st.includes(k));
+      if (!n.includes('l')) { id = null; show(null); } if (!n.includes('a')) { act.classList.remove('dn'); release('a'); } if (!n.includes('j')) { up.classList.remove('dn'); release('up'); }
+      up.classList.toggle('solo', n === 'j');
+    }
+    const near = n.includes('a') && (mode !== 'explore' ? mode !== 'mini' || !mini.spotGame || !!mini.near : !!nearestInteract()); if (near !== PH.near) { PH.near = near; act.classList.toggle('hot', near); }
+    // палец лежит на картинке: герой идёт за ним
+    if (PH.hold && performance.now() - PH.hold.t > 220 && (mode === 'mini' && mini && mini.drag || mode === 'explore' && !dlg.on)) {
+      const me = A('me'); if (mode === 'mini' || me && PH.hold.y > 40 && Math.abs(PH.hold.x + cam - me.x) > 16) taps.push({ x: PH.hold.x, y: PH.hold.y });
+    }
+  };
+  requestAnimationFrame(tick);
+}
+// ---------- касания по картинке ----------
+{
+  const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  cv.addEventListener('pointerdown', e => { if (isTouch()) PH.hold = { ...at(e), t: performance.now(), id: e.pointerId }; });
+  addEventListener('pointermove', e => { if (PH.hold && e.pointerId === PH.hold.id) Object.assign(PH.hold, at(e)); });
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, e => { if (PH.hold && (n === 'blur' || e.pointerId === PH.hold.id)) PH.hold = null; });
+  $('letter').addEventListener('click', () => { if (isTouch()) aCount++; }); // письмо можно прокручивать пальцем: дальше ведёт только касание без сдвига
+  // разговор листается касанием в любом месте, а не только по самому окну
+  addEventListener('pointerdown', e => { if (!isTouch() || !dlg.on || dlg.choices || paused || settings.on || e.target.closest('#dlg,#pad,#phone,#letter,button')) return; pressed.a = true; if (e.target !== cv) aCount++; });
+  // без случайных увеличений, прокрутки и меню по долгому нажатию
+  for (const n of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(n, e => { if (isTouch()) e.preventDefault(); });
+  addEventListener('touchmove', e => { if (isTouch() && !e.target.closest('#settings input,#phone .ms,#letter,#menu')) e.preventDefault(); }, { passive: false });
+}
+// ---------- система: звук, сворачивание, полный экран ----------
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } // на айфоне звук игры слышен и при выключенном звонке
+document.addEventListener('visibilitychange', () => {
+  if (!isTouch()) return;
+  if (document.hidden) { PH.hold = null; if (!paused && !$('title').classList.contains('on')) setPause(true); else if (AC) AC.suspend().catch(() => { }); }
+  else if (!paused && AC) AC.resume().catch(() => { });
+});
+{
+  const app = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone, ios = /iPhone|iPod/.test(navigator.userAgent), top = (() => { try { return window.top === window; } catch (e) { return false; } })();
+  const tip = () => { $('rot').textContent = ios && !app && top ? 'Во весь экран: «Поделиться», потом «На экран „Домой“»' : innerWidth > innerHeight ? '' : 'Поверни телефон, и картинка станет крупнее'; };
+  tip(); addEventListener('resize', tip);
+  if (/Android/.test(navigator.userAgent) && !app) $('menu').addEventListener('click', () => {
+    const d = document.documentElement; if (!isTouch() || document.fullscreenElement || !d.requestFullscreen) return;
+    d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { });
+  });
+}
 
 </script>
 <script>
