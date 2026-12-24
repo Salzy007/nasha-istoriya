@@ -2915,15 +2915,17 @@ function sceneHome(o = {}) {
       building(g, 218, 142, 62, 100, { night: nt, lit: .5, bands: [{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], seed: 4 });
       building(g, 280, 142, 124, 88, { night: nt, lit: .5, bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], balc: 2, seed: 5 });
       building(g, 404, 142, 70, 66, { night: nt, lit: .5, bands: [{ f: 1, c: '#d8cfbf' }], seed: 6 });
-      grass(g, 0, 600, 140, 8, nt ? '#2f5a3c' : '#4f9a3c');
-      pavement(g, 0, 600, 148, 32, nt ? '#56526a' : '#8a857d', '#3a3842');
-      birch(g, 40, 150, 48, '#b5c24a'); birch(g, 118, 150, 42, '#c9c24a'); birch(g, 368, 152, 52, '#a9b84a');
+      grass(g, 0, 600, 140, 6, nt ? '#2f5a3c' : '#4f9a3c');
+      pavement(g, 0, 600, 156, 24, nt ? '#56526a' : '#8a857d', '#3a3842');
+      yardRoad(g, 0, 600, 146, 10.5, !nt);
+      birch(g, 40, 146, 48, '#b5c24a'); birch(g, 118, 146, 42, '#c9c24a'); birch(g, 368, 146, 52, '#a9b84a');
+      for (const [x, n, st, t] of [[146, 3, 26, 0], [246, 2, 40, .5], [398, 2, 26, 0], [562, 1, 40, .5]]) yardLines(g, x - 1, 148, n, st, t);
+      for (const [x, view, c] of [[147, 'front', '#4a8a6a'], [199, 'rear', '#c8404a'], [247, 'diag', '#3a78c8'], [399, 'front', '#e4e4f0'], [563, 'diag', '#9b2b2b']]) car(g, x, 154.5, c, { view, night: nt });
       bench(g, 58, 162); bench(g, 330, 162);
       // дерево у беседки, на которое я лазил
       bigTree(g, 470, 160, o.leaf || '#4f8f3a', { seed: 17, h: 72, hang: true, clear: [478, 520, 90] });
       // беседка у моего дома
       gazebo(g, 520, 162);
-      car(g, 570, 160, '#9b2b2b', { night: nt });
       if (nt) { lamps.push(lamp(g, 300, 162, 36), lamp(g, 440, 162, 36), lamp(g, 560, 162, 36)); }
       // дальше — двор 18-го дома, школа, Виталюр
       g.save(); g.translate(600, 0); yardDraw(g, !nt, lamps); g.restore();
@@ -2963,12 +2965,16 @@ function yardDraw(g, day, lamps, o = {}) {
   vitalur(g, 0, 0);
   for (const x of [94, 730]) { obj(g, x, 32, 24, 17, s => { BV(s, x + 2, 34, 19, 12, '#3a6fd6'); F(s, x + 3, 35, 17, .5, '#a8c8ff'); }); digit(g, 1, x + 6, 37, '#ffffff', 1); digit(g, 8, x + 12, 37, '#ffffff', 1); }
   const TR = day ? '#4a9440' : '#2f6a40', BS = day ? '#4a9a40' : '#2f6a40';
-  grass(g, 0, 1340, 140, 8, day ? '#4f9a3c' : '#2f5a3c');
-  pavement(g, 0, 1340, 148, 32, day ? '#8a857d' : '#56526a', '#3a3842');
-  for (let x = 51.5; x < 848; x += 106) obj(g, x - 9, 138, 18, 12, s => { for (let i = 0; i < 10; i += .5) F(s, x - 6 - i * .16, 139.5 + i, 12 + i * .32, .5, '#a89ca8', i % 5 === 4.5 ? -2 : 0); for (let i = 0; i < 9; i++) F(s, x - 5 + _hs(i, x) * 9, 140 + _hs(i, x, 2) * 8, 1.5, .5, '#a89ca8', i % 2 ? 1 : -1); }, '#4a3a58'); // дорожки к подъездам
+  grass(g, 0, 1340, 140, 6, day ? '#4f9a3c' : '#2f5a3c');
+  pavement(g, 0, 1340, 156, 24, day ? '#8a857d' : '#56526a', '#3a3842');
+  yardRoad(g, 0, 1340, 146, 10.5, day); // у дома газон, за ним проезд с машинами, и только потом двор
+  for (let x = 51.5; x < 848; x += 106) obj(g, x - 9, 138, 18, 9, s => { for (let i = 0; i < 7; i += .5) F(s, x - 6 - i * .16, 139.5 + i, 12 + i * .32, .5, '#a89ca8', i % 5 === 4.5 ? -2 : 0); for (let i = 0; i < 9; i++) F(s, x - 5 + _hs(i, x) * 9, 140 + _hs(i, x, 2) * 5, 1.5, .5, '#a89ca8', i % 2 ? 1 : -1); }, '#4a3a58'); // дорожки к подъездам
   obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); });
   // большие деревья растут на газоне у домов: их закрывают гаражи, машины, лавки и площадка
-  for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, 148, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: 0.9 - (i % 2) * .08 });
+  for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, 146, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: 0.9 - (i % 2) * .08 });
+  // машины стоят в проезде между подъездами: где гаражом, где диагональю
+  for (const [x, n, st, t] of [[74, 3, 26, 0], [562, 1, 40, .5], [602, 2, 40, .5], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 148, n, st, t);
+  for (const [x, view, c] of [[101, 'front', '#3a78c8'], [127, 'rear', '#e4e4f0'], [563, 'diag', '#4a8a6a'], [603, 'diag', '#2f4f8a'], [643, 'diag', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 154.5, c, { view, night: !day });
   tree(g, 92, 160, 54, TR, { trunk: '#5a3a28' });
   bench(g, 112, 162, '#5a2424');
   slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
@@ -2978,7 +2984,6 @@ function yardDraw(g, day, lamps, o = {}) {
   if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
   bush(g, 467, 151, 8, BS); bush(g, 498, 150, 7, BS);
   garage(g, 392, 155, 70, { label: 'ТП 2887' }); // стоит в глубине, за дорожкой
-  car(g, 606, 158, '#2b3a5a', { night: !day }); car(g, 643, 158, '#7a2430', { night: !day });
   bush(g, 726, 151, 9, BS); bush(g, 738, 150, 7, BS);
   bins(g, 818, 162);
   for (const x of [140, 402, 560, 756, 930, 1140]) lamps.push(lamp(g, x, 162, 36));
@@ -3345,7 +3350,7 @@ function sceneWinter() {
       bareTree(g, 40, 150, 60, { snow: true }); bareTree(g, 200, 150, 50, { snow: true }); bareTree(g, 450, 150, 58, { snow: true });
       pine(g, 620, 152, 40, true); pine(g, 760, 152, 46, true);
       car(g, 520, 162, '#3c4a5e', { snow: true }); car(g, 560, 162, '#8a8a8a', { snow: true });
-      bench(g, 700, 162, '#5a3a2a'); R(g, 700, 151, 18, 1, '#fff');
+      bench(g, 700, 162, '#5a3a2a'); R(g, 698, 147, 22, 1, '#fff');
       lamp(g, 150, 162, 34); lamp(g, 410, 162, 34); lamp(g, 680, 162, 34); lamp(g, 900, 162, 34);
     },
   });
@@ -3371,7 +3376,7 @@ function sceneToHill() {
       R(g, 0, 150, 860, 12, '#d9e1ed'); for (let x = 0; x < 860; x += 9) R(g, x, 155, 3, 1, '#c4cede');
       birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff');
       gazebo(g, 340, 162); R(g, 335, 133, 50, 2, '#ffffff');
-      bench(g, 420, 162, '#5a3a2a'); R(g, 420, 151, 18, 1, '#fff');
+      bench(g, 420, 162, '#5a3a2a'); R(g, 418, 147, 22, 1, '#fff');
       // дорога
       R(g, 520, 140, 100, 40, '#6a6a72'); R(g, 518, 140, 2, 40, '#c4c8d0'); R(g, 620, 140, 2, 40, '#c4c8d0');
       for (let yy = 143; yy < 180; yy += 6) R(g, 524, yy, 92, 3, '#e8ecf2');
@@ -5253,29 +5258,41 @@ function pxDragTube(g, a, cx) {
   const x0 = a.x - cx + d * 9, y0 = a.y - 7, x1 = t.x - cx - d * 8, y1 = a.y - 4, sag = moving ? .5 : 3, n = Math.ceil(Math.abs(x1 - x0) * 2);
   for (const o of [1, 0]) for (let i = 0; i <= n; i++) { const k = i / n, X = Q2(x0 + (x1 - x0) * k), Y = Q2(y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * sag); if (o) F(g, X - .5, Y - .5, 1.5, 2, HD_OUT); else F(g, X, Y, .5, 1, i % 4 < 2 ? '#ffb43a' : '#e8803a'); }
 }
-// рука тем же приёмом, что и спрайт: общий контур, свет слева-сверху, тень справа-снизу, край рукава отбивает тень на кожу
-const PX_HAND = ['#ffdab8', '#f8caa6', '#e09676', '#ba6058'];
+// рука вне спрайта (тянется, держится, несёт) рисуется в той же сетке и той же толщины, что руки на самом спрайте: контур в пиксель, тень на сгибе, манжета
+const PX_HAND = ['#ffe4c8', '#f8caa6', '#e6a082', '#b8685c'];
 const _limbC = new Map();
-function pxCloth(L) { // три тона одежды берём прямо со спрайта: рукав того же цвета, что и кофта
+function pxCloth(L) { // четыре тона одежды: основной берём со спрайта, свет и тени из той же рампы
   const key = JSON.stringify([L.id, L.top, L.jacket, L.winter]); let R = _limbC.get(key); if (R) return R;
-  const s = pxSprite(L, 'stand', 1), x0 = Math.round(s.ax) - 4, y0 = Math.round(s.fy) - 20, d = s.getContext('2d').getImageData(x0, y0, 8, 6).data, n = {}, lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const k = d[i] + ',' + d[i + 1] + ',' + d[i + 2]; n[k] = (n[k] || 0) + 1; }
-  const o = parseInt(HD_OUT.slice(1), 16), out = lum([o >> 16, o >> 8 & 255, o & 255]), T = Object.keys(n).map(k => k.split(',').map(Number)).filter(c => lum(c) > out + 14).sort((a, b) => n[b.join()] - n[a.join()]).slice(0, 5).sort((a, b) => lum(b) - lum(a)), hex = c => '#' + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1);
-  const m = T.reduce((b, c, i) => n[c.join()] > n[T[b].join()] ? i : b, 0); // основной тон — тот, которого на кофте больше всего
-  R = T.length > 2 ? [hex(T[Math.max(0, m - 1)]), hex(T[m]), hex(T[Math.min(T.length - 1, m + 1)])] : [1, 0, -2].map(k => natTone(_lift(L.winter ? (L.jacket || L.top) : L.top, .1), k)); _limbC.set(key, R); return R;
+  const s = pxSprite(Object.assign({}, L, { scarf: null, hat: null, id: L.id }), 'hang', 1), x0 = Math.round(s.ax) - 4, y0 = Math.round(s.fy) - 19, d = s.getContext('2d').getImageData(x0, y0, 8, 6).data, n = {}; let best = null;
+  const o = parseInt(HD_OUT.slice(1), 16), lum = (r, g, b) => r * .3 + g * .59 + b * .11, out = lum(o >> 16, o >> 8 & 255, o & 255);
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && lum(d[i], d[i + 1], d[i + 2]) > out + 14) { const k = '#' + ((1 << 24) + (d[i] << 16) + (d[i + 1] << 8) + d[i + 2]).toString(16).slice(1); n[k] = (n[k] || 0) + 1; }
+  const T0 = _lift(L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), t0 = hx(T0), far = c => { const q = hx(c); return Math.hypot(q[0] - t0[0], q[1] - t0[1], q[2] - t0[2]); }; // волосы, шарф и пуговицы в счёт не идут
+  for (const k in n) if (far(k) < 75 && (!best || n[k] > n[best])) best = k;
+  const b = best || _lift(L.winter ? (L.jacket || L.top) : L.top, .2); R = [_pxRich(b, 1.4), b, _pxRich(b, -1.3), _pxRich(b, -2.4)]; _limbC.set(key, R); return R;
 }
-function pxLimb(g, P, L, w) {
-  const C = pxCloth(L), bare = !(L.winter || L.sleeves === 'long'), hw = w - .5, seg = [];
-  for (let s = 0; s < 2; s++) { const [x0, y0] = P[s], [x1, y1] = P[s + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2)), side = Math.abs(y1 - y0) >= Math.abs(x1 - x0); for (let i = 0; i <= n; i++) seg.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, s === 1 && bare, s === 1 && bare && i < 2, side]); }
-  for (const [x, y, sk] of seg) { const q = sk ? hw : w; F(g, Q2(x - q / 2) - .5, Q2(y - q / 2), q + 1, q, HD_OUT); F(g, Q2(x - q / 2), Q2(y - q / 2) - .5, q, q + 1, HD_OUT); }
-  for (const [x, y, sk, cuff, side] of seg) { const q = sk ? hw : w, X = Q2(x - q / 2), Y = Q2(y - q / 2), T = sk ? k => PX_HAND[cuff ? 3 : k > 0 ? 0 : k < 0 ? 2 : 1] : k => C[k > 0 ? 0 : k < 0 ? 2 : 1]; if (side) { F(g, X, Y, q, .5, T(0)); F(g, X, Y, .5, .5, T(1)); F(g, X + q - .5, Y, .5, .5, T(-1)); } else { F(g, X, Y, .5, q, T(0)); F(g, X, Y, .5, .5, T(1)); F(g, X, Y + q - .5, .5, .5, T(-1)); } }
+const PX_ARMR = 1.45; // радиус руки спрайта в его пикселях
+function pxLimb(g, P, L, o = {}) { // P: плечо, локоть, кисть в единицах игры; o.from — с какой доли рисовать, o.hand — без кисти, если false
+  const C = pxCloth(L), bare = !(L.winter || L.sleeves === 'long'), Q = P.map(p => p.map(v => Math.round(v * 2))), S = new Map(), K = (x, y) => (y + 2000) * 5000 + x + 2000, l1 = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), l2 = Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1]), len = l1 + l2, sl = bare ? Math.min(6, len * .4) : len - 1, st = (o.from || 0) * len;
+  const add = (x, y, d, c) => { const k = K(x, y), w = S.get(k); if (!w || d <= w[2]) S.set(k, [x, y, d, c]); };
+  for (let s = 0; s < 2; s++) { const [x0, y0] = Q[s], [x1, y1] = Q[s + 1], dx = x1 - x0, dy = y1 - y0, LL = dx * dx + dy * dy || 1;
+    for (let y = Math.min(y0, y1) - 2; y <= Math.max(y0, y1) + 2; y++) for (let x = Math.min(x0, x1) - 2; x <= Math.max(x0, x1) + 2; x++) {
+      const q = clamp(((x - x0) * dx + (y - y0) * dy) / LL, 0, 1), ox = x - x0 - dx * q, oy = y - y0 - dy * q, d = Math.hypot(ox, oy), l = s * l1 + q * Math.sqrt(LL); if (d >= PX_ARMR || l < st) continue;
+      const u = ox * .55 + oy * .85, t = u < -.5 ? 0 : u > .5 ? 2 : 1, sk = l > sl; add(x, y, d, sk ? PX_HAND[l < sl + 1.1 ? 2 : t] : bare && l > sl - 1.1 ? C[3] : !bare && l > sl - 1.6 ? C[2] : Math.abs(l - l1) < 1 && u > -.6 ? C[Math.min(3, t + 1)] : C[t]);
+    } }
+  if (o.hand !== false) { const [hx, hy] = Q[2]; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) < 1.6) add(hx + x, hy + y, -1, PX_HAND[y > 0 ? 2 : y < 0 && x < 1 ? 0 : 1]); }
+  for (const [x, y] of S.values()) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!S.has(K(x + i, y + j))) F(g, (x + i) / 2, (y + j) / 2, .5, .5, HD_OUT);
+  for (const [x, y, , c] of S.values()) F(g, x / 2, y / 2, .5, .5, c);
 }
-// одна рука: плечо -> локоть -> кисть, тонкая и с такой же обводкой, как у спрайта
+// одна рука: плечо -> локоть -> кисть
 function pxArm(g, sx, sy, hx, hy, L, bend = 2) {
-  let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); const max = 11; if (d > max) { dx *= max / d; dy *= max / d; d = max; hx = sx + dx; hy = sy + dy; }
-  const k = bend * Math.max(0, 1 - d / max) + .6, ex = sx + dx / 2 - (dy / (d || 1)) * k * (dx >= 0 ? -1 : 1), ey = sy + dy / 2 + Math.abs(dx / (d || 1)) * k;
-pxLimb(g, [[sx, sy], [ex, ey], [hx, hy]], L, 2);
-  const X = Q2(hx - 1.25), Y = Q2(hy - 1.25); F(g, X, Y - .5, 2.5, 3.5, HD_OUT); F(g, X - .5, Y, 3.5, 2.5, HD_OUT); F(g, X, Y, 2.5, 2.5, PX_HAND[1]); F(g, X, Y, 1.5, .5, PX_HAND[0]); F(g, X + 2, Y + .5, .5, 2, PX_HAND[2]); F(g, X, Y + 2, 2, .5, PX_HAND[2]); // кисть со светом сверху и тенью снизу
+  let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); const max = 9; if (d > max) { dx *= max / d; dy *= max / d; d = max; hx = sx + dx; hy = sy + dy; }
+  const k = bend * Math.max(0, 1 - d / max) + .4, ex = sx + dx / 2 - (dy / (d || 1)) * k * (dx >= 0 ? -1 : 1), ey = sy + dy / 2 + Math.abs(dx / (d || 1)) * k;
+  pxLimb(g, [[sx, sy], [ex, ey], [hx, hy]], L);
+}
+// тянусь вверх: локоть уходит вперёд, предплечье поднимается рядом с головой и не закрывает лицо
+function pxReach(g, x, sy, hx, hy, L, d, near) {
+  if (hy > sy - 3.5 || (hx - x) * d < 1) return pxArm(g, x + (near ? -d : d) * 2.5, sy, hx, hy, L);
+  const q = near ? 0 : 3.5; if (!near) hy += 1.5; const k = clamp((sy - 3.5 - hy) / 3, 0, 1), ex = x + d * (6.5 + 2 * k + q), ey = sy + 1 - k, X = x + d * Math.max(8 + 1.5 * k + q, Math.min(near ? 11 : 13, (hx - x) * d)); pxLimb(g, [[x + d * 3.5, sy], [ex, ey], [X, Math.max(hy, sy - 7.5)]], L);
 }
 drawActor = function (g, a, cx) {
   if (a.tube) pxDragTube(g, a, cx);
@@ -5289,9 +5306,9 @@ drawActor = function (g, a, cx) {
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
-  if (!sitting) pxArm(g, x + a.dir * 2.5, sy, far[0] - cx, far[1], a.look); // дальняя рука — за телом
+  if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
   drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
-  pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look);
+  if (sitting) pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look); else pxReach(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true);
 };
 
 </script>
@@ -5545,12 +5562,44 @@ function pxCar(s, c, o = {}) { // 0..34 x 0..17, перед справа
   for (const cx of [7, 27]) { circ(s, cx - .5, 12, 3, '#241e2c'); circ(s, cx - .5, 12, 1.6, '#a8a4b8'); F(s, cx - .5, 11.5, 1, 1, '#4a4458'); F(s, cx - 1.5, 10.5, 1, .5, '#f0ecff'); }
   if (o.snow) { for (let i = 0; i < 17; i += .5) F(s, 7.5 + i, .5 - _hs(i * 2, 1) * .8, .5, 1.5, '#f4f8ff'); F(s, 25, 5.5, 6, 1, '#f4f8ff'); F(s, 2, 5.5, 4, 1, '#f4f8ff'); }
 }
-car = function (g, x, base, c, o = {}) { F(g, x - 3, base - .5, 34, 1.5, 'rgba(20,8,40,.4)'); obj(g, x - 4, base - 16, 38, 18, s => { s.translate(x - 3, base - 15.5); pxCar(s, _lift(c, .24), o); }); };
-bench = function (g, x, base, c = '#6a2a2a') {
-  c = _lift(shade(c, 22), .3); F(g, x - 1, base - .5, 20, 1, 'rgba(20,8,40,.35)');
-  obj(g, x - 2, base - 13, 22, 14, s => { for (const px of [1.5, 14.5]) { F(s, x + px, base - 12, 1.5, 12, '#4a4458'); F(s, x + px, base - 12, .5, 12, '#4a4458', 2); F(s, x + px - 1, base - .5, 3.5, .5, '#4a4458'); F(s, x + px - (px < 5 ? 1.5 : -1), base - 8, 2, 1, '#4a4458', 1); }
-    for (const [y, h] of [[-12, 2], [-9.5, 2], [-6, 1.5], [-4.5, 1]]) { BV(s, x - 1, base + y, 20, h, c, y === -4.5 ? -1 : 0); for (let i = 0; i < 4; i++) F(s, x + 1 + i * 5 + _hs(i, y), base + y + .5, 2, .5, c, -1); } });
+// тот же рисунок крупнее: каждая деталь заново ложится на сетку, поэтому пиксели остаются ровными
+const _big = (s, k, ox, oy) => ({ set fillStyle(c) { s.fillStyle = c; }, get fillStyle() { return s.fillStyle; }, set globalAlpha(a) { s.globalAlpha = a; }, get globalAlpha() { return s.globalAlpha; }, fillRect(x, y, w, h) { const a = Q2(ox + x * k), b = Q2(oy + y * k); s.fillRect(a, b, Math.max(.5, Q2(ox + (x + w) * k) - a), Math.max(.5, Q2(oy + (y + h) * k) - b)); } });
+const CAR_K = 1.22;
+car = function (g, x, base, c, o = {}) { // o.view: side — боком, front и rear — гаражом, diag — диагональю; x — левый край
+  const v = o.view || 'side', w = { side: 34, front: 20, rear: 20, diag: 30 }[v] * CAR_K; F(g, x, base - .5, w, 1.5, 'rgba(20,8,40,.4)');
+  obj(g, x - 2, base - 21, w + 5, 23, s => { const q = _big(s, CAR_K, x + .5, base - 15.5 * CAR_K); (v === 'side' ? pxCar : pxCarEnd)(q, _lift(c, .24), o); });
 };
+function pxCarEnd(s, c, o = {}) { // машина передом или задом к нам, 0..20 x 0..15; диагональю виден ещё и бок
+  const gl = o.night ? '#2c3560' : '#8cc4ec', rear = o.view === 'rear', D = o.view === 'diag', m = D ? 8 : 10, W1 = m - .5, row = (y, hw, col, k) => F(s, m - hw, y, hw * 2, .5, col, k);
+  if (D) for (let i = 0; i < 14; i += .5) { const x = m + W1 - .5 + i, u = -i * .12, roof = i < 10 ? 1.5 + (i > 7 ? (i - 7) * .8 : 0) : 5.5; // бок уходит назад
+    F(s, x, 6.5 + u, .5, 7, c, i < .5 ? -3 : -1); F(s, x, 6.5 + u, .5, .5, c, 2); F(s, x, 9.5 + u, .5, .5, c, -3); if (i < 11) { F(s, x, roof + u, .5, 6.5 - roof, c, 0); if (i > 1 && i < 9.5 && (i < 4.5 || i > 5.5)) F(s, x, Math.max(roof + 1, 2.5) + u, .5, 6 - Math.max(roof + 1, 2.5), gl, i < 2.5 ? 2 : 0); } if (i === 5 || i === 11) F(s, x, 7 + u, .5, 5.5, c, -3); if (i === 6.5) F(s, x, 8 + u, 1.5, .5, '#e8e4f0'); }
+  for (const cx of D ? [m - W1 + 1] : [m - W1 + 1, m + W1 - 4]) { F(s, cx, 11.5, 3, 4, '#241e2c'); F(s, cx + .5, 14, 2, .5, '#4a4458'); } if (D) { for (const cx of [m + W1 - 1, m + W1 + 8.5]) { const cy = cx > m + W1 + 2 ? 11.8 : 12.9; for (const [q, col] of [[2.6, '#241e2c'], [1.4, '#a8a4b8'], [.6, '#4a4458']]) for (let y = -q; y < q; y += .5) { const h = Math.sqrt(q * q - y * y) * .8; F(s, cx + 1 - h, cy + y, h * 2, .5, col); } } }
+  if (D) for (let y = 1; y < 6.5; y += .5) { const xr = m + m - 4 + (y - 1) * .42; F(s, xr, y, m + W1 - xr, .5, y < 1.5 || y > 5.5 ? c : gl, y < 1.5 ? 1 : y > 5.5 ? -1 : -1); } // переднее боковое стекло
+  for (let y = 1; y < 6.5; y += .5) row(y, m - 4 + (y - 1) * .42, c, y < 1.5 ? 3 : y < 2 ? 1 : 0); // крыша и стойки
+  for (let y = 2; y < 6; y += .5) row(y, m - 5 + (y - 2) * .42, gl, y < 3 ? 1 : y > 5 ? -1 : 0); for (let i = 0; i < 2.5; i += .5) F(s, m - 3.5 - i * .6, 2.5 + i, 1, .5, '#ffffff');
+  for (let y = 6.5; y < 13; y += .5) row(y, y < 7 ? W1 - .5 : W1, c, y < 7 ? 3 : y < 8.5 ? 1 : y > 11 ? -2 : 0);
+  F(s, m - W1 - 1, 5.5, 1.5, 1.5, c, -1); if (!D) F(s, m + W1 - .5, 5.5, 1.5, 1.5, c, -2); // зеркала
+  for (const d of [-1, 1]) { const x = d < 0 ? m - W1 + .5 : m + W1 - 4; F(s, x, 8.5, 3.5, 2, rear ? '#e8383c' : '#ffe9a0'); F(s, x + .5, 8.5, 1.5, 1, rear ? '#ff9a90' : '#ffffff'); }
+  if (rear) { F(s, m - 4, 7.5, 8, .5, c, -2); } else { F(s, m - 4, 9, 8, 1.5, '#2a2434'); for (let i = 0; i < 8; i += 1.5) F(s, m - 4 + i, 9, .5, 1.5, '#8a86a0'); }
+  F(s, m - W1, 11.5, W1 * 2, 1.5, '#5a5468'); F(s, m - W1, 11.5, W1 * 2, .5, '#8a86a0'); F(s, m - 2.5, 11.5, 5, 1.5, '#f4f0ff'); F(s, m - 1.5, 12, 3, .5, '#4a4458');
+  if (o.snow) { for (let i = -m + 4; i < m - 4; i += .5) F(s, m + i, .5 - _hs(i * 2 + 40, 1) * .8, .5, 1.5, '#f4f8ff'); F(s, m - W1 + 1, 6, W1 * 2 - 2, 1, '#f4f8ff'); if (D) for (let i = 0; i < 9; i += .5) F(s, m + W1 - .5 + i, .5 - i * .12, .5, 1.5, '#f4f8ff', -1); }
+}
+const BENCH_K = 1.22;
+bench = function (g, x, base, c = '#6a2a2a') {
+  c = _lift(shade(c, 22), .3); F(g, x - 3, base - .5, 24, 1, 'rgba(20,8,40,.35)');
+  obj(g, x - 5, base - 17, 28, 18, s0 => { const s = _big(s0, BENCH_K, x + 9, base); // середина на том же месте
+    for (const px of [-7.5, 5.5]) { F(s, px, -12, 1.5, 12, '#4a4458'); F(s, px, -12, .5, 12, '#4a4458', 2); F(s, px - 1, -.5, 3.5, .5, '#4a4458'); F(s, px - (px < 0 ? 1.5 : -1), -8, 2, 1, '#4a4458', 1); }
+    for (const [y, h] of [[-12, 2], [-9.5, 2], [-6, 1.5], [-4.5, 1]]) { BV(s, -10, y, 20, h, c, y === -4.5 ? -1 : 0); for (let i = 0; i < 4; i++) F(s, -8 + i * 5 + _hs(i, y), y + .5, 2, .5, c, -1); } });
+};
+// проезд вдоль дома: асфальт, бордюры, следы шин; зимой укатанный снег
+let yardSnow = false;
+function yardRoad(g, x0, w, y, h, day) {
+  const A = yardSnow ? '#a4b2d2' : day ? '#8a8698' : '#4e4c66', B = yardSnow ? '#e4ecfa' : '#b4aabc';
+  F(g, x0, y, w, h, A); for (let i = 0; i < w * h / 14; i++) F(g, x0 + _hs(i, 1, 31) * (w - 2), y + 1 + _hs(i, 2, 31) * (h - 2), 1 + _hs(i, 3, 31) * 1.5, .5, A, _hs(i, 4, 31) < .5 ? -1 : 1);
+  if (yardSnow) for (const q of [h - 3, h - 1.5]) for (let x = 0; x < w; x += .5) if (_hs(Math.floor(x / 3), q, 32) > .25) F(g, x0 + x, y + q, .5, .5, A, -2);
+  for (const [q, k] of [[0, 0], [h - 1.5, 1]]) { F(g, x0, y + q, w, 1.5, B, k); F(g, x0, y + q, w, .5, B, 2); F(g, x0, y + q + 1.5, w, .5, A, -3); if (!yardSnow) for (let x = 0; x < w; x += 12) F(g, x0 + x, y + q, .5, 1.5, B, -3); }
+}
+function yardLines(g, x, y, n, step, tilt, h = 6) { if (!yardSnow) for (let i = 0; i <= n; i++) for (let q = 0; q < h; q += .5) F(g, Q2(x + i * step + tilt * q), y + q, .5, .5, '#e8e4f0', -1); } // разметка мест
 let _lampLog = null; // лампы сцены, которая сейчас рисуется
 lamp = function (g, x, base, h = 34, style = 'bar') {
   F(g, x - 2, base - .5, 6, 1, 'rgba(20,8,40,.35)');
@@ -6224,7 +6273,7 @@ function sceneHomeWinter() {
   bush = (g, x, y, r) => pxSnowCap(g, x - r, y - 2, r * 2);
   const c0 = car; car = (g, x, y, col, o = {}) => c0(g, x, y, col, Object.assign({}, o, { snow: true, night: true }));
   let sc;
-  try { sc = sceneHome({ night: true }); } finally { [grass, pavement, tree, bigTree, bush, car, birch] = keep; }
+  try { yardSnow = true; sc = sceneHome({ night: true }); } finally { yardSnow = false; [grass, pavement, tree, bigTree, bush, car, birch] = keep; }
   sc.weather = makeWeather('snow'); sc.snow = true;
   return sc;
 }
@@ -6235,7 +6284,7 @@ sceneToHill = function () {
       building(g, 6, 142, 66, 124, NB([{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], { balc: 2, seed: 1 })); building(g, 72, 142, 54, 108, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 2 })); building(g, 126, 142, 92, 128, NB([{ f: .22, c: '#9e3f39' }, { f: .48, c: '#f0ebe2' }, { f: .3, c: '#dcb68c' }], { balc: 3, seed: 3 })); building(g, 218, 142, 62, 100, NB([{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], { seed: 4 }));
       F(g, 850, 152, 260, 28, '#1a1c48'); for (let k = 0; k < 46; k++) { const x = 862 + (k * 37) % 230, y = 154 + (k * 11) % 24; F(g, x, y, 2, 2, k % 3 ? '#ffc870' : '#8a9af0'); F(g, x, y, 2, .5, '#fff4c8'); } for (let k = 0; k < 9; k++) pine(g, 900 + k * 24, 180, 22, true);
       const [sn, sg] = mkHD(860, H); pxSnow(sg, 860, 141, 39); g.drawImage(sn, 0, 0, 860, H);
-      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162); for (let i = 0; i < 9; i += .5) { const ww = 25 - (i + 1) * 1.55; F(g, 360 - ww - .5 + (i > 6 ? _hs(i, 1) * 3 : 0), 162 - 30 - i, ww * 2 + 1, .5, '#f4f8ff', i < 1 ? -1 : 0); } bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 419, 150, 20);
+      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162); for (let i = 0; i < 9; i += .5) { const ww = 25 - (i + 1) * 1.55; F(g, 360 - ww - .5 + (i > 6 ? _hs(i, 1) * 3 : 0), 162 - 30 - i, ww * 2 + 1, .5, '#f4f8ff', i < 1 ? -1 : 0); } bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 417, 147.5, 24);
       pxRoadV(g, 520, 100, 140, true);
       const zebraSign = (x, y, b) => obj(g, x - 9, y - 2, 20, b - y + 3, s => { BV(s, x, y + 12, 2.5, b - y - 12, '#8a86a4'); BV(s, x - 7, y, 16, 14, '#3a6fd6'); for (let i = 0; i < 10; i += .5) F(s, x + 1 - i * .55, y + 2 + i, i * 1.1 + .5, .5, '#ffffff'); F(s, x + .5, y + 5, 1.5, 2, HD_OUT); F(s, x - .5, y + 7, 2.5, 2.5, HD_OUT); F(s, x - 1.5, y + 9.5, 1.5, 2, HD_OUT); F(s, x + 1.5, y + 9.5, 1.5, 2, HD_OUT); });
       zebraSign(516, 98, 162);
@@ -6771,12 +6820,9 @@ function drawYorik(g, x, y, t, o = {}) {
   if (o.chew) pxLeaf(g, d > 0 ? x + 8.6 * z : x - 8.6 * z - 3, Q2(y - 6.6 * z) - 1 + chew * .5, '#f08a2a', 1); // листок во рту
 };
 // вис на ветке: руки уходят вверх за головой, из-за волос видны предплечья, пальцы лежат поверх ветки
-function pxHangArms(g, x, sy, grip, L) { // руки над головой: рукав, голое предплечье и кисть, обхватившая ветку сверху
-  for (const [d, hx] of [[-1, grip.l], [1, grip.r]]) { const ex = x + d * 7, ey = sy - 4; pxLimb(g, [[x + d * 4, sy], [ex, ey], [hx, grip.y + 2]], L, 2.5); }
-  for (const [d, hx] of [[-1, grip.l], [1, grip.r]]) {
-    const X = Q2(hx - 1.5), Y = Q2(grip.y - 1); F(g, X, Y - .5, 3, 4, HD_OUT); F(g, X - .5, Y, 4, 3, HD_OUT); // пальцы лежат на ветке
-    F(g, X, Y, 3, 3, PX_HAND[1]); F(g, X, Y, 2.5, .5, PX_HAND[0]); F(g, X + 1, Y + 1, .5, 1.5, PX_HAND[2]); F(g, X + 2, Y + 1, .5, 1.5, PX_HAND[2]); F(g, X, Y + 2.5, 3, .5, PX_HAND[2]); F(g, X + .5, Y + 3, 2, .5, PX_HAND[3]);
-  }
+function pxHangArms(g, x, sy, grip, L) { // руки над головой той же толщины, что у спрайта; кисть обхватывает ветку
+  for (const [d, hx] of [[-1, grip.l], [1, grip.r]]) pxLimb(g, [[x + d * 3, sy], [x + d * 6.5, sy - 4.5], [hx, grip.y + 1.5]], L, { hand: false });
+  for (const hx of [grip.l, grip.r]) { const X = Q2(hx) - 1, Y = Q2(grip.y) - .5; F(g, X, Y - .5, 2.5, 3.5, HD_OUT); F(g, X - .5, Y, 3.5, 2.5, HD_OUT); F(g, X, Y, 2.5, 2.5, PX_HAND[1]); F(g, X, Y, 2, .5, PX_HAND[0]); F(g, X + .5, Y + .5, .5, 1.5, PX_HAND[2]); F(g, X + 1.5, Y + .5, .5, 1.5, PX_HAND[2]); F(g, X, Y + 2, 2.5, .5, PX_HAND[2]); } // пальцы лежат на ветке
 }
 // ---- осенние листья ----
 const LEAFC = ['#e88a2a', '#d0482e', '#f0c040', '#c4601e', '#e8a83a'];
@@ -6876,18 +6922,10 @@ function pxSnowman(g, x, y, st) {
 function pxSnowFoot(g, x, y, w) { // основание вросло в снег: низкий неровный бугорок
   for (let i = -w; i < w; i += .5) { const h = Q2((1 - (i / w) ** 2) * 2.2 + _hs(Math.floor(i), 3, 7) * .8); F(g, x + i, y + 1.5 - h, .5, h, i < -w * .3 ? '#e8f0fe' : i < w * .4 ? '#ccdaf8' : '#a8b8ea'); F(g, x + i, y + 1.5 - h, .5, .5, i < w * .4 ? '#ffffff' : '#ccdaf8'); }
 }
-// вторая скульптура: сугроб закрыт фанерой с надписью, что за ней слепили, остаётся за кадром
-const PX_CENS = ['1010 1010 1010 1010 1010 1111 0001', '1111 1000 1000 1110 1000 1111 0000', '1001 1001 1001 1111 1001 1001 0000', '1110 0001 0001 0110 0001 1110 0000', '1001 1001 1001 0111 0001 1110 0000', '1110 1001 1001 1110 1000 1000 0000', '0110 1001 1001 1111 1001 1001 0000'].map(l => l.split(' '));
+// вторая скульптура: большая бесформенная куча из нескольких комьев, что в ней увидели ребята, остаётся за кадром
 function pxSnowJoke(g, x, y) {
   pxSnowShade(g, x, y, 13);
-  objC('snjoke', g, x - 19, y - 32, 39, 36, s => {
-    pxSnowPaint(s, 4, 3, 31, 33, [[11.5, 29, 6], [27, 29.5, 6.5], [19.5, 24, 11.5]]);
-    for (const q of [9, 28.5]) { BV(s, q, 12, 2, 22, '#8a5a3c'); for (let i = 0; i < 22; i += 3) F(s, q + .5, 13 + i, .5, 1.5, '#8a5a3c', -2); } // колья
-    BV(s, 2.5, 13, 34, 11, '#d0a060'); for (let i = 0; i < 34; i += .5) for (const q of [2.5, 5, 8]) if (_hs(Math.floor(i / 3), q, 5) > .45) F(s, 2.5 + i, 13 + q, .5, .5, '#d0a060', -1); // доска с волокнами
-    for (const [i, j] of [[4, 14], [34, 14], [4, 22], [34, 22]]) F(s, i, j, 1, 1, '#5a5a78');
-    PX_CENS.forEach((G, n) => G.forEach((r, j) => { for (let i = 0; i < 4; i++) if (r[i] === '1') F(s, 5.5 + n * 4.1 - (n * 4.1 % .5) + i * .8 - (i * .8 % .5), 15 + j * 1, 1, 1, '#c0202c', j < 1 ? 1 : 0); }));
-    for (let i = 0; i < 34; i += .5) { const h = 1 + _hs(Math.floor(i / 2), 4, 9) * 1.2; F(s, 2.5 + i, 13 - Q2(h), .5, Q2(h), '#eef4ff', i > 24 ? -1 : 0); } // снег на кромке
-  });
+  objC('snjoke', g, x - 17, y - 26, 35, 30, s => { for (const o of [0, .5, 1]) line(s, 27 + o, 24, 31 + o, 6, '#a06a40'); BV(s, 29, 4, 6, 1.5, '#8a5a3c'); pxSnowPaint(s, 1, 1, 33, 29, [[9, 21, 7], [26, 21.5, 6.5], [17, 17, 9.5], [20.5, 10.5, 6]]); }); // рядом воткнута лопата
   pxSnowFoot(g, x, y, 13);
 }
 // мы вдвоём поднимаем голову снеговика: всё собирается в пикселях самих спрайтов и увеличивается целиком
@@ -9511,9 +9549,16 @@ function pxaShow(a, kind, sec) {
 // питомец сидит на согнутой руке у груди: предплечье и ладонь держат его снизу, вторая рука свободна
 function pxaPet(g, a, cx, t, o = {}) {
   const d = a.dir, X = Math.round((a.x - cx) * 2) / 2, y = Math.round(a.y) - 3.5 - (a.isMoving ? 0 : Math.round(Math.sin(t * 2)) * .5); drawYorik(g, X - 4 * d, y, t, Object.assign({ k: .56 }, o, { dir: d, hop: false }));
-  const C = _lift(a.look.top, .16), P = [[-7, -4], [-6, -1.5], [-3, 0], [-.5, 0]], pt = (u, v, r, c) => F(g, Q2(X + d * u - r), Q2(y + v - r), r * 2, r * 2, c);
-  for (const q of [0, 1, 2]) for (let i = 0; i < 3; i++) for (let k = 0; k <= 1; k += .1) { const u = P[i][0] + (P[i + 1][0] - P[i][0]) * k, v = P[i][1] + (P[i + 1][1] - P[i][1]) * k; if (q === 0) pt(u, v, 1.25, HD_OUT); else if (q === 1) pt(u, v, .75, _lift(a.look.top, -.04)); else pt(u, v - .25, .5, C); }
-  pt(.75, -.25, 1.5, HD_OUT); pt(.75, -.25, 1, '#f4c8a6'); F(g, Q2(X + d * .75 - 1), Q2(y + .25), 2, .5, '#dc9a80'); // ладонь под грудкой
+  if (o.cut) g.globalCompositeOperation = 'destination-out';
+  pxLimb(g, [[X - 3.5 * d, Math.round(a.y) - 9.5], [X - 5 * d, Math.round(a.y) - 7], [X - .5 * d, Math.round(a.y) - 4.5]], a.look, { from: .45 }); // предплечье и ладонь под грудкой: та же рука, что на спрайте
+  g.globalCompositeOperation = 'source-over';
+}
+// закатный свет красит серую шерсть в песочную: возвращаю Ерику его тёмно-серый цвет, рукав и ладонь не трогаю
+let _petB = null;
+function pxaPetGrey(g, a, cx, t, o, k) {
+  if (!_petB) { _petB = document.createElement('canvas'); _petB.width = W * 2; _petB.height = H * 2; }
+  const c = _petB, b = c.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, c.width, c.height); b.setTransform(2, 0, 0, 2, 0, 0);
+  pxaPet(b, a, cx, t, Object.assign({ cut: true }, o)); const al = g.globalAlpha, sm = g.imageSmoothingEnabled; g.globalAlpha = al * k; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, W, H); g.globalAlpha = al; g.imageSmoothingEnabled = sm;
 }
 // шапка: снятая того же цвета, что на голове; на дереве лежит на ветке, а листья закрывают её край
 function pxaHat(g, x, y, tilt = 0) {
@@ -10489,7 +10534,7 @@ function pxKissShadow(g) {
 // рисует нас двоих в сетке спрайтов: на лестнице и крупно это одни и те же человечки
 // ткани те же, что на спрайтах: от тёмной складки к блику
 const PP = { tee: ['#191430', '#26213e', '#343152', '#464467', '#5c5c84', '#8686a6'], pants: ['#1c1838', '#28254c', '#343464', '#444679', '#585a96', '#7476ae'], blouse: ['#7c5a70', '#ab8c90', '#cfbcae', '#e8dccb', '#f8f0e2', '#ffffff'], jeans: ['#3a4690', '#5872b6', '#7898cc', '#98bcde', '#b8daec', '#dcf2f6'], skin: ['#a04c50', '#c87864', '#e8a484', '#f8caa6', '#ffdcbc', '#ffecd4'], shoe: ['#6c6498', '#a49cc8', '#ccc8e2', '#ececf8', '#ffffff', '#ffffff'] };
-function pxPair(cv, k, kissed, t, faces, deep = 1) { // deep: контраст ткани, на ярком свету лестницы он выше
+function pxPair(cv, k, kissed, t, faces, deep = 1, hug = 0) { // deep: контраст ткани, на ярком свету лестницы он выше
   const c = cv.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, 128, 72); c.imageSmoothingEnabled = false;
   const dot = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
   // деталь тела: цепочка отрезков [x0, y0, r0, x1, y1, r1]; объём со светом слева сверху, складки поперёк, тёмная обводка
@@ -10530,16 +10575,18 @@ function pxPair(cv, k, kissed, t, faces, deep = 1) { // deep: контраст �
   for (let x = 66; x < nx - 4; x += 2) dot(x, 51 - (x - 62) * .14, PP.jeans[1]); dot(nx, 48, PP.jeans[1], 3); dot(nx + 3, 47, PP.jeans[1]); // шов и карман
   part(PP.blouse, [[nx, 37.5 + bob, 3.9, nx + .5, 41.6, 3.9]], { folds: [[3.6, 2.4, 1], [6, -1.8, 1.1]] });
   dot(nx - 2, 34 + bob, PP.blouse[5], 3); for (let y = 36 + bob; y < 44; y++) dot(nx - 2, y, y % 2 ? '#b0605c' : PP.blouse[2]); for (let i = -3; i < 4; i++) dot(nx + i, 45, PP.blouse[i > 1 ? 1 : 2]);
-  // моя рука: короткий рукав, голое предплечье, ладонь у неё на талии
-  { const ex = mx + 5, ey = 45; part(PP.skin, [[mx + 3, 43, 1.7, ex, ey, 1.6], [ex, ey, 1.6, nx - 2, 45 + bob, 1.4]]); dot(nx - 3, 44 + bob, PP.skin[4], 2); dot(nx - 1, 45 + bob, PP.skin[1]); dot(nx - 2, 46 + bob, PP.skin[1], 2);
-    part(PP.tee, [[mx - .5, 39.5, 2.4, mx + 2.5, 43, 2.2]], { b: .5, folds: [[4.6, 0, 1.6]] }); }
+  // моя рука: до поцелуя опирается на ступеньку, после поцелуя обнимает Настю за талию
+  const mine = () => { const w = hug, hx = lerp(mx - 4, nx + 3, w), hy = lerp(50, 43 + bob, w), ex = lerp(mx - 3.5, mx + 5, w), ey = lerp(45, 45.5, w), x = Math.round(hx), y = Math.round(hy); part(PP.skin, [[lerp(mx - 2, mx + 1, w), 42, 1.6, ex, ey, 1.5], [ex, ey, 1.5, hx, hy, 1.3]]); dot(x - 1, y - 1, PP.skin[4], 2); dot(x + 1, y, PP.skin[1]); dot(x, y + 1, PP.skin[1], 2);
+    part(PP.tee, [[mx - .5, 39.5, 2.4, lerp(mx - 2.5, mx + 2, w), 43, 2.2]], { b: .5, folds: [[4.2, 0, 1.6]] }); };
+  if (hug < .15) mine();
   // её рука идёт из ближнего плеча, локоть чуть вниз, ладонь у меня на плече
   { const sx = nx + .5, sy = 38 + bob, hx = mx + 4, ex = (sx + hx) / 2 + 1, ey = 41.5 + bob * .5; part(PP.skin, [[hx + 2, 39, 1.4, hx - 1.5, 38, 1.4]]); dot(hx - 3, 39, PP.skin[1], 2);
     part(PP.blouse, [[sx, sy, 2.2, ex, ey, 1.7], [ex, ey, 1.7, hx + 3, 39.2, 1.5]], { b: .2, folds: [[(sx - ex) - 1, 1, 1], [(sx - ex) + 2, -1, 1]] }); dot(hx + 2, 38, PP.blouse[1], 1, 3); }
+  if (hug >= .15) mine();
 }
-function pxKissPair(g, k, kissed, t) {
+function pxKissPair(g, k, kissed, t, hug = 0) {
   if (!_kissC) { _kissC = document.createElement('canvas'); _kissC.width = 128; _kissC.height = 72; }
-  pxPair(_kissC, k, kissed, t); pxKissLight(_kissC.getContext('2d'));
+  pxPair(_kissC, k, kissed, t, null, 1, hug); pxKissLight(_kissC.getContext('2d'));
   g.save(); g.imageSmoothingEnabled = false; pxKissShadow(g); g.fillStyle = 'rgba(24,8,44,.5)'; g.fillRect(137, 125, 65, 2.5); g.fillRect(142, 140, 90, 2.5); g.drawImage(_kissC, 0, 0, 320, 180); g.restore();
 }
 // сердечки в том же мелком пикселе: блик, объём и обводка
@@ -10978,7 +11025,7 @@ function reachTo(a, x, y, dur = 0.55, atPeak) {
     const f = dt => {
       t += dt / dur; const k = Math.min(1, t < .4 ? t / .4 : t < .7 ? 1 : (1 - t) / .3);
       const hx = a.x + (x - a.x) * k, hy = a.y - 6 + (y - (a.y - 6)) * k;
-      a.gest = { near: [hx, hy], far: [hx - d * 2, hy + 1] };
+      a.gest = { near: [hx, hy], far: [a.x + d * 4, a.y - 5] }; // тянется одна рука, вторая остаётся у тела
       if (!done && t >= .45) { done = true; if (atPeak) atPeak(); }
       if (t >= 1) { frameHooks.delete(f); a.gest = null; res(); }
     };
@@ -11689,14 +11736,14 @@ async function yorikScene() {
   await walkTo(sn, 250, 50); await goInto('stairs', sn);
   await wait(1.4);
   let held = true; sn.x = 256; sn.hold = null; sn.carry = true; sn.pet = true; // Ерик у неё на руках уже в дверях
-  overlayHook = (g, cx, t) => { if (!held || sn.hidden || sn.far && sn.far < .995) return; // Ерик у неё на руках так же, как потом на улице
-    pxaPet(g, sn, cx, t);
+  itemHook = (g, cx) => { if (!held || sn.hidden || sn.far && sn.far < .995) return; // Ерик у неё на руках так же, как потом на улице, под тем же светом
+    pxaPet(g, sn, cx, T);
   };
   sfx('squeak', { d: .7 }); await comeOut('stairs', sn);
   await walkTo(sn, 205, 40); face(sn, sm); face(sm, sn);
   await talk([['Настя', 'Знакомься. Это Ерик. Моя шиншилла.', 'happy'], ['Я', 'Ничего себе. Он такой мягкий.', 'awe'], ['Ерик', 'Пи-пи?', 'wow'], ['Настя', 'Пойдём гулять? Ему полезно на свежем воздухе.', 'happy']]);
   sfx('door_metal', { d: .3, v: .6 }); await fade(1, false, 0.5); closeDlg();
-  held = false; sn.pet = false; overlayHook = null;
+  held = false; sn.pet = false; itemHook = null;
   // двор осенью
   setScene(rich(sceneHerHouse(), 'sunset'), 54);
   scene.weather = makeWeather('leaves');
@@ -11706,9 +11753,10 @@ async function yorikScene() {
   const tick = dt => tt += dt; frameHooks.add(tick);
   const leaves = [];
   overlayHook = (g, cx) => {
+    pxaPetGrey(g, fn, cx, tt, { chew: yk.chew }, .72);
     for (const l of leaves) { const k = Math.min(1, l.t); pxLeaf(g, l.x - cx, l.y - Math.sin(k * 3.14) * 6, l.c, 1); }
-    yk.x = fn.x + 1.5 * fn.dir; pxaPet(g, fn, cx, tt, { chew: yk.chew });
   };
+  itemHook = (g, cx) => { yk.x = fn.x + 1.5 * fn.dir; pxaPet(g, fn, cx, tt, { chew: yk.chew }); };
   sfx('squeak', { d: .9 }); await fade(0, false, 0.5);
   await talk([[null, 'Мы вынесли Ерика на улицу. Настя держала его на руках.'], ['Настя', 'Я его на землю не ставлю. Он у меня не очень здоровый, ему нельзя простужаться.'], ['Настя', 'Зато листья с деревьев ему можно. Попробуй покормить.', 'happy']]);
   for (let k = 0; k < 3; k++) {
@@ -11740,7 +11788,7 @@ async function yorikScene() {
     ['Я', 'Пока, Насть. Пока, Ерик.'],
   ]);
   await fade(1, false, 0.8); closeDlg();
-  frameHooks.delete(tick); overlayHook = null;
+  frameHooks.delete(tick); overlayHook = itemHook = null;
 }
 
 
@@ -12058,7 +12106,7 @@ async function treeStunt(hm, hn, ids) {
   const hook = overlayHook;
   // тело висит под веткой, руки уходят вверх за головой; по ветке продвигаюсь перехватами
   hm.x = 468; hm.pose = 'hang'; hm.grip = { l: 461.5, r: 474.5, y: BY }; sfx('branch');
-  for (const st of [1, 2, 3]) for (const side of ['r', 'l']) { sfx('cloth', { v: .8 }); if (side === 'l') sfx('branch', { v: .6 }); const g0 = hm.grip[side], x1 = hm.x, l1 = hm.lift, l2 = Math.min(-38, l1 + 4); let q = 0; await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .22); hm.grip[side] = g0 + 6 * q; hm.x = x1 + 3 * q; hm.lift = l1 + (l2 - l1) * q; if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); sfx('card'); }
+  for (const st of [1, 2, 3]) for (const side of ['r', 'l']) { sfx('cloth', { v: .8 }); if (side === 'l') sfx('branch', { v: .6 }); const g0 = hm.grip[side], x1 = hm.x, l1 = hm.lift, l2 = Math.min(-43, l1 + 4); let q = 0; await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .22); hm.grip[side] = g0 + 6 * q; hm.x = x1 + 3 * q; hm.lift = l1 + (l2 - l1) * q; if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); sfx('card'); }
   const HX = hm.x;
   await talk([['Даник', 'Ха-ха, смотрите, он повис!'], ['Даша', 'Как обезьяна на ветке!', 'laugh']]);
   t = 0;
@@ -12069,7 +12117,7 @@ async function treeStunt(hm, hn, ids) {
   hm.grip = null; hm.pose = 'stand'; sfx('whoosh'); sfx('leaves', { v: .7 });
   t = 0;
   const x0 = hm.x;
-  await new Promise(r => { const f = dt => { t += dt / 0.5; const k = Math.min(1, t); hm.lift = -Math.round(38 * (1 - k * k)); hm.x = x0 + 10 * k; if (k >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  await new Promise(r => { const f = dt => { t += dt / 0.5; const k = Math.min(1, t); hm.lift = -Math.round(43 * (1 - k * k)); hm.x = x0 + 10 * k; if (k >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   hm.lift = 0; sfx('thud'); sndStep('concrete', { v: 1.4 });
   const dust = { t: 0 };
   const hook2 = overlayHook;
@@ -12538,9 +12586,9 @@ async function ch6() {
   m.pose = 'sit';
   // крупный план
   await fade(1, false, 0.5);
-  const ks = { k: 0, kiss: false }, hearts = [];
+  const ks = { k: 0, kiss: false, hug: 0 }, hearts = [];
   overlayHook = g => {
-    pxKissBg(g); pxKissPair(g, ks.k, ks.kiss, T);
+    pxKissBg(g); pxKissPair(g, ks.k, ks.kiss, T, ks.hug);
     for (const h of hearts) { const u = (T - h.t) / h.d; if (u > 0 && u < 1) cnHeart(g, h.x + Math.sin(u * 5 + h.p) * 5, h.y - u * 70, h.r, u < .1 ? u * 10 : Math.min(1, (1 - u) * 2.2)); }
   };
   await fade(0, false, 0.6);
@@ -12551,7 +12599,8 @@ async function ch6() {
   await animT(1.6, k => { ks.k = k; }); await wait(.12); // тянемся друг к другу и закрываем глаза
   ks.kiss = true; sfx('kiss'); sfx('heart');
   for (let i = 0; i < 16; i++) hearts.push({ x: i % 2 ? 62 + Math.random() * 50 : 208 + Math.random() * 44, y: 90 + Math.random() * 60, t: T + Math.random() * 1.6, d: 2 + Math.random() * 1.2, p: Math.random() * 6, r: [4, 5, 7][i % 3] });
-  await wait(2.6);
+  await wait(.7); sfx('cloth'); await animT(.6, k => { ks.hug = k * k * (3 - 2 * k); }); // после поцелуя обнимаю её за талию
+  await wait(1.9);
   await fade(1, true, 1.4);
   overlayHook = null;
   await wait(0.6);
