@@ -6279,6 +6279,34 @@ function pxEuroopt(g, ev) {
   });
   text(g, 'евроопт', 886, 106, '#40e070', 14); text(g, ev ? 'ВЕСНА' : 'ЛЕТО', 1031, 106, '#ffffff', 8);
 }
+// песчаная площадка: косая проекция, как у домов рядом (дальний край уходит вправо). [левый x, правый x, y] дальнего и ближнего края
+function pxSand(g, [al, ar, ay], [bl, br, by], cut = 0) {
+  const S = '#e2b87c', D1 = '#d3a468', D2 = '#bd8c56', LT = '#f2d29c', H0 = by - ay, L = y => al + (bl - al) * (y - ay) / H0, R = y => ar + (br - ar) * (y - ay) / H0;
+  const nz = (v, k) => Math.sin(v * .9 + k) * 1.1 + Math.sin(v * .37 + k * 2) * 1.6, dx = (al + ar - bl - br) / 2 / H0;
+  for (let y = ay - 2; y < by + 2; y += .5) { // край неровный: песок рассыпан по траве
+    const t = clamp((y - ay) / H0, 0, 1), o = y < ay ? (ay - y) * 9 : y > by ? (y - by) * 11 : 0, l = Q2(L(y) - 3 + nz(y, 1) + o), r = Q2(R(y) + 3 + nz(y, 4) - o); if (r <= l) continue;
+    F(g, l, y, r - l, .5, t < .1 ? D1 : S); F(g, l, y, 1.5 + _hs(y, 1) * 2, .5, D2); F(g, r - 1.5 - _hs(y, 2) * 2, y, 1.5 + _hs(y, 2) * 2, .5, D2);
+    if (cut) continue; for (let k = 0; k < 3; k++) { if (_hs(y, k, 7) < .45) F(g, l - 1 - _hs(y, k, 8) * 6, y, 1, .5, D1); if (_hs(y, k, 9) < .45) F(g, r + _hs(y, k, 10) * 6, y, 1, .5, D1); }
+  }
+  for (const [y, q] of [[ay - 1.5, 0], [by + 1.5, 1]]) if (!(cut && q)) for (let x = (q ? bl : al) + 6; x < (q ? br : ar) - 6; x += .5) { const n = nz(x * .35, q * 3 + 2); if (n > .3) F(g, x, q ? y : y - n * .5, .5, n * .5 + .5, q ? D1 : D2); }
+  const at = (u, v) => [L(ay + v * H0) + u * (R(ay + v * H0) - L(ay + v * H0)), ay + v * H0];
+  // разрытый песок: ямки со светлым краем, мелкая рябь и следы ног
+  for (let i = 0; i < (br - bl) * .55; i++) { const [x, y] = at(.02 + _hs(i, 1, 41) * .95, .05 + _hs(i, 2, 41) * .9), n = _hs(i, 3, 41), w = 1.5 + n * 4 * (.6 + (y - ay) / H0 * .6); F(g, x, y, w, .5, n < .55 ? D1 : LT); if (n > .8) { F(g, x + .5, y + .5, w - 1, .5, D2); F(g, x, y + 1, w, .5, LT); } }
+  for (let k = 0; k < (br - bl) / 34; k++) for (let i = 0; i < 6; i++) { const [x, y] = at(.08 + _hs(k, 5, 42) * .7 + i * 5 / (br - bl), .2 + _hs(k, 6, 42) * .6 + (i % 2) * .07); F(g, x, y, 2, 1, D2); F(g, x, y + 1, 2, .5, LT); }
+  // разметка лентой, местами её присыпало
+  const line = (u0, v0, u1, v1) => { const [x0, y0] = at(u0, v0), [x1, y1] = at(u1, v1), n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2), flat = Math.abs(x1 - x0) > Math.abs(y1 - y0) * 3; for (let i = 0; i <= n; i++) { const x = Q2(x0 + (x1 - x0) * i / n), y = Q2(y0 + (y1 - y0) * i / n); if (_hs(Math.floor(i / 5), u0 * 9 + v0 * 5, 43) < .1) continue; F(g, x, y, flat ? .5 : 1, flat ? 1 : .5, '#fff4dc'); if (flat) F(g, x, y + 1, .5, .5, D2); } };
+  line(.05, .13, .95, .13); line(.05, .13, .05, .88); line(.95, .13, .95, .88); if (!cut) line(.05, .88, .95, .88); line(.5, .13, .5, .88);
+  return at;
+}
+// сетка поперёк площадки: дальний столб меньше ближнего
+function pxNet(g, [fx, fy, fh], [nx, ny, nh]) {
+  const w = fx - nx, pole = (x, y, h) => { for (let i = 0; i < h * .55; i += .5) F(g, x + 1 + i, y - .5 - i * .06, .5, 1, 'rgba(60,24,50,.22)'); obj(g, x - 4, y - h - 2, 10, h + 4, s => { F(s, x, y - h, 2, h, '#e4e0ec'); F(s, x, y - h, .5, h, '#ffffff'); F(s, x + 1.5, y - h, .5, h, '#e4e0ec', -2); for (let q = y - h + 2; q < y - 3; q += 8) F(s, x, q, 2, 3.5, '#e8404a'); BV(s, x - 1, y - 1.5, 4, 1.5, '#b88a58'); }); };
+  pole(fx, fy, fh);
+  for (let i = 2; i < w; i += .5) { const t = i / w, top = ny - nh + 2 + (fy - fh + 1.5 - ny + nh - 2) * t, h = nh * .36 + (fh - nh) * .36 * t, x = nx + i; // верхняя лента, ячейки и нижний шнур
+    if ((i * 2) % 4 === 0) F(g, x, Q2(top), .5, Q2(h), 'rgba(255,255,255,.8)'); for (let k = 1; k < 5; k++) F(g, x, Q2(top + h * k / 5), .5, .5, 'rgba(255,255,255,.7)');
+    F(g, x, Q2(top) - .5, .5, 2.5, HD_OUT); F(g, x, Q2(top), .5, 1.5, '#ffffff'); F(g, x, Q2(top + h), .5, .5, '#ffffff'); }
+  pole(nx, ny, nh);
+}
 sceneSummer = function (o = {}) {
   const ev = !!o.evening, sc = makeScene({ // evening — тёплый вечер 6-й главы
     w: 1150, skyTop: ev ? '#7a5aa8' : '#3d8de0', skyBot: ev ? '#ffc070' : '#bfe2f7', cloudC: ev ? '#ffb48a' : undefined, clouds: 5, sun: ev ? [262, 84, '#fff0a8'] : [270, 28, '#fff1b0'], far: (g, w) => farTowers(g, w, { c: '#a9bfd6', base: 140, minH: 30, varH: 46, seed: 12 }),
@@ -6286,8 +6314,11 @@ sceneSummer = function (o = {}) {
     draw: g => {
       building(g, 0, 140, 120, 96, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(g, 120, 140, 160, 76, { bands: [{ f: 1, c: '#e2cfae' }], seed: 32 }); building(g, 280, 140, 110, 112, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 }); building(g, 390, 140, 150, 90, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], seed: 34 }); building(g, 540, 140, 140, 70, { bands: [{ f: 1, c: '#d8cfbf' }], seed: 35 });
       grass(g, 0, 1150, 138, 12, '#4f9a3c'); pavement(g, 0, 1150, 150, 30, '#8a857d', '#77726a');
-      obj(g, 116, 146, 192, 22, s => { BV(s, 118, 148, 188, 18, '#c86a44'); F(s, 120, 150, 184, 14, '#e8bc78'); for (let i = 0; i < 260; i++) { const n = _hs(i, 3, 6); F(s, 121 + _hs(i, 1, 6) * 178, 150.5 + _hs(i, 2, 6) * 12.5, 1 + n * 3, .5, '#e8bc78', n < .5 ? 2 : -1); } F(s, 124, 152, 176, 1, '#ffffff'); F(s, 124, 161, 176, 1, '#ffffff'); F(s, 124, 152, 1, 10, '#ffffff'); F(s, 299, 152, 1, 10, '#ffffff'); F(s, 211, 152, 1, 10, '#ffffff'); });
-      volleyNet(g, 180, 162);
+      // площадка стоит на газоне: трава заходит на дорожку неровным краем
+      g.save(); g.beginPath(); for (let y = 146; y < 172; y += .5) { const q = Math.max(0, y - 165) ** 2 * .5, l = Q2(84 + Math.sin(y * .6) * 1.5 + q), r = Q2(330 + Math.sin(y * .5 + 2) * 1.5 - q); g.rect(l, y, r - l, .5); }
+      for (let x = 108; x < 306; x += .5) g.rect(x, 172, .5, Q2(_hs(x * 2, 1, 44) * 2)); g.clip(); grass(g, 80, 256, 148, 27, '#4f9a3c'); g.restore();
+      pxSand(g, [136, 304, 150.5], [106, 290, 168]);
+      pxNet(g, [222, 152.5, 27], [199, 166, 34]);
       tree(g, 70, 150, 50, '#4a9a3e'); tree(g, 340, 150, 56, '#449240'); tree(g, 520, 150, 48, '#4f9e44'); tree(g, 650, 150, 44, '#4a9a3e');
       gazebo(g, 410, 160); bush(g, 376, 150, 8, '#4a9a3e'); bush(g, 484, 150, 9, '#449240'); bench(g, 560, 162, '#6a3a2a');
       pxRoadV(g, 690, 92, 138);
@@ -6642,9 +6673,8 @@ function pxTable(s) {
 function pxBallBg(s) {
   building(s, 4, 140, 92, 74, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(s, 100, 140, 116, 58, { bands: [{ f: 1, c: '#e2cfae' }], seed: 32 }); building(s, 222, 140, 94, 84, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 });
   grass(s, 0, W, 138, 12, '#4f9a3c'); tree(s, 40, 150, 50, '#4a9a3e'); tree(s, 290, 150, 56, '#449240'); bush(s, 104, 149, 6, '#4f9e44'); bush(s, 230, 149, 7, '#4a9a3e'); bench(s, 130, 149);
-  F(s, 0, 150, W, 30, '#e8bc78'); obj(s, -2, 148, W + 4, 4, z => BV(z, -2, 149, W + 4, 2.5, '#c86a44')); for (let i = 0; i < 420; i++) { const n = _hs(i, 3, 6); F(s, _hs(i, 1, 6) * W, 153 + _hs(i, 2, 6) * 26, 1 + n * 4, .5, '#e8bc78', n < .5 ? 2 : -1); } F(s, 6, 155, 308, 1, '#ffffff'); F(s, 0, 175, W, 1, '#ffffff'); for (let y = 155; y < 176; y += .5) { F(s, 6 - (y - 155) * .3, y, 1, .5, '#ffffff'); F(s, 313 + (y - 155) * .3, y, 1, .5, '#ffffff'); }
-  obj(s, 152, GROUND - 44, 18, 46, z => { F(z, 159, GROUND - 42, 2.5, 42, '#e4e0ec'); F(z, 159, GROUND - 42, .5, 42, '#ffffff'); for (let y = GROUND - 38; y < GROUND; y += 9) F(z, 159, y, 2.5, 4, '#e8404a'); BV(z, 157, GROUND - 2, 6.5, 2, '#8a8498'); BV(z, 155.5, GROUND - 41, 9.5, 2, '#ffffff'); BV(z, 155.5, GROUND - 20, 9.5, 1, '#ffffff'); });
-  for (let y = GROUND - 38; y < GROUND - 20; y += 2) F(s, 156, y, 9, .5, 'rgba(255,255,255,.85)'); for (let x = 156; x < 165; x += 2) F(s, x, GROUND - 39, .5, 19, 'rgba(255,255,255,.85)');
+  F(s, 0, 150, W, 30, '#4f9a3c', -1); pxSand(s, [-6, 330, 152.5], [-40, 330, 181], 1);
+  pxNet(s, [170, 155, 38], [153, 168, 47]);
 }
 function pxBall(g, x, y) { objC('ball', g, x - 5, y - 5, 10, 10, s => { circ(s, 4.5, 4.5, 4, '#f4f4ff'); F(s, 1, 4, 8, 1.5, '#3a78e8'); F(s, 4.5, .5, 1, 8.5, '#ffc83a'); F(s, 2.5, 2, 1.5, 1.5, '#ffffff'); }); }
 // ---- снежная битва ----
