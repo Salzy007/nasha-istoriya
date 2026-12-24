@@ -2972,9 +2972,9 @@ function yardDraw(g, day, lamps, o = {}) {
   for (const [x, n, st, t] of [[396, 3, 26, 0], [562, 4, 26, 0], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
   for (const [x, view, c] of [[397, 'front', '#3a78c8'], [449, 'rear', '#e4e4f0'], [563, 'front', '#4a8a6a'], [589, 'front', '#2f4f8a'], [641, 'rear', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 151.5, c, { view, night: !day });
   yardGrass(g, 0, 868, day);
-  for (let x = 51.5; x < 848; x += 106) yardPath(g, x, day); // от двора к каждому подъезду через газон ведёт дорожка
   // деревья растут на газоне, чуть ниже фонарей
   for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, TREE_Y, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: TREE_K - (i % 2) * .04 });
+  bigTree(g, 108, TREE_Y - 4, day ? '#4f8f3a' : '#3f7a34', { seed: 47, h: 72, k: .58 }); // дерево растёт за электрощитовой, крона видна над крышей и не закрывает подъезды
   bench(g, 440, 162, '#5a2424');
   slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
   // брусья (два синих параллельных перила) и лужа грязи
@@ -5624,8 +5624,7 @@ function yardGround(g, x0, w, day, wp = w) {
   const A = yardSnow ? '#dfe8f6' : day ? '#aaa2b0' : '#5e5a76'; F(g, x0, 139.5, w, 4, A); for (let x = x0; x < x0 + w; x += 9) F(g, x, 139.5, .5, 3, A, -2); F(g, x0, 139.5, w, .5, A, -3);
   yardRoad(g, x0, w, 142.5, 10.5, day);
 }
-function yardGrass(g, x0, w, day) { if (yardSnow) { F(g, x0, 153, w, 4.5, '#e4ecfa'); for (let x = x0; x < x0 + w; x += .5) { const t = _hs(Math.round(x / 5), 3) * 1.2 + _hs(Math.round(x / 2), 5) * .6; F(g, x, 153 - t, .5, t + .5, '#f4f8ff'); } return; } grass(g, x0, w, 153, 4.5, day ? '#4f9a3c' : '#2f5a3c'); }
-function yardPath(g, x, day) { if (yardSnow) return; const C = day ? '#b4aabc' : '#6a6684'; for (let i = 0; i < 6; i += .5) { const w = 12 + i * .35; F(g, x - w / 2, 151.5 + i, w, .5, C, i % 2 === 1.5 ? -2 : 0); F(g, x - w / 2 - .5, 151.5 + i, .5, .5, C, -4); F(g, x + w / 2, 151.5 + i, .5, .5, C, -4); } for (const q of [-2, 2]) F(g, x + q, 151.5, .5, 6, C, -2); }
+function yardGrass(g, x0, w, day) { if (yardSnow) { F(g, x0, 151, w, 8, '#e4ecfa'); for (let x = x0; x < x0 + w; x += .5) { const t = _hs(Math.round(x / 5), 3) * 1.2 + _hs(Math.round(x / 2), 5) * .6; F(g, x, 151 - t, .5, t + .5, '#f4f8ff'); } return; } grass(g, x0, w, 151, 8, day ? '#4f9a3c' : '#2f5a3c'); }
 // номер дома: просто цифры краской по стене; панель под ними без окон и того же цвета, что стена вокруг
 function houseNum(g, x, y) {
   const m = g.getTransform(), p = g.canvas.getContext('2d').getImageData(Math.round((x + 20) * m.a + m.e), Math.round((y - .5) * m.d + m.f), 1, 1).data, W0 = '#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join('');
