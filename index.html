@@ -1513,7 +1513,7 @@ function updateActors(dt) {
 // ---------- двери: створка берётся прямо из нарисованной сцены, поэтому совпадает с ней по стилю ----------
 const DOORS = {
   stairs: { x: 254, y: 35, w: 36, h: 73 }, her: { x: 46, y: 125, w: 11, h: 13.5 }, typo: { x: 343, y: 94, w: 34, h: 46.5 },
-  lift: { x: 326, y: 44, w: 44, h: 64, slide: true }, pod1: { x: 152, y: 125, w: 11, h: 13.5 }, pod2: { x: 46, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
+  lift: { x: 328, y: 40, w: 44, h: 75, slide: true, side: true }, pod1: { x: 152, y: 125, w: 11, h: 13.5 }, pod2: { x: 46, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
   euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: 1188, y: 118, w: 18, h: 22, slide: true },
 };
 function moveDoor(name, to, dur = .4) {
@@ -1549,13 +1549,13 @@ function doorLeg(a, to, dur, q0 = 0) { // отрезок пути: x, y, рос�
 }
 const doorWay = (a, d, k) => clamp(Math.hypot(a.x - d.x - d.w / 2, (a.y - d.y - d.h) * 1.4) / 46, k < .6 ? .75 : .3, 1.5);
 async function doorIn(a, d, name) { // подойти к порогу, шагнуть внутрь
-  const k = doorFar(d), cx = d.x + d.w / 2, by = d.y + d.h; a.follow = null; a.dir = Math.sign(cx - a.x) || a.dir; a.back = true;
+  const k = doorFar(d), cx = d.x + d.w / 2, by = d.y + d.h; a.follow = null; a.dir = Math.sign(cx - a.x) || a.dir; a.back = !d.side; // в дверь на боковой стене входят боком к нам
   await doorLeg(a, [cx, by, k], doorWay(a, d, k)); a.inDoor = name;
-  await doorLeg(a, [cx + d.w * .1, by - d.h * .07, k * .9], .42); a.pose = 'stand';
+  await doorLeg(a, d.side ? [cx + d.w * .4, by, 1] : [cx + d.w * .1, by - d.h * .07, k * .9], .42); a.pose = 'stand';
 }
 async function doorOut(a, d, name, to) { // из глубины через порог на своё место
   const k = doorFar(d), cx = d.x + d.w / 2, by = d.y + d.h; a.back = false; a.inDoor = null; a.dir = Math.sign(to[0] - cx) || a.dir;
-  a.x = cx + d.w * .1; a.y = by - d.h * .07; a.far = k * .9; a.inDoor = name; a.alpha = null; a.hidden = false;
+  if (d.side) { a.x = cx + d.w * .4; a.y = by; a.far = 1; } else { a.x = cx + d.w * .1; a.y = by - d.h * .07; a.far = k * .9; } a.inDoor = name; a.alpha = null; a.hidden = false;
   await doorLeg(a, [cx, by, k], .42); a.inDoor = null;
   const p = { x: to[0], y: to[1] }; await doorLeg(a, [to[0], to[1], 1], doorWay(p, d, k)); doorEnd(a);
 }
@@ -6366,10 +6366,41 @@ function pxConcrete(s, x, y, w, h, c = '#96989c', seed = 1) {
   for (let a = 0; a < w; a += 1) for (let b = 0; b < h; b += 1) { const v = _rv((x + a) / 17 + 40, (y + b) / 9 + 40, seed) * .7 + _rv((x + a) / 5 + 40, (y + b) / 4 + 40, seed + 1) * .3; F(s, x + a, y + b, Math.min(1, w - a), Math.min(1, h - b), G(v < .34 ? -1 : v > .68 ? .8 : 0)); }
   for (let i = 0; i < w * h / 16; i++) F(s, x + _hs(i, 5, seed) * (w - 1), y + _hs(i, 6, seed) * (h - 1), _hs(i, 7, seed) < .85 ? .5 : 1, .5, G(_hs(i, 8, seed) < .6 ? -2.2 : 2));
 }
+// торцевая стена площадки: перпендикулярна стене с дверью и уходит к нам. x0 — угол, x1 — ближний край, hz — уровень глаз
+const LW = { x0: 311, x1: 395, k1: 4 / 3, hz: 60, U: 84, a: 22, b: 66, top: 44, y: 108, btn: [8, 71] };
+const lwK = x => 1 + (x - LW.x0) / (LW.x1 - LW.x0) * (LW.k1 - 1), lwU = x => LW.U * (1 - 1 / lwK(x)) / (1 - 1 / LW.k1);
+const lwX = u => LW.x0 + (1 / (1 - u / LW.U * (1 - 1 / LW.k1)) - 1) / (LW.k1 - 1) * (LW.x1 - LW.x0), lwY = (v, x) => Q2(LW.hz + (v - LW.hz) * lwK(x));
+// стена рисуется прямо, а потом ставится в перспективу по столбикам: u — вдоль стены, v — по высоте
+function pxLiftWall(g, EW) {
+  const C = '#2f7354', D = '#24503e', [c, z] = mkHD(LW.U, LW.y); z.imageSmoothingEnabled = false;
+  F(z, 0, 0, LW.U, LW.y, C); for (let i = 0; i < 150; i++) { const n = _hs(i, 3, 15); F(z, _hs(i, 1, 15) * LW.U, _hs(i, 2, 15) * 106, 2 + n * 4, .5, C, n < .5 ? 1 : -2); }
+  for (let i = 0; i < 9; i += .5) { z.fillStyle = `rgba(10,14,30,${(.34 * (1 - i / 9)).toFixed(3)})`; z.fillRect(i, 0, .5, LW.y); } // тень в углу
+  F(z, 0, 101.5, LW.U, 6.5, '#1e1c28'); F(z, 0, 101.5, LW.U, .5, '#4a485c'); F(z, 0, 101, LW.U, .5, C, -3);
+  const m = (LW.a + LW.b) / 2; obj(z, 14, 33, 60, 76, q => { BV(q, 16, 35, 56, 73, '#2c5a48'); for (let i = 0; i < 26; i++) F(q, 17 + _hs(i, 1, 4) * 3, 38 + i * 2.6, 2, .5, '#2c5a48', i % 2 ? 1 : -1); F(q, LW.a - 1, 42.5, 46, 66, HD_OUT); });
+  for (const x of [LW.a, m]) { BV(z, x, 44, 22, 64, D); F(z, x + 1, 45, 20, .5, '#5a9a7c'); for (let i = 0; i < 9; i++) F(z, x + 2 + i * 2.2, 47, .5, 58, D, i % 3 ? .6 : -.9); F(z, x + 2, 74, 18, 1, '#163a2c'); } F(z, m - .5, 44, 1, 64, HD_OUT);
+  const [bu, bv] = LW.btn; if (EW > LW.x1) obj(z, bu - 6, bv - 10, 12, 20, q => { BV(q, bu - 4, bv - 8, 8, 16, '#34363e'); F(q, bu - 3, bv - 6, 1, 1, '#8a8e98'); F(q, bu + 2, bv - 6, 1, 1, '#8a8e98'); }); if (EW > LW.x1) pxCallBtn(z, bu, bv, false);
+  g.save(); g.imageSmoothingEnabled = false;
+  for (let x = LW.x0; x < Math.min(EW, LW.x1); x += .5) { const u = lwU(x), y1 = lwY(LW.y, x), v0 = LW.hz - LW.hz / lwK(x); g.drawImage(c, Math.floor(u * 2), v0 * 2, 1, (LW.y - v0) * 2, x, 0, .5, y1); F(g, x, y1, .5, .5, HD_OUT); g.fillStyle = 'rgba(16,14,30,.3)'; g.fillRect(x, y1 + .5, .5, 2); }
+  F(g, LW.x0 - .5, 0, 1, LW.y, HD_OUT); for (let i = 0; i < 8; i += .5) { g.fillStyle = `rgba(10,14,30,${(.26 * (1 - i / 8)).toFixed(3)})`; g.fillRect(LW.x0 - 1 - i, 0, .5, LW.y); }
+  if (EW > LW.x1) { F(g, LW.x1, 0, EW - LW.x1, 180, '#3a3c44'); F(g, LW.x1, 0, .5, 180, HD_OUT); F(g, LW.x1 + .5, 0, 1, 180, '#70747c'); for (let i = 0; i < 60; i++) F(g, LW.x1 + 1.5 + _hs(i, 1, 3) * 3, _hs(i, 2, 3) * 180, .5 + _hs(i, 3, 3), .5, '#3a3c44', _hs(i, 4, 3) < .5 ? -2 : 2); } // торец стены в разрезе
+  g.restore();
+}
+// раздвижные двери на торцевой стене: створки берутся из сцены и едут вдоль стены, за ними кабина
+function pxSideDoor(g, d, n, cx) {
+  const L = scene.layer, X0 = Q2(lwX(LW.a)), X1 = Q2(lwX(LW.b)), h = (LW.b - LW.a) / 2, s = h * .84 * d.k, inn = pxDoorIn('lift', h * 2, LW.y - LW.top), who = actors.filter(a => a.inDoor === n && !a.hidden && a.alpha !== 0);
+  g.save(); g.imageSmoothingEnabled = false;
+  const col = fn => { for (let x = X0; x < X1; x += .5) fn(x, lwU(x) - LW.a, lwY(LW.top, x), lwY(LW.y, x)); };
+  col((x, u, y0, y1) => { if (Math.abs(u - h) <= s) g.drawImage(inn, clamp(Math.floor(u * 2), 0, h * 4 - 1), 0, 1, inn.height, x - cx, y0, .5, y1 - y0); });
+  if (who.length) { g.save(); g.beginPath(); g.moveTo(X0 - cx, lwY(LW.top, X0)); g.lineTo(X1 - cx, lwY(LW.top, X1)); g.lineTo(X1 - cx, lwY(LW.y, X1)); g.lineTo(X0 - cx, lwY(LW.y, X0)); g.closePath(); g.clip(); _doorNow = n; for (const a of who) drawActor(g, a, cx); _doorNow = null; g.restore(); }
+  col((x, u, y0, y1) => { const q = u - h; if (Math.abs(q) <= s) return; const X = Q2(lwX(LW.a + u - Math.sign(q) * s)), a = lwY(LW.top, X), b = lwY(LW.y, X); g.drawImage(L, X * 2, a * 2, 1, (b - a) * 2, x - cx, y0, .5, y1 - y0); });
+  for (const q of [h - s, h + s]) { const x = Q2(lwX(LW.a + q)); F(g, x - cx, lwY(LW.top, x), .5, lwY(LW.y, x) - lwY(LW.top, x), HD_OUT); }
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i += .5) { g.fillStyle = `rgba(210,240,220,${(.16 * d.k * (1 - i / 9)).toFixed(3)})`; for (let x = X0 + 4; x < X1 - 4; x += .5) { const y = lwY(LW.y, x) + .5; if (y < 123) g.fillRect(x - cx - i * 3, y + i * .15, .5, .5); } } // свет из кабины на полу
+  g.restore();
+}
 // floor — этаж. В 7-м подъезде (night) та же клетка, что у Насти, только кадр шире: правее двери виден лифт
 sceneStairs = function ({ floor = 3, night = false } = {}) {
-  const EW = night ? 400 : 320, LX = 348;
-  const Y0 = 108, SX = 150, SW = 12, SH = 8, N = 10, ST = '#8e9094', TP = '#b8babe'; // бетон: подступенки и верх плиты
+  const EW = night ? 400 : 320;
+  const FD = 16, Y0 = 108, SX = 150, SW = 12, SH = 8, N = 10, ST = '#8e9094', TP = '#b8babe'; // бетон: подступенки и верх плиты
   let layGray = null;
   const sc = makeScene({
     w: EW, ground: Y0, skyTop: '#2a2350', skyBot: '#2a2350', dark: .22, things: [{ id: 'herdoor', x: 272, h: 50 }],
@@ -6383,7 +6414,8 @@ sceneStairs = function ({ floor = 3, night = false } = {}) {
       obj(g, 0, -2, 44, 32, s => { BV(s, 4, 0, 36, 26, '#f0e8ec'); [['#3e4f9a', 0], ['#6a5aa8', 5], ['#b46aa8', 10], ['#f4a3a0', 14]].forEach(([c, y]) => F(s, 7, 3 + y, 30, 20 - y, c)); for (let i = 0; i < 3; i++) { F(s, 9 + i * 9, 13 - i * 2, 6, 10 + i * 2, '#3a3260'); for (let y = 15 - i * 2; y < 22; y += 2.5) for (const q of [1, 3.5]) F(s, 9 + q + i * 9, y, 1.5, 1.5, _hs(i, y + q) < .5 ? '#ffd27a' : '#5a4a88'); } BV(s, 21, 3, 2, 20, '#f0e8ec'); BV(s, 7, 12, 30, 2, '#f0e8ec'); BV(s, 1, 25.5, 42, 3, '#f0e8ec'); });
       const [mc, mg] = mkHD(EW, H), concrete = g => { // бетон и металл отдельно: их маска нужна, чтобы закат не красил серое в рыжий
       // площадка 3-го этажа
-      obj(g, SX - 1, Y0 - 1, EW - 146, 76, s => { pxConcrete(s, SX, Y0 + 8, EW - 148, 72, ST, 4); F(s, SX, Y0 + 8, EW - 148, 1.5, ST, -3); for (let x = SX + 84; x < EW; x += 84) F(s, x, Y0 + 8, .5, 72, ST, -3); pxConcrete(s, SX, Y0, EW - 148, 8, TP, 9); F(s, SX, Y0, EW - 148, .5, TP, 3); F(s, SX, Y0 + 7, EW - 148, 1, TP, -3);
+      obj(g, SX - 1, Y0 - 1, EW - 146, 76, s => { pxConcrete(s, SX, Y0 + FD, EW - 148, 80 - FD, ST, 4); F(s, SX, Y0 + FD, EW - 148, 1.5, ST, -3); for (let x = SX + 84; x < EW; x += 84) F(s, x, Y0 + FD, .5, 80 - FD, ST, -3); pxConcrete(s, SX, Y0, EW - 148, FD, TP, 9); F(s, SX, Y0, EW - 148, .5, TP, -2); F(s, SX, Y0 + FD - 1, EW - 148, 1, TP, 2);
+        for (const x of [190, 236, 282]) for (let j = 1; j < FD - 1; j += .5) F(s, Q2(59 + (x - 59) * (1 + j / 48)), Y0 + j, .5, .5, TP, -2); // швы плит сходятся туда же, куда и торцевая стена
         for (const [x, y, n] of [[196, Y0 + 26, 34], [262, Y0 + 44, 26]]) for (let i = 0, a = x, b = y; i < n; i++) { F(s, a, b, 1, .5, ST, -3); a += .5 + _hs(i, x) * .8; b += (_hs(i, y) - .35) * 1.4; } });
       // марш вверх (влево)
       obj(g, 28, Y0 - N * SH - 2, 126, N * SH + 16, s => { for (let i = 0; i < N; i++) { const x = SX - (i + 1) * SW, y = Y0 - (i + 1) * SH; for (let c = 0; c < SW; c += .5) { const bot = Y0 - (SX - (x + c)) * SH / SW + 10; F(s, x + c, y, .5, bot - y, ST, -1); F(s, x + c, bot - 2, .5, 2, ST, -3); } BV(s, x - .5, y, SW + 1, 2, TP); F(s, x + SW - 1, y + 2, 1, 6, ST, -2); } });
@@ -6399,9 +6431,9 @@ sceneStairs = function ({ floor = 3, night = false } = {}) {
       // опорная стойка: к ней сходятся перила обоих маршей
       obj(g, SX - 9, Y0 - 34, 9, 44, s => { BV(s, SX - 6, Y0 - 29, 3.5, 37, '#70747c'); F(s, SX - 6, Y0 - 29, .5, 37, '#8c9098', 2); BV(s, SX - 7, Y0 - 31, 5.5, 2, '#8c9098'); circ(s, SX - 4.5, Y0 - 32, 1.5, '#b8bcc4'); BV(s, SX - 6.5, Y0 + 5.5, 4.5, 2.5, '#70747c'); });
       }; concrete(g); concrete(mg); layGray = mc;
-      // дверь тамбура чёрная, на первом этаже на её месте тёмно-коричневая уличная
-      if (floor === 1) pxBlackDoor(g, 248, 28, 1, '#5a3a2a', '#6a5048'); else pxBlackDoor(g, 248, 28); if (!night) pxDoorNums(g, 248, 28);
-      if (night) { g.save(); g.translate(0, Y0 - 162); pxLiftFrame(g, LX); pxLiftFront(g, LX, 0, false, () => { }); g.restore(); }
+      // дверь тамбура чёрная
+      pxBlackDoor(g, 248, 28); if (!night) pxDoorNums(g, 248, 28);
+      pxLiftWall(g, EW); // лифт на соседней стене, вплотную к двери
       if (floor === 1) { // объявление
         obj(g, 160, 20, 50, 34, q => { BV(q, 162, 22, 46, 30, '#fff4d8'); BV(q, 162, 22, 46, 7, '#3a78c8'); F(q, 165, 45, 28, 1, '#8a86a0'); F(q, 165, 48, 20, 1, '#8a86a0'); circ(q, 201, 46, 2.2, '#e8404a'); }); text(g, 'Подъезд 7', 164, 40, '#3a2a5a', 8);
       }
@@ -6409,8 +6441,8 @@ sceneStairs = function ({ floor = 3, night = false } = {}) {
     },
   });
   if (night) { // кнопка вызова загорается, когда её нажали
-    sc.doorIn = { stairs: floor === 1 ? 'street' : 'tambur' };
-    sc.anim = (g, cx) => { if (!sc.call) return; pxCallBtn(g, LX + 38 - cx, 71, true); };
+    sc.doorIn = { stairs: 'tambur' };
+    sc.anim = (g, cx) => { if (!sc.call) return; const x = Q2(lwX(LW.btn[0])); pxCallBtn(g, x - cx, lwY(LW.btn[1], x), true); };
   }
   sc.gray = layGray;
   sc.lights = []; return sc; // лампочки нет: этаж освещает только закат из окна
@@ -6620,18 +6652,8 @@ const _act = (g, L, x, d) => drawActor(g, fakeActor(L, x, d), 0);
 // люди в подъезде: идут шагами, а зашедшие за порог видны только в проёме двери
 function pxPpl(g, s, inside, k = 1) { for (const p of (s.ppl || []).slice().sort((a, b) => a.y - b.y)) { if (p.gone || !!p.in !== inside) continue; const a = fakeActor(p.L, p.x, p.d); a.y = p.y; a.isMoving = !!p.mv; a.walkT = p.w || 0; if (k !== 1) a.scale = k; if (p.pose) a.pose = p.pose; if (k !== 1) { g.fillStyle = 'rgba(20,8,40,.3)'; g.fillRect(p.x - 14, p.y - 1, 28, 3); g.fillRect(p.x - 10, p.y - 2, 20, 5); } drawActor(g, a, 0); } }
 function pxClip(g, x, y, w, h, fn) { if (w <= 0) return; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); fn(); g.restore(); }
-// лифт со стороны площадки: тёмно-зелёный портал и кнопка вызова с подсветкой. X — середина двери
-function pxLiftFrame(z, X) {
-  obj(z, X - 31, 72, 62, 91, q => { BV(q, X - 28, 89, 56, 73, '#2c5a48'); for (let i = 0; i < 26; i++) F(q, X - 27 + _hs(i, 1, 4) * 3, 92 + i * 2.6, 2, .5, '#2c5a48', i % 2 ? 1 : -1); F(q, X - 23, 95.5, 46, 67, HD_OUT); });
-  obj(z, X + 32, 112, 12, 22, q => { BV(q, X + 34, 114, 8, 18, '#34363e'); });
-}
 // кнопка вызова: квадратная, нажатая горит красным
 function pxCallBtn(g, X, Y, on) { F(g, X - 2.5, Y - 2.5, 5, 5, '#0c0c12'); F(g, X - 2, Y - 2, 4, 4, on ? '#e8202a' : '#8c909a'); F(g, X - 2, Y - 2, 4, .5, on ? '#ff8a80' : '#c4c8d2'); F(g, X - .5, Y - .5, 1, 1, on ? '#ffffff' : '#14141c'); }
-function pxLiftFront(g, X, k, call, inside) {
-  const o = Math.round(k * 42) / 2; if (o) { g.drawImage(pxDoorIn('lift', 44, 64), X - 22, 98, 44, 64); pxClip(g, X - o, 98, o * 2, 64, inside); }
-  pxClip(g, X - 22, 98, 44, 64, () => { for (const x of [X - 22 - o, X + o]) { BV(g, x, 98, 22, 64, '#24503e'); F(g, x + 1, 99, 20, .5, '#5a9a7c'); for (let i = 0; i < 9; i++) F(g, x + 2 + i * 2.2, 101, .5, 58, '#24503e', i % 3 ? .6 : -.9); F(g, x + 2, 128, 18, 1, '#163a2c'); } F(g, X - o - .5, 98, .5, 64, HD_OUT); F(g, X + o, 98, .5, 64, HD_OUT); if (o) { F(g, X - o - 1, 98, .5, 64, '#fff0c0'); F(g, X + o + .5, 98, .5, 64, '#fff0c0'); } });
-  pxCallBtn(g, X + 38, 125, call); if (o) pxDoorSpill(g, X - 21, 163, 42, k, true);
-}
 // кабина изнутри: тёмно-зелёные крашеные стены с полосой темнее внизу, чёрная металлическая плашка с квадратными кнопками, гранитный пол
 const LIFT = { x: 108, y: 44, w: 80, h: 101, L: 44, R: 276, T: 24, B: 145};
 // плашка с кнопками висит на правой боковой стене: рисуем её прямо, потом ставим в перспективу стены по столбикам
@@ -6668,11 +6690,20 @@ function pxCabin(z) {
   // портал двери
   F(z, x - 5, y - 5, w + 10, h + 5, HD_OUT); F(z, x - 4.5, y - 4.5, w + 9, h + 4.5, '#1f4a37'); F(z, x - 4.5, y - 4.5, w + 9, 1, '#4c8c6e'); F(z, x - 4.5, y - 4.5, 1, h + 4.5, '#4c8c6e'); F(z, x + w + 3.5, y - 3.5, 1, h + 3.5, '#16382a'); F(z, x - 1, y - 1, w + 2, h + 1, HD_OUT);
 }
+// что видно из кабины: прямо глухая стена, справа вплотную стена с дверью тамбура, она уходит к нам
+function pxLiftOut(z, w, h) {
+  const C = '#3f8a68', cx = 47, fl = 80, hz = 17; z.imageSmoothingEnabled = false;
+  pxConcrete(z, 0, fl, w, h - fl, '#a4a498', 6);
+  const wall = (q, W1, n, c) => { F(q, 0, 0, W1, fl, c); for (let i = 0; i < n; i++) F(q, _hs(i, 1, 2) * W1, _hs(i, 2, 2) * 74, 2, .5, c, _hs(i, 3, 2) < .5 ? 1 : -1); F(q, 0, fl - 8, W1, 8, '#1e1c28'); F(q, 0, fl - 8, W1, .5, '#4a485c'); };
+  wall(z, cx, 40, C); const [c, q] = mkHD(60, fl); q.imageSmoothingEnabled = false; wall(q, 60, 40, '#357a5b'); pxBlackDoor(q, 8, 4, .925);
+  for (let x = cx; x < w; x += .5) { const k = 1 + .3 * (x - cx) / (w - cx), u = 60 * (1 - 1 / k) / (1 - 1 / 1.3), y1 = Q2(hz + (fl - hz) * k), v0 = hz - hz / k; z.drawImage(c, Math.floor(u * 2), v0 * 2, 1, (fl - v0) * 2, x, 0, .5, y1); F(z, x, y1, .5, .5, HD_OUT); }
+  F(z, 0, fl, cx, .5, HD_OUT); F(z, cx - .5, 0, .5, fl, HD_OUT); for (let i = 0; i < 7; i += .5) { z.fillStyle = `rgba(10,14,30,${(.3 * (1 - i / 7)).toFixed(3)})`; z.fillRect(cx - i - 1, 0, .5, fl); z.fillRect(cx + i, 0, .5, fl); }
+}
 function pxLiftIn(g, s) {
   const go = s.go ? Math.round(Math.sin(T * 34)) * .25 : 0, { x, y, w, h } = LIFT, k = s.anim || 0, o = Math.round(k * w) / 2; g.save(); if (go > 0) g.translate(0, .5);
   bgHD(g, 'lift3', 0, 0, W, H, pxCabin);
   if (o) { // за дверью площадка девятого этажа
-    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { F(z, 0, 0, w, 88, '#3f8a68'); for (let i = 0; i < 60; i++) F(z, _hs(i, 1, 2) * w, _hs(i, 2, 2) * 86, 2, .5, '#3f8a68', _hs(i, 3, 2) < .5 ? 1 : -1); F(z, 0, 76, w, 12, '#1e1c28'); F(z, 0, 76, w, .5, '#4a485c'); pxConcrete(z, 0, 88, w, 14, '#a4a498', 6); pxBlackDoor(z, 31, 12, .93); }); pxPpl(g, s, true, 2); });
+    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { pxLiftOut(z, w, h); }); pxPpl(g, s, true, 2); });
   }
   pxClip(g, x, y, w, h, () => { for (const [X, d] of [[148 - w / 2 - o, 1], [148 + o, -1]]) { const c = '#2c5a48', ww = w / 2; F(g, X, y, ww, h, c); for (let i = 0; i < 18; i++) F(g, X + 1 + i * 2.15, y, .5, h, c, [-.7, .5, 0, .8][i % 4]); F(g, X, y, ww, 1, '#5a9a7c'); F(g, X + 6, y + 8, 28, .5, HD_OUT); for (const [a, b, ww2, hh] of [[6, 8, 28, 40], [6, 53, 28, 40]]) { F(g, X + a, y + b, ww2, .5, c, -3); F(g, X + a, y + b, .5, hh, c, -3); F(g, X + a, y + b + hh, ww2 + .5, .5, c, 3); F(g, X + a + ww2, y + b, .5, hh, c, 3); } const e = d > 0 ? X + ww - .5 : X; F(g, e, y, .5, h, HD_OUT); F(g, d > 0 ? e - 1 : e + .5, y, 1, h, '#6aa888'); } });
   if (s.go && !o) { const q = (T * 2.6) % 1; F(g, 147.5, y + h * q - 8, 1, 14, '#ffe9a8'); } // свет этажей бежит в щели
@@ -7253,7 +7284,7 @@ let _doorNow = null; // сейчас рисуем тех, кто за порог
 const DOOR_KIND = { stairs: 'home', her: 'padik', pod1: 'padik', pod2: 'padik', typo: 'typo', euroopt: 'shopg', vitalur: 'shop', lift: 'lift' };
 drawDoors = function (g, cx) {
   for (const n in scene.doors) {
-    const d = scene.doors[n]; if (!(d.k > 0)) continue;
+    const d = scene.doors[n]; if (!(d.k > 0)) continue; if (d.side) { pxSideDoor(g, d, n, cx); continue; }
     const x = Q2(d.x - cx), L = scene.layer, q = L.width > scene.w * 1.5 || scene.hd || L._hd ? 2 : 1, kind = scene.doorIn && scene.doorIn[n] || DOOR_KIND[n] || 'flat';
     g.drawImage(kind === 'street' ? pxStreetIn(d.w, d.h) : pxDoorIn(kind, d.w, d.h), x, d.y, Math.ceil(d.w), Math.ceil(d.h));
     const inn = actors.filter(a => a.inDoor === n && !a.hidden && a.alpha !== 0); if (inn.length) { g.save(); g.beginPath(); g.rect(x, d.y, d.w, d.h); g.clip(); _doorNow = n; for (const a of inn) drawActor(g, a, cx); _doorNow = null; g.restore(); }
@@ -11085,10 +11116,11 @@ async function passThing(from, to, kind) {
 // руки тянутся к точке (повесить, взять, потрогать) и опускаются обратно
 // плавно подойти и подняться на нужное место без скачка
 // по маршу вниз от площадки третьего этажа: шаг за шагом, пока не скроется за краем экрана (dir 1) или обратно вверх (dir -1)
-function stairsWalk(a, dir, dur = 3.1) {
+function stairsWalk(a, dir, dur = 3.1, from = 1) { // from — с какой ступени начинать подъём: 1 снизу за кадром
   const at = q => { const u = q * 152 / 12; a.x = 151 - u * 12; a.y = 108 + (Math.floor(u) + Math.min(1, (u % 1) * 1.6)) * 8; };
+  if (!dur) { at(from); a.dir = -dir; return; }
   if (skipTo != null) { at(dir > 0 ? 1 : 0); return Promise.resolve(); } a.dir = -dir;
-  return animT(dur, k => { const q = dir > 0 ? k : 1 - k; at(q); a.pose = 'w' + Math.floor(k * dur * 13) % 8; sndPace('sw' + a.id, Math.floor(k * dur * 3.3), () => sfx('st_concrete', { v: .55 * (1 - q * .7), p: -.4 * q, far: 3200 - q * 1900 })); }).then(() => { a.pose = 'stand'; });
+  return animT(dur, k => { const q = dir > 0 ? k : (1 - k) * from; at(q); a.pose = 'w' + Math.floor(k * dur * 13) % 8; sndPace('sw' + a.id, Math.floor(k * dur * 3.3), () => sfx('st_concrete', { v: .55 * (1 - q * .7), p: -.4 * q, far: 3200 - q * 1900 })); }).then(() => { a.pose = 'stand'; });
 }
 function settle(a, x, y, dur = .55) {
   if (skipTo != null) { a.x = x; a.y = y; return Promise.resolve(); }
@@ -11371,10 +11403,13 @@ async function hideRound2(me, danik) {
   const yardActors = actors.slice(), team = [me, danik, fed], cabin = g => drawInside(g, s);
   const hall = floor => { overlayHook = null; scene = rich(sceneStairs({ floor, night: true }), 'stairsN'); scene.doors = {}; actors.length = 0; actors.push(...team); for (const a of team) { a.y = scene.ground; a.alpha = null; a.hidden = true; a.follow = null; a.tx = null; } focus({ x: 240 }); cam = 80; sndPlace('stairs'); };
   const place = L => team.forEach((a, i) => { a.x = L[i]; a.y = scene.ground; });
-  // заходим с улицы
-  hall(1); place([310, 236, 214]); await fade(0, false, 0.35); await outOf('stairs', team); for (const a of team) a.dir = 1;
+  // заходим с улицы: дверь подъезда внизу, до лифта ещё пролёт лесенки на первый этаж
+  hall(1); focus({ x: 175 }); cam = 15; const low = [3, 5, 7].map(n => n * 12 / 152); team.forEach((a, i) => { stairsWalk(a, -1, 0, low[i]); a.hidden = false; }); sfx('door_metal', { v: .5, p: -.5 }); await fade(0, false, 0.35);
+  objective('Поднимись по лесенке на 1 этаж — Пробел');
+  await waitPress(); objective(null); focus({ x: 240 });
+  await Promise.all([[me, 296], [danik, 268], [fed, 242]].map(async ([a, x], i) => { await wait(i * .22); await stairsWalk(a, -1, 2.3 * low[i] + .2, low[i]); a.y = scene.ground; await walkTo(a, x, 62); a.dir = 1; }));
   objective('Вызови лифт — Пробел');
-  await waitPress(); objective(null); await walkTo(me, 378, 58); reachTo(me, 387, 78, .5); await wait(.22); scene.call = true; sfx('button'); await wait(.45); sfx('liftding', { v: .6 });
+  await waitPress(); objective(null); await walkTo(me, 303, 58); reachTo(me, 315, 71, .5); await wait(.22); scene.call = true; sfx('button'); await wait(.45); sfx('liftding', { v: .6 });
   await goThrough('lift', team, true); await wait(.15);
   await fade(1, false, 0.3); overlayHook = cabin; sndPlace('lift'); for (const [p, x, d] of [[pf, 74, 1], [pd, 122, 1], [pm, 204, -1]]) Object.assign(p, { x, y: 170, d, in: false }); await fade(0, false, 0.3);
   await talk([['Федя', 'Жми девятый.']]); closeDlg();
@@ -11382,7 +11417,7 @@ async function hideRound2(me, danik) {
   for (let f = 2; f <= 9; f++) { await wait(0.38); s.floor = f; sfx('clunk', { v: .35, r: .7 }); }
   s.go = false; s.target = 0; sfx('liftding'); await wait(.25); sfx('liftdoor'); await slide(.8);
   await Promise.all([[pd, 0], [pf, .5], [pm, 1]].map(async ([p, w]) => { await wait(w); await go(p, 148, 163, 105); await go(p, 150, 146, 80); p.in = true; await go(p, 212, 140, 105); p.gone = true; }));
-  await fade(1, false, 0.3); hall(9); place([308, 330, 352]); scene.doors.lift = Object.assign({ k: 1 }, DOORS.lift); await fade(0, false, 0.3);
+  await fade(1, false, 0.3); hall(9); place([246, 270, 294]); scene.doors.lift = Object.assign({ k: 1 }, DOORS.lift); await fade(0, false, 0.3);
   await outOf('lift', team);
   // камера доезжает до того же кадра, что на этаже у Насти
   focus({ x: 160 }); await Promise.all([[me, 192], [danik, 215], [fed, 238]].map(([a, x], i) => wait(i * .12).then(() => walkTo(a, x, 58)))); for (const a of team) a.dir = 1;
