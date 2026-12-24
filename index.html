@@ -2963,27 +2963,26 @@ function yardDraw(g, day, lamps, o = {}) {
   // магазин Виталюр
   vitalur(g, 0, 0);
   for (const x of [HOUSE_NUM, HOUSE_NUM + 636]) houseNum(g, x, 45);
-  const TR = day ? '#4a9440' : '#2f6a40', BS = day ? '#4a9a40' : '#2f6a40';
+  const BS = day ? '#4a9a40' : '#2f6a40';
   grass(g, 868, 472, 140, 6, day ? '#4f9a3c' : '#2f5a3c');
   pavement(g, 868, 472, 146, 11, day ? '#8a857d' : '#56526a', '#3a3842');
   yardGround(g, 0, 868, day, 1340); // у подъездов отмостка, потом проезд с машинами, потом газон и двор
   obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); });
   // машины стоят в проезде между подъездами: где гаражом, где диагональю
-  for (const [x, n, st, t] of [[74, 3, 26, 0], [562, 4, 26, 0], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
-  for (const [x, view, c] of [[101, 'front', '#3a78c8'], [127, 'rear', '#e4e4f0'], [563, 'front', '#4a8a6a'], [589, 'front', '#2f4f8a'], [641, 'rear', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 151.5, c, { view, night: !day });
+  for (const [x, n, st, t] of [[396, 3, 26, 0], [562, 4, 26, 0], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
+  for (const [x, view, c] of [[397, 'front', '#3a78c8'], [449, 'rear', '#e4e4f0'], [563, 'front', '#4a8a6a'], [589, 'front', '#2f4f8a'], [641, 'rear', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 151.5, c, { view, night: !day });
   yardGrass(g, 0, 868, day);
   for (let x = 51.5; x < 848; x += 106) yardPath(g, x, day); // от двора к каждому подъезду через газон ведёт дорожка
   // деревья растут на газоне, чуть ниже фонарей
   for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, TREE_Y, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: TREE_K - (i % 2) * .04 });
-  tree(g, 92, 160, 54, TR, { trunk: '#5a3a28' });
-  bench(g, 112, 162, '#5a2424');
+  bench(g, 440, 162, '#5a2424');
   slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
   // брусья (два синих параллельных перила) и лужа грязи
   F(g, 322, 161, 30, 1.5, 'rgba(20,8,40,.35)');
   for (const [x, y, c] of [[324, 135, '#2f5fc8'], [326, 139, '#4a86f0']]) obj(g, x - 2, y - 2, 28, 166 - y, s => { BV(s, x + 1, y, 2, 162 - y, c, -1); BV(s, x + 19, y, 2, 162 - y, c, -1); BV(s, x - 1, y, 24, 2.5, c); BV(s, x, 160, 4, 2, '#8a8498'); BV(s, x + 18, 160, 4, 2, '#8a8498'); });
   if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
-  bush(g, 467, 157, 8, BS); bush(g, 498, 156, 7, BS);
-  garage(g, 392, 157, 70, { label: 'ТП 2887' }); // стоит в глубине, за дорожкой
+  bush(g, 143, 157, 7, BS); bush(g, 498, 156, 7, BS);
+  garage(g, 65, 157, 70, { label: 'ТП 2887' }); // электрощитовая у 8-го подъезда, где живёт Настя
   bush(g, 726, 157, 9, BS); bush(g, 738, 156, 7, BS);
   bins(g, 818, 162);
   for (const x of [140, 402, 560, 756, 930, 1140]) lamps.push(lamp(g, x, 162, LAMP_H));
@@ -3000,7 +2999,7 @@ function sceneYard18(o = {}) {
     draw: g => yardDraw(g, day, lamps, o),
   });
   sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: 1197, y: 128, r: 60, glow: 'rgba(255,240,190,.25)' }, { x: 1197, y: 90, r: 44 }, { x: 1298, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
-  sc.spots = [{ id: 'tree', x: 92 }, { id: 'bench', x: 122 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 468 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
+  sc.spots = [{ id: 'tree', x: 425 }, { id: 'bench', x: 451 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 140 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
     { id: 'pod2', x: 54, door: true }, { id: 'pod1', x: 160, door: true }, ...[6, 5, 4, 3, 2, 1].map(n => ({ id: 'padik' + n, x: 54 + (8 - n) * 106, door: true }))];
   sc.weather = day ? null : makeWeather('fireflies');
   return sc;
