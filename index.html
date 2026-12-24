@@ -2921,7 +2921,7 @@ function sceneHome(o = {}) {
       yardGround(g, 0, 600, !nt);
       for (const [x, n, st, t] of [[146, 3, 26, 0], [246, 2, 26, 0], [398, 2, 26, 0], [562, 1, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
       for (const [x, view, c] of [[147, 'front', '#4a8a6a'], [199, 'rear', '#c8404a'], [247, 'rear', '#3a78c8'], [273, 'front', '#d8d4de'], [399, 'front', '#e4e4f0'], [563, 'front', '#9b2b2b']]) car(g, x, 151.5, c, { view, night: nt });
-      lawn(g, 0, 600, !nt, 1); birch(g, 40, 156, 48, '#b5c24a'); birch(g, 118, 156, 42, '#c9c24a'); birch(g, 368, 156, 50, '#a9b84a');
+      lawn(g, 0, 600, !nt, 1); birch(g, 40, 153, 48, '#b5c24a'); birch(g, 118, 153, 42, '#c9c24a'); birch(g, 368, 153, 50, '#a9b84a');
       bench(g, 58, 162); bench(g, 330, 162);
       // дерево у беседки, на которое я лазил
       if (!yardSnow) { g.save(); g.beginPath(); for (let y = 154; y < 165; y += .5) { const q = Math.sqrt(Math.max(0, 1 - ((y - 157) / 7.5) ** 2)) * 26 + Math.sin(y * 1.7); g.rect(470 - q, y, q * 2, .5); } g.clip(); grass(g, 440, 60, 154, 12, nt ? '#2f5a3c' : '#4f9a3c'); g.restore(); } // корни стоят в траве, а не на плитке
@@ -3000,7 +3000,7 @@ function yardDraw(g, day, lamps, o = {}) {
   for (const x of [1262, 1303]) benchFar(g, x, 143.5); // две лавочки на тротуаре, между ними метр
   for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1226, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
 }
-const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
+const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 152, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
 const YARD_TREES = [319, 425, 533, 854]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
 function sceneYard18(o = {}) {
   const lamps = [], day = !!o.day;
@@ -4681,15 +4681,23 @@ function pixRoomBack() {
     F(x, y, 1, 1, pixTone(col[1], seam || joint ? -2 : y === y1 - 2 - (3 + (row >> 1)) ? 1 : plank < .3 ? -1 : _hs(Math.floor(x / 5), y, 642) < .1 ? -1 : 0)); } }
   pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#dccac4'); });
 
+  // большой овальный ковёр с тёмными волнами перед столом: светлый ворс, широкие полосы, тонкий кант
+  for (let y = 104; y < PIX_H; y++) for (let x = 30; x < 150; x++) { const u = (x - 89) / 56, w = (y - 122) / 17, q = u * u + w * w; if (q > 1) continue;
+      const a = w + .74 + .1 * u, b = w + .34 + .2 * u - .13 * Math.sin(u * 5.4 - .5), c = w + .02 + .24 * u, dark = a > 0 && a < .13 || b > 0 && b < .15, lip = a > -.07 && a < 0 || b > -.07 && b < 0, r = _hs(x, y, 662);
+      F(x, y, 1, 1, q > .95 ? '#7a3c50' : dark ? pixTone('#5c2a40', r < .2 ? 1 : 0) : lip ? '#ffe4dc' : c > 0 ? pixTone('#c09098', r < .3 ? -1 : 0) : pixTone('#eec0bc', r < .15 ? -1 : 0)); }
+  for (let i = 0; i < 9; i++) F(146 + Math.round(Math.sin(i * .8) * 1.4), 97 + i, 1, 1, '#17111c'); // провод у тумбы
+
   // ---- мой стол: светлый, со скруглённым краем и чёрными уголками, справа тумба с ящиком и дверцей; за ним красная лента
   F(46, 73, 92, 2, '#ff3a58'); F(46, 73, 92, 1, '#ffb0b4'); // светодиодная лента вдоль заднего края стола
   const DK = '#ead8cc', BK = '#1c1a22';
   F(42, 104, 102, 2, 'rgba(60,0,20,.4)');
   F(48, 88, 67, 15, 'rgba(26,6,22,.26)'); F(48, 88, 67, 4, 'rgba(26,6,22,.3)'); // под столом лёгкая тень, пол виден
-  // коврик строго под столом: прямоугольный, в перспективе, с каймой, ромбами и бахромой по бокам
-  for (let j = 0; j < 7; j++) { const a = 57 - Math.floor(j * .5), b = 105 + Math.floor(j * .5), y = 96 + j; F(a - 1, y, b - a + 2, 1, '#2a1020'); if (j % 2 === 0) { F(a - 3, y, 2, 1, '#f0dcc0'); F(b + 1, y, 2, 1, '#c8b098'); }
-    for (let x = a; x < b; x++) { const u = (x - 81 + 400) % 8, m = Math.abs(j - 3), edge = j === 0 || j === 6 || x < a + 2 || x >= b - 2; F(x, y, 1, 1, edge ? '#e8c89c' : u === (4 + m) % 8 || u === (4 - m + 8) % 8 ? '#f4e0c0' : u === 4 && j === 3 ? '#f4e0c0' : (x + y) % 2 ? '#a83a50' : '#983248'); } }
-  F(54, 103, 54, 1, '#2a1020');
+  // лохматый коврик под столом, как на самом деле: короткие толстые ворсинки, собран складкой; рядом провод от компьютера
+  const matTop = x => 96 - (x > 63 && x < 76 ? Math.round(Math.sin((x - 63) / 13 * Math.PI) * 2.4) : 0) + (x < 56 ? 1 : 0), matBot = x => 102 - (x > 72 ? Math.round((x - 72) * .13) : 0) - (x > 66 && x < 72 ? 1 : 0);
+  F(54, 103, 26, 1, 'rgba(40,6,24,.45)');
+  for (let x = 53; x < 90; x++) for (let y = matTop(x); y <= matBot(x); y++) F(x, y, 1, 1, '#7c4450');
+  for (let y = 93; y < 103; y++) for (let x = 53 + (y % 2); x < 89; x += 2) { const X = x + (_hs(x, y, 651) < .3 ? 1 : 0), r = _hs(x, y, 653); if (y < matTop(X) - 1 || y > matBot(X)) continue; const k = X > 70 && X < 74 && y > 96 ? -3 : 0; F(X, y, 1, 1, pixTone('#f0c4b0', (r < .35 ? 2 : 0) + k)); if (r < .55) F(X, y + 1, 1, 1, pixTone('#d49c90', k)); else F(X + 1, y, 1, 1, pixTone('#dca898', k)); } // ворсинки вразнобой
+  for (let i = 0, y = 91; i < 12; i++) { F(107 - Math.round(Math.sin(i / 11 * 1.6) * 5), y + i * .9, 1, 1, '#17111c'); } for (let x = 92; x < 103; x++) F(x, 101 - Math.round(Math.sin((x - 92) / 10 * Math.PI) * 2), 1, 1, '#17111c'); F(90, 100, 3, 2, '#17111c'); F(91, 100, 1, 1, '#6a5a70');
   pixObj(g, (R, B) => { for (let i = 0; i < 4; i++) { R(48 + i, 88, 1, 15 - i, DK, -3); R(113 - i, 88, 1, 15 - i, DK, i > 2 ? -2 : -3); } R(52, 88, 58, 1, DK, -4); }); // внутренние стенки проёма уходят вглубь
   pixObj(g, (R, B) => { B(42, 85, 6, 19, DK, -1); B(114, 85, 27, 19, DK, 0); R(48, 85, 66, 6, DK, -1); R(48, 90, 66, 1, DK, -3); R(50, 86, 62, 1, DK, 1); R(80, 88, 2, 1, BK); // боковина, длинный ящик
     B(116, 87, 23, 6, DK, 1); R(117, 92, 21, 1, DK, -3); B(116, 94, 23, 9, DK, 0); R(118, 96, 19, 1, DK, -2); R(118, 96, 1, 5, DK, -2); R(118, 101, 19, 1, DK, 2);
@@ -4790,7 +4798,7 @@ function roomDim(c) {
     if (scr || fan || key) continue;
     const dx = Math.max(0, Math.abs(x - 91) - 46), n = ((x ^ y) & 1 ? .012 : -.012) + (_hs(x, y, 671) - .5) * .02;
     const front = y > 80 && x > 38 && x < 145 && y < 105, floor = y > 94;
-    let l = Math.exp(-Math.pow(Math.hypot(dx * .8, (y - 72) * 1.05) / 52, 1.25)) + n; if (front) l *= .3; else if (floor) l *= .75; // стол закрывает ленту собой
+    let l = Math.exp(-Math.pow(Math.hypot(dx * .8, (y - 72) * 1.05) / 52, 1.25)) + n; if (front) l *= .3; else if (floor) l *= .75; if (y > 103 && Math.hypot((x - 89) / 56, (y - 122) / 17) < 1) l = l * 1.25 + .22; // стол закрывает ленту собой; светлый ворс ковра ловит больше света
     const m = Math.exp(-Math.pow(Math.hypot((x - 88) / 40, (y - 78) / 24), 2)) * .16; // отсвет монитора
     if (G > R * 1.15 && G > B) { p[i] = clamp(R * (.42 + l * .5) + l * 24, 0, 255); p[i + 1] = clamp(G * (.44 + l * .1), 0, 255); p[i + 2] = clamp(B * .4 + 6, 0, 255); continue; } // зелёное покрывало остаётся зелёным
     p[i] = clamp(R * (.32 + l * .56 + m * .6) + l * 30, 0, 255); p[i + 1] = clamp(G * (.25 + l * .05 + m * .8), 0, 255); p[i + 2] = clamp(B * (.3 + l * .1 + m * 1.2) + l * 4 + 4, 0, 255);
@@ -6066,7 +6074,7 @@ sceneTypoStreet = function () {
       typoHouse(g);
       otext(g, 'ТИПОГРАФИЯ', 330, 56, '#ffffff', 8);
       grass(g, 0, 640, 140, 8, '#4f9a3c'); pavement(g, 0, 640, 148, 32, '#8a857d', '#77726a'); obj(g, 332, 141, 57, 8, s => { BV(s, 334, 141, 53, 3, '#b0a8bc'); BV(s, 332, 144, 57, 4, '#b0a8bc', -1); });
-      tree(g, 190, 145, 50, '#4f9a3c'); tree(g, 540, 145, 46, '#4a8a36'); bush(g, 516, 147, 8, '#3f8f3a'); bench(g, 584, 162);
+      tree(g, 190, 141.5, 50, '#4f9a3c'); tree(g, 540, 141.5, 46, '#4a8a36'); bush(g, 516, 147, 8, '#3f8f3a'); bench(g, 584, 162);
     },
   });
   sc.lights = []; return sc;
@@ -6461,7 +6469,7 @@ sceneSummer = function (o = {}) {
       // площадка, а вокруг неё рассыпан песок: он заходит и на газон, и на дорожку
       pxSand(g, [136, 304, 150.5], [106, 290, 168], 0, 17);
       pxNet(g, [222, 152.5, 27], [199, 166, 34]);
-      tree(g, 70, 146, 50, '#4a9a3e'); tree(g, 340, 146, 56, '#449240'); tree(g, 520, 146, 48, '#4f9e44'); tree(g, 650, 146, 44, '#4a9a3e');
+      tree(g, 70, 143, 50, '#4a9a3e'); tree(g, 340, 143, 56, '#449240'); tree(g, 520, 143, 48, '#4f9e44'); tree(g, 650, 143, 44, '#4a9a3e');
       gazebo(g, 410, 160); bush(g, 376, 148, 8, '#4a9a3e'); bush(g, 484, 148, 9, '#449240'); bench(g, 560, 162, '#6a3a2a');
       pxRoadV(g, 690, 92, 138);
       obj(g, 674, 96, 20, 68, s => { BV(s, 683, 104, 2.5, 58, '#5a5674'); BV(s, 681, 158, 6, 4, '#5a5674'); BV(s, 678, 99, 12, 24, '#3a3650'); F(s, 678, 110.5, 12, .5, '#3a3650', -3); BV(s, 679, 97.5, 10, 2, '#5a5674'); });
@@ -7159,7 +7167,7 @@ function drawYorik(g, x, y, t, o = {}) {
   const run = o.hop ? Math.floor(t * 14) % 4 : -1, hop = o.hop ? [3, .5, 0, 1.5][run] : 0, d = o.dir || 1, z = o.k || 1, chew = o.chew && Math.sin(t * 22) > 0 ? 1 : 0, blink = !o.chew && run < 0 && t % 3.4 < .14 ? 1 : 0, ts = run >= 0 ? (run % 2 ? .5 : -.5) : Math.round(Math.sin(t * 2.2)), night = scene && scene.rich && scene.rich.moon ? 1 : 0;
   y = Q2(y - hop); x = Q2(x);
   objC(['yor', d, z, run, chew, blink, ts, night, o.lite | 0].join('|'), g, x - 15, y - 22, 30, 23, s => { _yorPaint(s, d, z, { run, chew, blink, ts, night }); if (o.lite) { s.globalCompositeOperation = 'source-atop'; s.fillStyle = 'rgba(226,226,240,.17)'; s.fillRect(-15, -22, 60, 46); s.globalCompositeOperation = 'source-over'; } });
-  const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; const wh = run >= 0 ? [2.8, 1.8 + [0, .5, .8, -.3][run]] : [0, 0]; if (z > .7) for (const [v, h] of [[8.6, -7.6], [8.4, -6.4]]) F(g, wx(v + wh[0]) + (d > 0 ? 0 : 1), Q2(y + (h + wh[1]) * z), 1.5, .5, 'rgba(255,250,246,.4)'); // короткие мягкие усики
+  const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; const wh = run >= 0 ? [2.8, 1.8 + [0, .5, .8, -.3][run]] : [0, 0]; { const n = z > .7 ? 7 : 6, by = z > .7 ? 1 : .8; for (const [h, up] of [[-7.8, -.5], [-7, -.05], [-6.2, .36]]) for (let i = 0; i < n; i++) { const X = Q2(x + d * ((8.2 + wh[0]) * z + i * .5) - (d > 0 ? 0 : .5)), yy = Q2(y + (h + wh[1]) * z + (up * i + .035 * i * i) * by); F(g, X, yy, .5, .5, `rgba(255,250,246,${(.85 - i * .1).toFixed(2)})`); } } // три тонкие усинки веером от мордочки, к кончикам тают
   if (o.chew && !o.noLeaf) pxLeaf(g, d > 0 ? x + 8.6 * z : x - 8.6 * z - 3, Q2(y - 6.6 * z) - 1 + chew * .5, '#f08a2a', 1); // листок во рту
 };
 // вис на ветке: руки уходят вверх за головой, из-за волос видны предплечья, пальцы лежат поверх ветки
@@ -11516,9 +11524,9 @@ function sceneOldYard() {
       building(g, 54, 142, 338, 120, { bands: [{ f: .3, c: '#e08a4c' }, { f: .7, c: '#efe8e0' }], seed: 42, balc: 4, roofBumps: 2, fh: 11, ws: 9, door: 172, num: 6 }); // мой старый дом
       grass(g, 0, 500, 140, 9, '#9a9a48'); pavement(g, 0, 500, 146, 6, '#8a857d', '#3a3842'); oldYardRoad(g); // тротуар у газона, дальше проезд
       obj(g, 216, 138, 20, 12, s => { for (let i = 0; i < 10; i += .5) F(s, 220 - i * .16, 139.5 + i, 12 + i * .32, .5, '#a89ca8', i % 5 === 4.5 ? -2 : 0); }, '#4a3a58');
-      bigTree(g, 104, 147, '#d8902c', { seed: 23, h: 78, k: .95 }); tree(g, 290, 146, 60, '#c8602c', { trunk: '#5a3a28' }); tree(g, 24, 146, 52, '#dcb040', { trunk: '#5a3a28' }); bigTree(g, 446, 147, '#c87a2c', { seed: 35, h: 74, k: .9 });
-      bush(g, 172, 149, 8, '#b87a34'); bush(g, 202, 149, 6, '#8a8a3c'); bush(g, 346, 151, 8, '#c0562c'); bush(g, 402, 150, 7, '#b87a34');
-      car(g, 178, 157, '#b03a34'); car(g, 242, 157, '#2f6fa0'); lamp(g, 160, 160, 54); lamp(g, 372, 160, 54);
+      bigTree(g, 104, 142, '#d8902c', { seed: 23, h: 78, k: .95 }); tree(g, 290, 142, 60, '#c8602c', { trunk: '#5a3a28' }); tree(g, 24, 142, 52, '#dcb040', { trunk: '#5a3a28' }); bigTree(g, 446, 142, '#c87a2c', { seed: 35, h: 74, k: .9 });
+      bush(g, 172, 144, 8, '#b87a34'); bush(g, 202, 144, 6, '#8a8a3c'); bush(g, 346, 144.5, 8, '#c0562c'); bush(g, 402, 144, 7, '#b87a34');
+      car(g, 178, 157, '#b03a34'); car(g, 242, 157, '#2f6fa0'); lamp(g, 160, 150, 50); lamp(g, 372, 150, 50);
       for (let i = 0; i < 130; i++) { const x = _hs(i, 1, 77) * 500, y = 146 + _hs(i, 2, 77) * 32; pxLeaf(g, x, y, ['#e8a03a', '#d8642c', '#dcb040', '#b8542c'][i % 4], i % 2); } // опавшие листья
     },
   });
