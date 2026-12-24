@@ -1510,11 +1510,12 @@ function updateActors(dt) {
   }
 }
 
+const SHOP_DX = 64; // Виталюр стоит отдельно от школы: на сколько он отодвинут
 // ---------- двери: створка берётся прямо из нарисованной сцены, поэтому совпадает с ней по стилю ----------
 const DOORS = {
   stairs: { x: 254, y: 35, w: 36, h: 73 }, her: { x: 46, y: 125, w: 11, h: 13.5 }, typo: { x: 343, y: 94, w: 34, h: 46.5 },
   lift: { x: 328, y: 40, w: 44, h: 75, slide: true, side: true }, pod1: { x: 152, y: 125, w: 11, h: 13.5 }, pod2: { x: 46, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
-  euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: 1188, y: 118, w: 18, h: 22, slide: true },
+  euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: 1188 + SHOP_DX, y: 118, w: 18, h: 22, slide: true },
 };
 function moveDoor(name, to, dur = .4) {
   if (skipTo != null) return Promise.resolve();
@@ -2905,9 +2906,9 @@ function sceneHome(o = {}) {
   // мой дом и беседка слева (0–600), дальше — тот же двор 18-го дома, школа и Виталюр, что и в других главах (сдвиг +600)
   const nt = !!o.night, lamps = [];
   const sc = makeScene({
-    w: 1940, skyTop: nt ? '#090c26' : (o.skyTop || '#4f8fdc'), skyBot: nt ? '#2b2552' : (o.skyBot || '#cfe4f6'), clouds: nt ? 0 : (o.clouds ?? 6), cloudC: o.cloudC, sun: o.sun, stars: nt ? 60 : 0, moon: nt ? [250, 26] : null, dark: nt ? 0.5 : 0,
+    w: 1940 + SHOP_DX, skyTop: nt ? '#090c26' : (o.skyTop || '#4f8fdc'), skyBot: nt ? '#2b2552' : (o.skyBot || '#cfe4f6'), clouds: nt ? 0 : (o.clouds ?? 6), cloudC: o.cloudC, sun: o.sun, stars: nt ? 60 : 0, moon: nt ? [250, 26] : null, dark: nt ? 0.5 : 0,
     far: (g, w) => farTowers(g, w, nt ? { c: '#151935', base: 142, minH: 30, varH: 40, win: '#c9a25a', lit: 0.12, seed: 3 } : { c: '#b7c6da', base: 142, minH: 30, varH: 40, seed: 3 }),
-    things: [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 1797, h: 46, hidden: true }],
+    things: [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 1797 + SHOP_DX, h: 46, hidden: true }],
     draw: g => {
       building(g, 6, 142, 66, 124, { night: nt, lit: .5, bands: [{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], balc: 2, seed: 1, roofBumps: 1 });
       building(g, 72, 142, 54, 108, { night: nt, lit: .5, bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], seed: 2 });
@@ -2953,21 +2954,22 @@ function vitalur(g, dx, dy) {
   g.restore();
 }
 // --- 2. двор 18-го дома ночью
-// двор 18-го дома со школой и Виталюром (одна и та же местность во всех главах), ширина 1340
+// двор 18-го дома со школой и Виталюром (одна и та же местность во всех главах), ширина YARD_W
 const H18 = [{ f: .3, c: '#6e5f70' }, { f: .45, c: '#d9a596' }, { f: .25, c: '#e6e0d4' }]; // фасад 18-го дома — как у дома Насти
 function yardDraw(g, day, lamps, o = {}) {
   // 18-й дом: одна длинная панелька без разрывов, все секции по одному плану. От моего дома идут подъезды 8, 7, 6 … 1, потом школа
   for (let i = 0; i < 8; i++) building(g, i * 106, 140, 106, 98, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 23, balc: 2, door: 54, num: 8 - i });
-  // школа, а сразу за ней — Виталюр
+  // школа, потом газон с кустами, за ним отдельно стоит Виталюр
   school(g, 876, 140, 214);
   // магазин Виталюр
-  vitalur(g, 0, 0);
+  vitalur(g, SHOP_DX, 0);
   for (const x of [HOUSE_NUM, HOUSE_NUM + 636]) houseNum(g, x, 45);
   const BS = day ? '#4a9a40' : '#2f6a40';
-  grass(g, 868, 472, 140, 6, day ? '#4f9a3c' : '#2f5a3c');
-  pavement(g, 868, 472, 146, 11, day ? '#8a857d' : '#56526a', '#3a3842');
-  yardGround(g, 0, 868, day, 1340); // у подъездов отмостка, потом проезд с машинами, потом газон и двор
-  obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); });
+  grass(g, 868, YARD_W - 868, 140, 6, day ? '#4f9a3c' : '#2f5a3c');
+  pavement(g, 868, YARD_W - 868, 146, 11, day ? '#8a857d' : '#56526a', '#3a3842');
+  yardGround(g, 0, 868, day, YARD_W); // у подъездов отмостка, потом проезд с машинами, потом газон и двор
+  g.save(); g.translate(SHOP_DX, 0); obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); }); g.restore();
+  if (!yardSnow) { bush(g, 1112, 146, 7, BS); bush(g, 1152, 146, 6, BS); } bigTree(g, 1132, 148, day ? '#4f8f3a' : '#3f7a34', { seed: 41, h: 72, k: .46 });
   // машины стоят в проезде между подъездами: где гаражом, где диагональю
   for (const [x, n, st, t] of [[396, 3, 26, 0], [562, 4, 26, 0], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
   for (const [x, view, c] of [[397, 'front', '#3a78c8'], [449, 'rear', '#e4e4f0'], [563, 'front', '#4a8a6a'], [589, 'front', '#2f4f8a'], [641, 'rear', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 151.5, c, { view, night: !day });
@@ -2985,20 +2987,20 @@ function yardDraw(g, day, lamps, o = {}) {
   garage(g, 65, 157, 70, { label: 'ТП 2887' }); // электрощитовая у 8-го подъезда, где живёт Настя
   bush(g, 726, 157, 9, BS); bush(g, 738, 156, 7, BS);
   bins(g, 818, 162);
-  for (const x of [140, 402, 560, 756, 930, 1140]) lamps.push(lamp(g, x, 162, LAMP_H));
-  bench(g, 1282, 162, '#3a3a40');
+  for (const x of [140, 402, 560, 756, 930, 1168]) lamps.push(lamp(g, x, 162, LAMP_H));
+  bench(g, 1282 + SHOP_DX, 162, '#3a3a40');
 }
-const LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
+const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
 const YARD_TREES = [319, 425, 533, 854]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
 function sceneYard18(o = {}) {
   const lamps = [], day = !!o.day;
   const sc = makeScene({
-    w: 1340, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 13], clouds: day ? 4 : 0, things: [{ id: 'shop', x: 1197, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
+    w: YARD_W, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 13], clouds: day ? 4 : 0, things: [{ id: 'shop', x: 1197 + SHOP_DX, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
     far: (g, w) => farTowers(g, w, day ? { c: '#a9bfd6', base: 140, minH: 40, varH: 40, seed: 8 } : { c: '#151935', base: 140, minH: 50, varH: 50, win: '#c9a25a', lit: 0.12, seed: 8 }),
     dark: day ? 0 : 0.5,
     draw: g => yardDraw(g, day, lamps, o),
   });
-  sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: 1197, y: 128, r: 60, glow: 'rgba(255,240,190,.25)' }, { x: 1197, y: 90, r: 44 }, { x: 1298, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
+  sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: 1197 + SHOP_DX, y: 128, r: 60, glow: 'rgba(255,240,190,.25)' }, { x: 1197 + SHOP_DX, y: 90, r: 44 }, { x: 1298 + SHOP_DX, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
   sc.spots = [{ id: 'tree', x: 425 }, { id: 'bench', x: 451 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 140 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
     { id: 'pod2', x: 54, door: true }, { id: 'pod1', x: 160, door: true }, ...[6, 5, 4, 3, 2, 1].map(n => ({ id: 'padik' + n, x: 54 + (8 - n) * 106, door: true }))];
   sc.weather = day ? null : makeWeather('fireflies');
@@ -5753,13 +5755,13 @@ school = function (g, x, base, w, o = {}) {
       for (let i = 0; i < 3; i++) win(s, wx + 5 + i * 12, top + 22, 9, 10, sn && i === 1); for (let i = 0; i < 3; i++) win(s, wx + 5 + i * 12, base - 18, 9, 9);
       BV(s, wx - 1.5, top + 5, ww + 3, 3.5, roof, nk); s.fillStyle = 'rgba(40,14,70,.22)'; s.fillRect(wx + ww - 4, top + 8, 4, h - 8); F(s, wx + 1.5, top + 8, 1, h - 9, '#9a90a4', nk); BV(s, wx, base - 3, ww, 3, '#8a7a8c', nk); }
     const mx = x + ww, mw = w - 2 * ww; BV(s, mx, top, mw, h, '#f2e8d4', nk); for (let q = mx + 10; q < mx + mw; q += 22) F(s, q - 4.5, top + 2, .5, 34, '#f2e8d4', nk - 1); BV(s, mx - 2, top - 3, mw + 4, 3.5, sn ? '#f4f8ff' : '#c4b4a4', nk);
-    const n = Math.floor((mw - 12) / 22); for (let i = 0; i < n; i++) win(s, mx + 8 + i * 22, top + 9, 16, 15, sn && i % 3 === 0);
-    const sy = base - 30; BV(s, mx, sy, mw, 14, RD, nk); F(s, mx, sy + 3, mw, 1.5, W1, nk); F(s, mx, sy + 9, mw, 1.5, W1, nk); for (let i = 0; i < n; i++) win(s, mx + 9 + i * 22, sy + 3, 14, 7, sn);
+    const n = Math.floor((mw - 12) / 22), ox = Math.round((mw - n * 22 + 6) / 2); for (let i = 0; i < n; i++) win(s, mx + ox + i * 22, top + 9, 16, 15, sn && i % 3 === 0);
+    const sy = base - 30; BV(s, mx, sy, mw, 14, RD, nk); F(s, mx, sy + 3, mw, 1.5, W1, nk); F(s, mx, sy + 9, mw, 1.5, W1, nk); for (let i = 0; i < n; i++) win(s, mx + ox + 1 + i * 22, sy + 3, 14, 7, sn);
     BV(s, mx, base - 16, mw, 16, '#d8c8b8', nk); BV(s, mx - 1, base - 17, mw + 2, 2.5, RD, nk);
-    for (let px = mx + 4; px < mx + mw - 8; px += 16) { F(s, px + 3.5, base - 13, 10, 13, HD_OUT); const dv = Math.abs(px - mx - mw / 2) < 14; if (dv) { BV(s, px + 4, base - 12.5, 4.5, 12.5, '#7a4634', nk + 1); BV(s, px + 8.5, base - 12.5, 4.5, 12.5, '#7a4634', nk + 1); F(s, px + 5, base - 11, 2.5, 4, sn ? '#ffcf78' : '#9cd0f0'); F(s, px + 9.5, base - 11, 2.5, 4, sn ? '#ffcf78' : '#9cd0f0'); F(s, px + 7.5, base - 6, .5, 2, '#ffd86a'); } else { F(s, px + 4, base - 12.5, 9, 12.5, sn ? '#2c3462' : '#5a86b4'); F(s, px + 4, base - 12.5, 9, 1.5, sn ? '#2c3462' : '#5a86b4', 2); F(s, px + 5, base - 10, .5, 4, '#ffffff', sn ? -4 : -1); F(s, px + 8, base - 12.5, 1, 12.5, '#e8dccc', nk); } BV(s, px - .5, base - 15, 4, 15, RD, nk); }
+    for (let px = mx + mw / 2 - 64.5; px < mx + mw - 8; px += 16) { F(s, px + 3.5, base - 13, 10, 13, HD_OUT); const dv = Math.abs(px + 8.5 - mx - mw / 2) < 14; if (dv) { BV(s, px + 4, base - 12.5, 4.5, 12.5, '#7a4634', nk + 1); BV(s, px + 8.5, base - 12.5, 4.5, 12.5, '#7a4634', nk + 1); F(s, px + 5, base - 11, 2.5, 4, sn ? '#ffcf78' : '#9cd0f0'); F(s, px + 9.5, base - 11, 2.5, 4, sn ? '#ffcf78' : '#9cd0f0'); F(s, px + 7.5, base - 6, .5, 2, '#ffd86a'); } else { F(s, px + 4, base - 12.5, 9, 12.5, sn ? '#2c3462' : '#5a86b4'); F(s, px + 4, base - 12.5, 9, 1.5, sn ? '#2c3462' : '#5a86b4', 2); F(s, px + 5, base - 10, .5, 4, '#ffffff', sn ? -4 : -1); F(s, px + 8, base - 12.5, 1, 12.5, '#e8dccc', nk); } BV(s, px - .5, base - 15, 4, 15, RD, nk); }
     BV(s, mx + mw / 2 - 18, base - 1.5, 36, 1.5, '#b8acb8', nk);
-    const cx = mx + Math.round(mw * .64); circ(s, cx, sy - 6, 5, '#c8a878'); circ(s, cx, sy - 6, 3.4, '#fff6e4'); F(s, cx + .5, sy - 8, .5, 2.5, '#3a2434'); F(s, cx + .5, sy - 6, 2, .5, '#3a2434');
-    const fx = mx + Math.round(mw * .36); F(s, fx, top - 6, 1, h - 10, '#d8d4e0'); F(s, fx, top - 6, .5, h - 10, '#ffffff'); BV(s, fx + 1, top - 5.5, 11, 4, '#d8303a'); BV(s, fx + 1, top - 1.5, 11, 2.5, '#36a85a'); F(s, fx + 1, top - 5.5, 1, 6.5, '#ffffff');
+    const cx = mx + Math.round(mw / 2), cy = sy - 4.5; circ(s, cx, cy, 5, '#c8a878'); circ(s, cx, cy, 3.4, '#fff6e4'); F(s, cx, cy - 2, .5, 2.5, '#3a2434'); F(s, cx, cy, 2, .5, '#3a2434'); // часы ровно по центру
+    const fx = mx + Math.round(mw * .36); F(s, fx - .5, top - 6, 2, h + 5, HD_OUT); F(s, fx, top - 6, 1, h + 5, '#d8d4e0'); F(s, fx, top - 6, .5, h + 5, '#ffffff'); BV(s, fx - 1.5, base - 4, 4, 4, '#8a7a8c', nk); /* флагшток стоит на земле */ BV(s, fx + 1, top - 5.5, 11, 4, '#d8303a'); BV(s, fx + 1, top - 1.5, 11, 2.5, '#36a85a'); F(s, fx + 1, top - 5.5, 1, 6.5, '#ffffff');
   });
 };
 // ---------- небо ----------
@@ -6135,7 +6137,12 @@ function pxRoadV(g, x, w, y0, sn) {
 }
 // машина спереди (едет на нас), центр x, низ y, масштаб s
 function pxCarFront(g, x, y, s, c, sn) { g.save(); g.translate(Q2(x), Q2(y)); g.scale(s, s); objC('carF' + c + (sn ? 1 : 0), g, -17, -18, 34, 19, p => { p.save(); p.translate(17, 18); F(p, -14, -3, 6, 3, '#1c1626'); F(p, 8, -3, 6, 3, '#1c1626'); BV(p, -15, -10, 30, 8, c); for (let i = 0; i < 6; i += .5) F(p, -11 - i * .4 + 1, -16 + i, 20 + i * .8, .5, c, i < 1 ? 2 : 0); F(p, -9.5, -15, 19, 5, '#8ccaf0'); F(p, -9.5, -15, 19, 1, '#e0f6ff'); F(p, -6, -14, 1, 3, '#ffffff'); BV(p, -17, -11, 3, 2.5, c); BV(p, 14, -11, 3, 2.5, c); BV(p, -7, -7, 14, 3, '#3a3450'); for (let i = -6; i < 6; i += 2) F(p, i, -6, 1, 1.5, '#8a86a0'); BV(p, -14, -8, 5, 3, '#fff6c0'); BV(p, 9, -8, 5, 3, '#fff6c0'); BV(p, -15, -3.5, 30, 1.5, '#8a86a0'); F(p, -4, -3.5, 8, 1.5, '#ffffff'); if (sn) { F(p, -10, -17, 20, 1.5, '#f4f8ff'); F(p, -13, -10.5, 26, 1, '#f4f8ff'); } p.restore(); }); g.restore(); }
-
+// машина проезжает мимо нас: выезжает из-за перегиба дороги, едет ровно и целиком уходит за нижний край кадра. c идёт от 0 до 1.3, top — дальний край дороги
+function pxCarPass(g, x, top, c, col, sn) {
+  const r = clamp(c / .22, 0, 1), s = .5 / (1 - .83 * clamp((c - .22) / 1.08, 0, 1.1)), y = r < 1 ? top + (1 - r) * 9 : top + (s - .5) * 41.7;
+  g.save(); if (r < 1) { g.beginPath(); g.rect(x - 40, 0, 80, top); g.clip(); } else F(g, x - 15 * s, y - .5, 30 * s, 1 + s, 'rgba(20,8,40,.35)');
+  pxCarFront(g, x, y, s, col, sn); g.restore();
+}
 sceneRoadTop = function () {
   const sc = makeScene({
     w: 640, skyTop: '#7a86a8', skyBot: '#c8ccdc', clouds: 9, cloudC: '#b8bcd0', dark: .1, tint: 'rgba(90,90,130,.08)', things: [{ id: 'slope', x: 560, h: 40 }], far: (g, w) => farTowers(g, w, { c: '#a4aeb8', base: 120, minH: 24, varH: 30, seed: 11 }),
@@ -6292,7 +6299,7 @@ sceneSummer = function (o = {}) {
   sc.anim = (g, cx) => {
     const x = 679 - cx, red = sc.tl.red, L = (y, on, a, b) => { g._flat = 1; circ(g, x + 4.5, y, 3.5, on ? a : b); if (on) { circ(g, x + 4, y - .5, 2, '#ffffff'); F(g, x + 3, y - 1, 3, 3, a, 2); } g._flat = 0; };
     L(105, red, '#ff4a3a', '#5a2430'); L(116.5, !red, '#3ae868', '#1e4a34');
-    const c = sc.tl.car; if (c != null) { const k = clamp(c, 0, 1); pxCarFront(g, 736 - cx, 136 + k * 50, .5 + k * 1.2, '#d8383c'); }
+    const c = sc.tl.car; if (c != null) { pxCarPass(g, 736 - cx, 135.5, c, '#d8383c'); }
   };
   return sc;
 };
@@ -6328,9 +6335,9 @@ sceneWinter = function () { const sc = sceneHomeWinter(); sc.things = []; return
 // зимний маршрут «школа → дом»: та же местность, что и дорога в школу, только под снегом
 function sceneHomeWinter() {
   const keep = [grass, pavement, tree, bigTree, bush, car, birch];
-  const snow = (g, x0, x1, y, h) => { g.save(); g.translate(x0, 0); pxSnow(g, x1 - x0, y, h); g.restore(); };
-  grass = (g, x0, x1, y, h) => snow(g, x0, x1, y, h + 1);
-  pavement = (g, x0, x1, y, h) => snow(g, x0, x1, y, h);
+  const snow = (g, x0, w, y, h) => { g.save(); g.translate(x0, 0); pxSnow(g, w, y, h); g.restore(); };
+  grass = (g, x0, w, y, h) => snow(g, x0, w, y, h + 1);
+  pavement = (g, x0, w, y, h) => snow(g, x0, w, y, h);
   tree = bigTree = (g, x, base, a) => bareTree(g, x, base, typeof a === 'number' ? a : 56 * (base < 158 ? .85 : 1), { snow: true });
   birch = (g, x, base, h) => bareTree(g, x, base, h, { snow: true });
   bush = (g, x, y, r) => pxSnowCap(g, x - r, y - 2, r * 2);
@@ -6361,7 +6368,7 @@ sceneToHill = function () {
     },
   });
   sc.lights = [470, 650].map(x => ({ street: true, base: 162, x, y: 104, r: 50, glow: 'rgba(255,210,140,.16)', flicker: true, a: .85 })); sc.car = null; sc.snow = true;
-  sc.anim = (g, cx) => { const c = sc.car; if (c == null) return; const k = clamp(c, 0, 1); pxCarFront(g, 570 - cx, 138 + k * 50, .5 + k * 1.2, '#3c6a9e', true); };
+  sc.anim = (g, cx) => { const c = sc.car; if (c == null) return; pxCarPass(g, 570 - cx, 137.5, c, '#3c6a9e', true); };
   return sc;
 };
 // ---------- дом Насти ----------
@@ -11102,7 +11109,7 @@ async function ch1() {
   music('day');
   await fade(0);
   await talk([[null, 'А потом, в седьмом классе, всё как-то поменялось.']]);
-  const danik = addActor('danik', LOOKS.danik, 1762);
+  const danik = addActor('danik', LOOKS.danik, 1762 + SHOP_DX);
   await walkTo(danik, me.x + 22, 55); face(danik, me); face(me, danik);
   await say('Даник', 'Эй! Ты чего опять один стоишь?', 'happy');
   const c = await choose(['Да так… никого тут толком не знаю.', 'Жду, пока все разойдутся.']);
@@ -11320,7 +11327,7 @@ async function ch2() {
     const row = ['nastya', 'dasha', 'fedya', 'ksyusha', 'tema', 'vlad'].map(A).filter(Boolean), X = Math.min(1000, Math.max(...row.map(a => a.x)));
     row.forEach((a, i) => { a.x = X - i * 19; a.y = GROUND + (i ? 0 : 2); a.follow = null; a.tx = null; a.moving = false; a.hidden = false; a.dir = 1; });
   }
-  me.x = 1200; danik.x = 1184; me.dir = -1; danik.follow = 'me'; danik.gap = 18; me.alpha = danik.alpha = null; if (scene.doors) scene.doors = {};
+  me.x = 1200 + SHOP_DX; danik.x = 1184 + SHOP_DX; me.dir = -1; danik.follow = 'me'; danik.gap = 18; me.alpha = danik.alpha = null; if (scene.doors) scene.doors = {};
   await fade(0, false, 0.4);
   await talk([['Даник', 'Холодная хоть?'], ['Я', 'Ледяная.', 'happy']]);
   objective('Возвращайся к компании ←');
@@ -11554,8 +11561,8 @@ async function ch3() {
   await explore({ targets: ['light'], maxX: 678 });
   objective(null);
   await talk([['Данила', 'Красный.'], ['Даник', 'Ждём. Тут машины носятся.']]);
-  ss.tl.car = 0; sndCar(1.44, { v: 1.1 });
-  await new Promise(r => { const f = dt => { ss.tl.car += dt * 0.9; if (ss.tl.car > 1.3) { ss.tl.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  ss.tl.car = 0; sndCar(1.75, { v: 1.1 });
+  await new Promise(r => { const f = dt => { ss.tl.car += dt * 0.75; if (ss.tl.car > 1.3) { ss.tl.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   await wait(0.6);
   ss.tl.red = false; sfx('crosswalk', { vary: 0 });
   await talk([['Настя', 'Зелёный! Пошли.']]);
@@ -12427,8 +12434,8 @@ async function ch5() {
   await explore({ targets: ['road'], maxX: 512 });
   objective(null);
   await talk([['Егор', 'Стой! Машина.', 'scared']]);
-  scene.car = 0; sndCar(1.62, { v: 1.1 });
-  await new Promise(r => { const ss = scene, f = dt => { ss.car += dt * 0.8; if (ss.car > 1.3) { ss.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  scene.car = 0; sndCar(1.86, { v: 1.1 });
+  await new Promise(r => { const ss = scene, f = dt => { ss.car += dt * 0.7; if (ss.car > 1.3) { ss.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   await talk([['Настя', 'Всё, чисто. Переходим.']]);
   objective('Переходи дорогу и иди к спуску →');
   banter([['dasha', 'Я поеду с закрытыми глазами.'], ['vlad', 'Профессионально.'], ['me', 'Главное, не в дерево.']]);
@@ -12585,10 +12592,10 @@ async function mudScene() {
   wm.look = WET;
   await talk([['Егор', 'Ну… почти чисто. Только ты мокрый насквозь.', 'smirk'], ['Я', 'Главное — не грязный. Наверное.', 'shame']]);
   await fade(1, false, 0.4); closeDlg();
-  setScene(rich(sceneYard18({ day: true, mud: true }), 'day'), 1000);
+  setScene(rich(sceneYard18({ day: true, mud: true }), 'day'), 1000 + SHOP_DX);
   scene.tint = 'rgba(255,170,90,.10)';
-  const hm = addActor('me', WET, 1180, { dir: -1 });
-  addActor('egor', LOOKS.egor, 1200, { dir: -1, follow: 'me', gap: 16 });
+  const hm = addActor('me', WET, 1180 + SHOP_DX, { dir: -1 });
+  addActor('egor', LOOKS.egor, 1200 + SHOP_DX, { dir: -1, follow: 'me', gap: 16 });
   await fade(0, false, 0.4);
   const drip = setInterval(() => { if (!hm.hidden) { emote(hm, 'sweat', 0.6); sfx('drip', { p: panAt(hm.x) }); } }, 1200);
   objective('Иди домой ←');
