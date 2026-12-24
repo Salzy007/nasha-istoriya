@@ -1510,7 +1510,7 @@ function updateActors(dt) {
   }
 }
 
-const SHOP_DX = 64, SHOP_X = 1379; // SHOP_X — середина входа, он почти с правого края
+const SHOP_DX = 64, SHOP_X = 1352; // SHOP_X — середина входа
 // // Виталюр стоит отдельно от школы: на сколько он отодвинут
 // ---------- двери: створка берётся прямо из нарисованной сцены, поэтому совпадает с ней по стилю ----------
 const DOORS = {
@@ -2967,9 +2967,9 @@ function yardDraw(g, day, lamps, o = {}) {
   vitalur(g, SHOP_DX, 0);
   for (const x of [HOUSE_NUM, HOUSE_NUM + 636]) houseNum(g, x, 45);
   const BS = day ? '#4a9a40' : '#2f6a40';
-  grass(g, 868, 294, 140, 9, day ? '#4f9a3c' : '#2f5a3c');
-  yardGround(g, 0, 868, day, YARD_W); // у подъездов отмостка, потом проезд с машинами, потом газон и двор
-  pavement(g, 868, 294, 149, 9.5, day ? '#8a857d' : '#56526a', '#3a3842'); // у школы плитка одним полотном, без бордюра посередине
+  noSprout = [862, 1166]; yardGround(g, 0, 868, day, YARD_W); noSprout = false; // у подъездов отмостка, потом проезд с машинами, потом газон и двор
+  noSprout = true; pavement(g, 868, 296, 139.5, 20, day ? '#8a857d' : '#56526a', '#3a3842'); noSprout = false; // у школы травы нет: плитка одним полотном до самых стен
+  if (!yardSnow) obj(g, 1118, 141, 40, 8, s => { for (let y = 0; y < 5; y += .5) { const w = 17 * Math.sqrt(1 - ((y - 2.5) / 2.7) ** 2); F(s, 1138 - w, 142.5 + y, w * 2, .5, '#6a4a34', y < 1 ? -2 : y > 4 ? 1 : 0); } for (let i = 0; i < 26; i++) F(s, 1123 + _hs(i, 3, 91) * 29, 143.5 + _hs(i, 4, 91) * 3, 1, .5, '#6a4a34', i % 2 ? 2 : -2); }, '#3a2a24'); // дерево растёт из земляной лунки
   if (!yardSnow) { bush(g, 1146, 147, 6, BS); bush(g, 1156, 147, 7, BS); }
   bigTree(g, 1136, 146, day ? '#4f8f3a' : '#3f7a34', { seed: 41, h: 72, k: .5 });
   // машины стоят в проезде между подъездами: где гаражом, где диагональю
@@ -2995,9 +2995,9 @@ function yardDraw(g, day, lamps, o = {}) {
   F(g, 1163.5, 151.5, YARD_W, 1, '#b4aabc', yardSnow ? 3 : day ? 1 : -1); F(g, 1163.5, 152.5, YARD_W, .5, '#5e5a76', -2); // бордюр, дальше парковка
   yardLines(g, 1194, 154, 3, 30, 0, 9);
   obj(g, 1163, 116, 14, 47, s => { BV(s, 1169, 128, 2, 33, '#8a86a4'); BV(s, 1164.5, 118, 11, 11, '#2f62d0'); F(s, 1168, 120, 1.5, 7, '#ffffff'); F(s, 1169.5, 120, 2.5, 1.5, '#ffffff'); F(s, 1171.5, 121, 1.5, 2, '#ffffff'); F(s, 1169.5, 122.5, 2.5, 1.5, '#ffffff'); });
-  obj(g, 1362, 138, 34, 7, s => { BV(s, 1365, 139.5, 28, 3.5, '#9a94ac'); }); // порог у входа почти с правого края
-  for (const x of [1291, 1335]) bench(g, x, 150, '#8a4a2a'); // две лавочки на тротуаре, между ними метр
-  for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1256, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
+  obj(g, SHOP_X - 17, 138, 34, 7, s => { BV(s, SHOP_X - 14, 139.5, 28, 3.5, '#9a94ac'); }); // порог у входа
+  for (const x of [1262, 1305]) bench(g, x, 150, '#8a4a2a'); // две лавочки на тротуаре, между ними метр
+  for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1226, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
 }
 const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
 const YARD_TREES = [319, 425, 533, 854]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
@@ -5368,7 +5368,7 @@ drawActor = function (g, a, cx) {
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
-  if (h.ball) pxBallArm(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); else if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
+  if (h.one) pxLimb(g, [[x + a.dir * 2.5, sy + .5], [x + a.dir * 3.5, sy + 2.5], [x + a.dir * 3, sy + 4.5]], a.look); else if (h.ball) pxBallArm(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); else if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
   drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
   if (h.ball) pxBallArm(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true); else if (sitting) pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look); else pxReach(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true);
 };
@@ -6024,6 +6024,55 @@ sceneTypoStreet = function () {
   });
   sc.lights = []; return sc;
 };
+// обстановка типографии: каждая вещь стоит на полу с глубиной и тенью, задняя стенка у плинтуса
+function typoRoom(g) {
+  const WL = 140, base = d => Q2(WL + 1 + d * PDY), put = (x, w, d, h, paint, sh = true) => { const B = base(d); if (sh) { px3shade(g, x, B, w, d); F(g, x + 1, B, w + 2, 1, 'rgba(30,10,50,.3)'); } obj(g, x - 6, B - h - d * PDY - 4, w + d * PDX + 14, h + d * PDY + 8, s => paint(s, x, B)); };
+  const wallSh = (x, y, w, h) => F(g, x + 1.5, y + 2, w, h, 'rgba(60,10,30,.28)'); // тень на стене от того, что на ней висит
+  const LAV = '#eae4f0', MET = '#5a5674', WD = '#c98a4a';
+  // окно с жалюзи, подоконник выступает вперёд
+  wallSh(69, 39, 58, 64); obj(g, 62, 34, 72, 76, s => { BV(s, 69, 39, 58, 64, LAV); F(s, 73, 43, 50, 56, '#7ab8ec'); F(s, 73, 43, 50, 20, '#9ccef4'); for (const [x, w, h] of [[74, 9, 20], [84, 7, 27], [92, 12, 16], [106, 8, 24], [115, 7, 18]]) { F(s, x, 92 - h, w, h, '#a8b4d8'); for (let q = 0; q < h - 4; q += 4) for (let i = 1.5; i < w - 1; i += 2.5) F(s, x + i, 94 - h + q, 1, 1.5, '#e8f0ff'); } F(s, 73, 91, 50, 8, '#6ab070'); F(s, 97.5, 43, 1.5, 56, LAV, -1); F(s, 97.5, 43, .5, 56, LAV, 1);
+    BV(s, 71, 40, 54, 3.5, '#c8c0d8'); for (let y = 45; y < 74; y += 3) { F(s, 73, y, 50, 1.5, '#fbf6ff'); F(s, 73, y + 1.5, 50, .5, '#a49cc0'); } BV(s, 73, 74, 50, 1.5, LAV); for (const x of [82, 113]) F(s, x, 43, .5, 31, '#b0a8c0'); F(s, 120.5, 43, .5, 40, '#8a86a0'); F(s, 120, 82, 1.5, 2.5, '#e8b04a');
+    px3(s, 65, 107, 0, 0, 0, 64, 6, 2.5, LAV); });
+  pxPlant(g, 82, 105, .7); pxPlant(g, 114, 105, .55);
+  // батарея под окном: секции с глубиной, трубы уходят в стену и пол
+  obj(g, 74, 108, 50, 34, s => { F(s, 77, 113, 1.5, 26, '#c8c0d8'); F(s, 77, 113, .5, 26, '#ffffff'); BV(s, 77, 130, 4, 1.5, '#c8c0d8'); for (let x = 81; x < 117; x += 4) px3(s, x, 135, 0, 0, 0, 3, 3, 22, LAV); BV(s, 79, 113.5, 2, 3, '#d8584a'); });
+  F(g, 80, 136, 40, 1, 'rgba(60,10,30,.3)');
+  // стеллаж с образцами: целиком на полу, боковина и верх видны, полки уходят вглубь
+  put(23, 32, 13, 86, (s, X, B) => { const C = '#5a4064', IN = '#2c1e3a', H = 84, W = 32; px3(s, X, B, 0, 0, 0, W, 13, H, C);
+    F(s, X + 2.5, B - H + 3, W - 5, H - 7, IN); for (let r = 0; r < 4; r++) { const y = B - H + 3 + r * 19.5, h = 17.5; F(s, X + 2.5, y, W - 5, 1.5, IN, -2); for (let i = 0; i < 3; i += .5) F(s, X + 2.5, y + i, .5 + i, .5, IN, 1); F(s, X + 2.5, y + h - 3, W - 5, 3, '#8a6a94', -1); for (let i = 0; i < 3; i += .5) F(s, X + 2.5, y + h - 3 + i, 2.5 - i, .5, IN); F(s, X + 1, y + h, W - 2, 2, '#8a6a94', 1); F(s, X + 1, y + h, W - 2, .5, '#8a6a94', 3);
+      if (r < 3) for (let k = 0; k < 3; k++) { const x = X + 4 + k * 8.5, c = ['#fff0dc', '#dceaf8', '#f8dce4'][(k + r) % 3], a = ['#e8745a', '#5a9ad8', '#8a5ac8', '#3ab080', '#f0b030'][(k * 2 + r) % 5]; F(s, x + .5, y + 4, 7.5, 12.5, HD_OUT); F(s, x, y + 3.5, 7, 12.5, c); F(s, x, y + 3.5, 7, .5, '#ffffff'); F(s, x + 6.5, y + 4, .5, 12, c, -2); F(s, x + 1, y + 5, 5, 5.5, a); F(s, x + 1, y + 5, 5, .5, a, 2); F(s, x + 1, y + 8.5, 5, 2, a, -1); F(s, x + 1, y + 12, 5, .5, '#6a5a70'); F(s, x + 1, y + 13.5, 3.5, .5, '#a89ab0'); }
+      else for (const [x, c, w] of [[4, '#e8b04a', 9], [14, '#e8604a', 6], [21, '#4a8ad8', 7]]) { BV(s, X + x, y + 8, w, 8, c); F(s, X + x + 1, y + 10, w - 2, 2, '#fff4e0'); F(s, X + x, y + 8, w, 1, c, 3); } } F(s, X, B - 2, W, 2, C, -2); });
+  // рекламная стойка: тяжёлое основание, труба, лист в рамке
+  put(134, 18, 9, 66, (s, X, B) => { px3(s, X, B, 0, 0, 0, 18, 9, 1.5, '#e4dff0'); px3line(s, X, B, [8.5, 4.5, 1.5], [8.5, 4.5, 34], 1.5, '#c8c0d8'); px3(s, X, B, 0, 4, 32, 18, 2, 27, '#e4dff0'); F(s, X + 4, B - 57.5, 14, 23, '#ffffff'); F(s, X + 5, B - 56.5, 12, 9, '#ff9a5a'); circ(s, X + 11, B - 52, 2.5, '#ffe07a'); F(s, X + 5, B - 49, 12, 1.5, '#d8603a'); for (const [y, w] of [[45, 12], [43, 9], [41, 11], [39, 6]]) F(s, X + 5, B - y, w, .5, '#8a86a0'); });
+  // стулья для посетителей: четыре ножки, сиденье с глубиной, спинка сзади
+  for (const x of [162, 195]) put(x, 21, 13, 46, (s, X, B) => { const C = '#e03a34'; for (const [u, z] of [[1.5, 11.5], [18, 11.5]]) px3(s, X, B, u, z, 0, 1.5, 1.5, 38, '#4a4660'); px3(s, X, B, 0, 11.5, 23, 21, 2.5, 19, C); F(s, X + 8, B - 44.5, 15, .5, C, 3); F(s, X + 8, B - 32, 16, .5, C, -2); F(s, X + 8, B - 43, .5, 11, C, 2); px3(s, X, B, 0, 0, 15.5, 21, 12, 3.5, C); F(s, X + 3, B - 20.5, 18, .5, C, 3); for (const [u, z] of [[1.5, .5], [18, .5]]) px3(s, X, B, u, z, 0, 1.5, 1.5, 15.5, '#4a4660', 1); px3line(s, X, B, [2, 1, 6], [18.5, 1, 6], .5, '#4a4660'); });
+  // рамки с портретами: люди с причёсками, рамка с толщиной
+  const face = (s, X, Y, i) => { const hc = ['#6a4024', '#d0702e', '#35243c', '#f0d488', '#8a5430', '#5a3a6a'][i % 6], sh = ['#3a5a9a', '#e8404a', '#4a4660', '#3aa85a', '#f0b030'][(i * 3) % 5], lg = i % 2, bg = ['#a8d8f0', '#ffd8b0', '#c8e8b8', '#e0c8f0'][i % 4], sk = '#f8cfae';
+    F(s, X - .5, Y - .5, 12, 13, '#ffffff'); F(s, X, Y, 11, 11, bg); F(s, X, Y, 11, 3, bg, 1); if (lg) F(s, X + 2, Y + 3, 7, 6.5, hc, -1); F(s, X + 1.5, Y + 9, 8, 2, sh); F(s, X + 2.5, Y + 8.5, 6, .5, sh, 2); F(s, X + 4.5, Y + 7.5, 2, 1.5, sk, -2); F(s, X + 3, Y + 3, 5, 5, sk); F(s, X + 3.5, Y + 8, 4, .5, sk, -1); F(s, X + 2.5, Y + 1.5, 6, 2, hc); F(s, X + 3, Y + 1, 5, .5, hc, 1); F(s, X + 3.5, Y + 1.5, 2, .5, hc, 3); F(s, X + 2.5, Y + 3, 1, lg ? 5 : 2, hc); F(s, X + 7.5, Y + 3, 1, lg ? 5 : 2, hc, -1); F(s, X + (i % 3) + 3.5, Y + 3.5, 1.5, .5, hc); F(s, X + 4, Y + 5, 1, 1, HD_OUT); F(s, X + 6, Y + 5, 1, 1, HD_OUT); F(s, X + 4, Y + 5, .5, .5, '#ffffff'); F(s, X + 6, Y + 5, .5, .5, '#ffffff'); F(s, X + 4.5, Y + 7, 1.5, .5, '#c8504a'); F(s, X + 3.5, Y + 6, .5, .5, '#f49a90'); F(s, X + 7, Y + 6, .5, .5, '#f49a90'); };
+  for (const [fx, fw, sd] of [[236, 46, 0], [290, 50, 4]]) { wallSh(fx, 38, fw, 52); obj(g, fx - 1, 34, fw + 6, 58, s => { px3(s, fx, 90, 0, 0, 0, fw, 3, 52, '#8a5434'); F(s, fx + 2, 40, fw - 4, 48, '#3a2a44'); F(s, fx + 2, 40, fw - 4, 1, '#3a2a44', -2); let i = sd; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) face(s, fx + 3.5 + q * (fw - 18) / 2, 42.5 + r * 15.5, i++); for (let q = 0; q < 14; q += .5) F(s, fx + fw - 8 - q * .6, 42 + q, 1.5, .5, 'rgba(255,255,255,.16)'); }); }
+  // прайс на стене и часы
+  wallSh(160, 42, 24, 34); obj(g, 158, 38, 30, 42, s => { px3(s, 160, 76, 0, 0, 0, 24, 2, 34, '#fff6e4'); F(s, 160.5, 42.5, 23, 7, '#e0502a'); text(s, 'ЦЕНЫ', 163, 49, '#ffffff', 8); for (let r = 0; r < 6; r++) { F(s, 163, 53 + r * 3.5, 9 + _hs(r, 1, 681) * 3, 1, '#6a5a78'); F(s, 177, 53 + r * 3.5, 4, 1, '#e0502a'); } });
+  wallSh(204, 45, 14, 14); obj(g, 202, 42, 20, 20, s => { circ(s, 211, 51.5, 7.5, '#4a4660'); circ(s, 211, 51.5, 6.2, '#fffaf0'); for (let i = 0; i < 12; i++) F(s, Q2(211 + Math.sin(i * .5236) * 5.2) - .25, Q2(51.5 - Math.cos(i * .5236) * 5.2), .5, .5, '#4a4660'); line(s, 211, 51.5, 211, 47.5, '#2a2440'); line(s, 211, 51.5, 214, 53, '#2a2440'); F(s, 210.5, 51, 1, 1, '#e0502a'); });
+  // стол с фотопринтером: столешница с глубиной, принтер стоит на ней, лоток и отпечаток спереди
+  put(231, 38, 14, 46, (s, X, B) => { const C = '#d8a040'; for (const u of [1, 35]) px3(s, X, B, u, 12, 0, 2, 2, 20, C, -2); px3(s, X, B, 2, 12.5, 6, 34, 1, 1.5, C, -2); px3(s, X, B, 0, 0, 20, 38, 14, 2.5, C); for (const u of [1, 35]) px3(s, X, B, u, .5, 0, 2, 2, 20, C); F(s, X + 1, B - 20, 36, .5, C, -3); for (let q = 0; q < 5; q++) F(s, X + 6 + q * 6, B - 23.5 - q % 3, 5, .5, C, 3);
+    const Y = B - 24; F(s, X + 6, Y, 27, 1, 'rgba(60,30,20,.5)'); px3(s, X + 6, Y, 0, 0, 0, 26, 9, 13, '#f0ecf8'); px3(s, X + 9, Y - 13, 0, 2, 0, 20, 6, 2, '#c8c0d8'); F(s, X + 8, Y - 11.5, 13, 4.5, '#2e2a40'); F(s, X + 9, Y - 10.5, 8, 2.5, '#5ad8ff'); F(s, X + 9, Y - 10.5, 8, .5, '#c8f4ff'); for (const [q, c] of [[0, '#3ad87a'], [2.5, '#ffd23a'], [5, '#ff5a5a']]) F(s, X + 23 + q, Y - 10.5, 1.5, 1.5, c); F(s, X + 9, Y - 5.5, 18, 2.5, '#3a3650'); for (let q = 0; q < 5; q += .5) F(s, X + 11 - q * .3, Y - 4 + q, 14, .5, '#ffffff'); F(s, X + 11.5, Y - 3, 11, 2.5, '#ff9a5a'); F(s, X + 13, Y - 2, 3, 1.5, '#5a9ad8'); });
+  // широкоформатный плоттер: корпус на стойках, рулон бумаги, выезжает цветной плакат
+  put(291, 54, 12, 46, (s, X, B) => { const C = '#dcd6ea'; for (const u of [3, 47]) { px3(s, X, B, u, 0, 0, 3, 12, 1.5, MET); px3(s, X, B, u + .5, 5, 1.5, 2, 2, 20, MET); } px3(s, X, B, 3, 6, 5, 46, 1.5, 1.5, MET, -1); F(s, X + 10, B - 26, 36, 20, HD_OUT); for (let y = 0; y < 19.5; y += .5) for (let x = 0; x < 35; x += .5) { const u = x / 35, v = y / 19.5, h = 11 + 3 * Math.sin(u * 7) + 2 * Math.sin(u * 17); F(s, X + 10.5 + x, B - 26 + y, .5, .5, y > 18.5 ? '#fffaf0' : Math.hypot(x - 26, y - 6) < 3 ? '#fff0a0' : y < h ? ['#5ab8f0', '#8ad0f4', '#ffd0a0', '#ff9a7a'][Math.min(3, Math.floor(v * 5.5))] : y < h + 3 ? '#3a8a6a' : '#2a6a5a'); } F(s, X + 45.5, B - 25, .5, 18, '#c8c0d8');
+    px3(s, X, B, 0, 1, 21.5, 54, 10, 11, C); F(s, X + 2, B - 25, 50, 1, '#3a3650'); F(s, X + 3, B - 31, 30, 3.5, '#4a4668'); F(s, X + 3, B - 31, 30, .5, '#7a76a0'); BV(s, X + 16, B - 31, 5, 3.5, '#e0502a'); F(s, X + 37, B - 31.5, 12, 5, '#2e2a40'); F(s, X + 38, B - 30.5, 6, 3, '#5ad8ff'); F(s, X + 46, B - 30, 1.5, 1.5, '#3ad87a'); for (const [q, c] of [[0, '#38b0e8'], [4, '#e84a9a'], [8, '#ffd23a'], [12, '#3a3650']]) px3(s, X + 34, B - 36.5, q, 4, 0, 3, 3, 2.5, c); px3(s, X + 4, B - 36.5, 0, 3, 0, 25, 4, 3.5, '#fff8ec'); });
+  // кондиционер с глубиной
+  wallSh(362, 51, 46, 14); obj(g, 358, 44, 60, 26, s => { px3(s, 360, 66, 0, 0, 0, 48, 7, 14, '#f0ecf8'); F(s, 362, 61, 44, 3, '#a8a0c0'); for (let y = 0; y < 3; y += 1) F(s, 362, 61 + y, 44, .5, '#e4dff0'); F(s, 362, 57.5, 44, .5, '#c8c0d8'); F(s, 399, 54, 5, 1.5, '#3ad87a'); F(s, 363, 53.5, 8, 1, '#c8c0d8'); });
+  // вывеска
+  wallSh(422, 33, 94, 24); pxSign(g, 422, 33, 94, 24, '#fff2dc'); text(g, 'ТИПОГРАФИЯ', 446, 48, '#e0502a', 8); obj(g, 427, 39, 14, 12, s => { circ(s, 431, 43, 3, '#38b0e8'); circ(s, 435, 43, 3, '#e84a9a'); circ(s, 433, 47, 3, '#ffd23a'); });
+  // пачки бумаги на поддоне
+  put(362, 26, 12, 26, (s, X, B) => { px3(s, X, B, 0, 0, 0, 26, 12, 2, WD); for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { if (r === 2 && q) continue; const c = ['#f4f0ff', '#dceaf8', '#fff0dc'][(r + q) % 3]; px3(s, X, B, 1 + q * 12.5 + (r % 2) * .5, 1, 2 + r * 6, 11.5, 10, 5.5, c); F(s, X + 3.5 + q * 12.5, B - 6 - r * 6, 7, 2.5, ['#5a9ad8', '#e0502a', '#3ab080'][r]); } });
+  // шкаф с папками: стоит на полу перед плинтусом, на ножках, полки внутри с глубиной
+  put(404, 26, 11, 58, (s, X, B) => { const C = '#d8a04a', IN = '#6a3f2c'; for (const u of [1, 23]) px3(s, X, B, u, .5, 0, 2, 2, 2.5, C, -2); px3(s, X, B, 0, 0, 2.5, 26, 11, 53, C); for (let r = 0; r < 4; r++) { const y = B - 53 + r * 12.8; F(s, X + 2, y, 22, 10.5, IN); F(s, X + 2, y, 22, 1.5, IN, -2); for (let q = 0; q < 2; q += .5) { F(s, X + 2 + q * .5, y + q, .5, 10 - q, IN, 1); } F(s, X + 2, y + 9.5, 22, 1, C, -1); for (let k = 0; k < 5; k++) { const c = ['#e8404a', '#f4e8d4', '#3a78e8', '#3ab060', '#f0b830'][(k + r * 2) % 5], x = X + 3.5 + k * 3.9, h = 8 - _hs(k, r, 682) * 1.5; BV(s, x, y + 9.5 - h, 3.5, h, c); F(s, x + 1, y + 11 - h, 1.5, 2, '#ffffff'); F(s, x + 1.5, y + 7.5, .5, .5, HD_OUT); } F(s, X + 1, y + 10.5, 24, .5, C, 3); } px3(s, X + 4, B - 55.5, 0, 3, 0, 9, 5, 4, '#5a9ad8'); });
+  // софтбокс: тренога стоит тремя ножками на полу, светящийся экран с глубиной
+  put(449, 26, 14, 80, (s, X, B) => { px3line(s, X, B, [13, 7, 12], [1, 2, 0], 1, MET); px3line(s, X, B, [13, 7, 12], [25, 2, 0], 1, MET, -1); px3line(s, X, B, [13, 7, 12], [13, 14, 0], 1, MET, -2); px3line(s, X, B, [12.5, 7, 6], [12.5, 7, 52], 1.5, MET, 1); BV(s, X + 14, B - 42, 4, 3, MET, 1); px3(s, X, B, 0, 5, 52, 26, 7, 19, '#3a3650'); F(s, X + 4.5, B - 71.5, 22, 15, '#fffbe0'); F(s, X + 4.5, B - 71.5, 22, 2, '#ffffff'); F(s, X + 15, B - 71.5, .5, 15, '#e8dcc0'); F(s, X + 4.5, B - 64, 22, .5, '#e8dcc0'); }, false);
+  F(g, 451, 145, 4, 1, 'rgba(30,10,50,.35)'); F(g, 474, 145, 4, 1, 'rgba(30,10,50,.35)');
+  // коврик у входа
+  for (let y = 0; y < 8; y += .5) { F(g, 30 - y * .5, 152 + y, 44, .5, y < .5 || y > 7 ? '#3a3650' : '#5a5674'); F(g, 33 - y * .5, 152 + y, 1, .5, '#e0502a'); F(g, 70 - y * .5, 152 + y, 1, .5, '#e0502a'); }
+}
 // ---------- типография внутри ----------
 sceneTypo = function () {
   const sc = makeScene({
@@ -6033,25 +6082,7 @@ sceneTypo = function () {
       F(g, 0, 0, 560, 22, '#d8d4e4'); for (let x = 0; x < 560; x += 20) { F(g, x, 0, .5, 22, '#d8d4e4', -2); F(g, x + .5, 0, .5, 22, '#d8d4e4', 1); } for (const y of [7, 15]) F(g, 0, y, 560, .5, '#d8d4e4', -2); obj(g, -2, 21, 564, 4, s => BV(s, -2, 22, 564, 3, '#b0a8c0'));
       for (const lx of [40, 160, 280, 400, 520]) obj(g, lx - 20, 5, 40, 10, s => { BV(s, lx - 19, 6, 38, 8, '#f4f0ff'); F(s, lx - 17, 7.5, 34, 5, '#fffbd8'); F(s, lx - 17, 9.5, 34, .5, '#f0e4b0'); });
       pxTiles(g, 0, 560, 141, 39, '#dcd8e8', '#cbc6da', 14); obj(g, -2, 135, 564, 6, s => BV(s, -2, 136, 564, 5, '#eae4f0')); pxRoomDepth(g, 560, { cy: 25, cw: 18 });
-      // окно с жалюзи
-      obj(g, 38, 36, 68, 70, s => { BV(s, 43, 39, 58, 64, '#eae4f0'); F(s, 47, 43, 50, 56, '#7ab8ec'); F(s, 47, 90, 50, 9, '#6ab070'); for (let y = 43; y < 92; y += 4) { BV(s, 47, y, 50, 3, '#fbf6ff'); } F(s, 58, 43, .5, 50, '#b0a8c0'); F(s, 86, 43, .5, 50, '#b0a8c0'); BV(s, 45, 40, 54, 3, '#c8c0d8'); BV(s, 39, 102, 66, 3.5, '#eae4f0'); }); pxPlant(g, 60, 102, .7);
-      obj(g, 52, 107, 42, 30, s => { for (let x = 54; x < 92; x += 4) BV(s, x, 110, 3.5, 22, '#eae4f0'); BV(s, 53, 108, 40, 2.5, '#eae4f0'); BV(s, 53, 131, 40, 2.5, '#eae4f0', -1); });
-      // вешалка со штендером
-      obj(g, 106, 70, 28, 71, s => { BV(s, 118, 74, 2, 64, '#e4dff0'); BV(s, 110, 137, 18, 3, '#e4dff0'); BV(s, 111, 73, 16, 2, '#e4dff0'); BV(s, 112, 77, 14, 22, '#ffffff'); F(s, 114, 80, 10, 7, '#ff9a5a'); F(s, 114, 89, 10, 1, '#8a86a0'); F(s, 114, 92, 7, 1, '#8a86a0'); });
-      for (const cx of [160, 196]) obj(g, cx - 3, 92, 28, 49, s => { for (const q of [2, 18]) { BV(s, cx + q, 119, 2, 21, '#4a4660'); } BV(s, cx, 95, 22, 20, '#e03a34'); F(s, cx + 3, 98, 16, .5, '#e03a34', -2); F(s, cx + 3, 98.5, 16, 11, '#e03a34', 1); F(s, cx + 3, 110, 16, .5, '#e03a34', -2); BV(s, cx - 1.5, 115, 25, 4.5, '#e03a34', -1); });
-      // рамки с портретами
-      const face = (s, X, Y, i) => { const hc = ['#5a361c', '#c4662e', '#2e2018', '#ecd49a', '#7a4a28', '#cfcfd8'][i % 6]; F(s, X, Y, 11, 11, ['#a8d8f0', '#ffd8b0', '#c8e8b8', '#e0c8f0'][i % 4]); F(s, X + 2.5, Y + 1.5, 6, 6, hc); F(s, X + 3.5, Y + 3.5, 4.5, 4, '#f4c8a6'); F(s, X + 4.5, Y + 5, .5, 1, HD_OUT); F(s, X + 6.5, Y + 5, .5, 1, HD_OUT); F(s, X + 2, Y + 8, 7.5, 3, ['#3a5a9a', '#e8404a', '#4a4660', '#3aa85a'][(i * 3) % 4]); F(s, X, Y, 11, .5, '#ffffff'); };
-      for (const [fx, fw, sd] of [[236, 46, 0], [290, 50, 4]]) obj(g, fx - 1, 43, fw + 2, 54, s => { BV(s, fx, 44, fw, 52, '#8a5434'); F(s, fx + 2, 46, fw - 4, 48, '#3a2a44'); let i = sd; for (let yy = 49; yy < 90; yy += 15) for (let xx = fx + 3.5; xx < fx + fw - 12; xx += fw > 46 ? 15 : 14) face(s, xx, yy, i++); });
-      obj(g, 354, 49, 58, 20, s => { BV(s, 356, 51, 54, 15, '#f4f0ff'); F(s, 358, 61, 50, .5, '#f4f0ff', -3); for (let x = 360; x < 406; x += 3) F(s, x, 63, 2, .5, '#f4f0ff', -3); F(s, 402, 54, 4, 1.5, '#3ad87a'); });
-      pxSign(g, 422, 33, 94, 24, '#fff2dc'); text(g, 'ТИПОГРАФИЯ', 446, 48, '#e0502a', 8); obj(g, 427, 39, 14, 12, s => { circ(s, 431, 43, 3, '#38b0e8'); circ(s, 435, 43, 3, '#e84a9a'); circ(s, 433, 47, 3, '#ffd23a'); });
-      // витрина слева
-      obj(g, -2, 50, 44, 91, s => { BV(s, -2, 52, 42, 88, '#4a3450'); F(s, 3, 56, 33, 80, '#2a1c36'); for (const sy of [78, 102, 126]) { BV(s, 2, sy, 35, 2.5, '#7a5a80'); for (let k = 0; k < 3; k++) { BV(s, 5 + k * 10.5, sy - 14, 9, 13.5, ['#f0d8b0', '#c8e0f0', '#f0c0c8'][k]); F(s, 7 + k * 10.5, sy - 11, 5, 5, ['#e8745a', '#5a9ad8', '#8a5ac8'][k]); F(s, 7 + k * 10.5, sy - 4, 5, .5, '#6a5a70'); } } F(s, 5, 58, .5, 60, 'rgba(255,255,255,.45)'); F(s, 7, 58, .5, 40, 'rgba(255,255,255,.3)'); });
-      // табурет и фотопринтер
-      obj(g, 229, 113, 42, 28, s => { BV(s, 233, 119, 3, 21, '#f0c040', -1); BV(s, 264, 119, 3, 21, '#f0c040', -1); BV(s, 236, 130, 28, 2.5, '#f0c040', -1); BV(s, 230, 116, 40, 4, '#f0c040'); });
-      obj(g, 236, 96, 32, 21, s => { BV(s, 238, 102, 28, 14, '#f0ecf8'); BV(s, 241, 99, 22, 3.5, '#c8c0d8'); F(s, 241, 104, 17, 4, '#2e2a40'); F(s, 242, 105, 10, 2, '#5ad8ff'); BV(s, 243, 110, 16, 5, '#5a5674'); F(s, 245, 111.5, 12, 4, '#ffffff'); F(s, 246, 112.5, 6, 2, '#ff9a5a'); F(s, 261, 105, 1.5, 1.5, '#3ad87a'); F(s, 261, 108, 1.5, 1.5, '#ff5a5a'); });
-      // софтбокс на штативе
-      obj(g, 446, 52, 34, 89, s => { line(s, 463, 130, 449, 140, '#5a5674'); line(s, 463, 130, 477, 140, '#5a5674'); BV(s, 462, 70, 2, 70, '#5a5674'); BV(s, 450, 55, 26, 18, '#3a3650'); F(s, 452, 57, 22, 14, '#fffbe0'); F(s, 452, 57, 22, 2, '#ffffff'); F(s, 463, 57, .5, 14, '#e8dcc0'); });
-      obj(g, 408, 88, 26, 53, s => { BV(s, 409, 90, 24, 50, '#e8b04a'); for (const y of [94, 105, 116, 127]) { F(s, 411, y, 20, 8, '#7a4a34'); for (let i = 0; i < 5; i++) BV(s, 412 + i * 3.7, y + 1, 3.5, 7, ['#e8404a', '#fff4e0', '#3a78e8', '#3ab060', '#ffd23a'][(i + y) % 5]); } });
+      typoRoom(g);
     },
     drawFront: g => pxCounter(g, 490, 74, { extra: g2 => obj(g2, 552, 148, 8, 6, s => BV(s, 553, 149, 7, 4, '#ffffff')) }),
   });
@@ -6177,7 +6208,7 @@ sceneShopIn = _atmo(sceneShopIn, { amb: '#ffffff', fill: 10, power: .34, vig: 0,
 sceneToyShop = _atmo(sceneToyShop, { amb: '#ecd8dc', fill: 2, power: .36, vig: 0, motes: 30, // тёплый свет гирлянды
   cones: [[100, 26, 12, 62, 142, .95, '#ffd8a0'], [252, 26, 12, 62, 142, .95, '#ffd8a0'], [404, 26, 12, 62, 142, .95, '#ffd8a0'], [516, 26, 14, 66, 142, .95, '#ffe4b8']], glows: [] });
 sceneTypo = _atmo(sceneTypo, { amb: '#e2d2e2', fill: 0, power: .3, vig: 0, motes: 18,
-  cones: [40, 160, 280, 400, 520].map(x => [x, 13, 18, 56, 148, .9, '#fff0d8']), glows: [[270, 122, 26, .35, '#a8e8ff']] });
+  cones: [40, 160, 280, 400, 520].map(x => [x, 13, 18, 56, 148, .9, '#fff0d8']), glows: [[252, 112, 24, .35, '#a8e8ff']] });
 
 </script>
 <script>
@@ -7067,7 +7098,7 @@ function drawYorik(g, x, y, t, o = {}) {
   const run = o.hop ? Math.floor(t * 14) % 4 : -1, hop = o.hop ? [3, .5, 0, 1.5][run] : 0, d = o.dir || 1, z = o.k || 1, chew = o.chew && Math.sin(t * 22) > 0 ? 1 : 0, blink = !o.chew && run < 0 && t % 3.4 < .14 ? 1 : 0, ts = run >= 0 ? (run % 2 ? .5 : -.5) : Math.round(Math.sin(t * 2.2)), night = scene && scene.rich && scene.rich.moon ? 1 : 0;
   y = Q2(y - hop); x = Q2(x);
   objC(['yor', d, z, run, chew, blink, ts, night].join('|'), g, x - 15, y - 22, 30, 23, s => _yorPaint(s, d, z, { run, chew, blink, ts, night }));
-  const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; const wh = run >= 0 ? [2.8, 1.8 + [0, .5, .8, -.3][run]] : [0, 0]; for (const [v, h, c] of [[9, -8.3, '#fff6ea'], [8.8, -6.7, '#e4d4ee']]) F(g, wx(v + wh[0]), Q2(y + (h + wh[1]) * z), 2.5, .5, c); // усы
+  const wx = v => d > 0 ? x + v * z : x - v * z - 2.5; const wh = run >= 0 ? [2.8, 1.8 + [0, .5, .8, -.3][run]] : [0, 0]; for (const [v, h] of [[8.6, -7.6], [8.4, -6.4]]) F(g, wx(v + wh[0]) + (d > 0 ? 0 : 1), Q2(y + (h + wh[1]) * z), 1.5, .5, 'rgba(255,250,246,.55)'); // короткие мягкие усики
   if (o.chew) pxLeaf(g, d > 0 ? x + 8.6 * z : x - 8.6 * z - 3, Q2(y - 6.6 * z) - 1 + chew * .5, '#f08a2a', 1); // листок во рту
 };
 // вис на ветке: руки уходят вверх за головой, из-за волос видны предплечья, пальцы лежат поверх ветки
@@ -8396,7 +8427,7 @@ function pavDraw(id, mood, talk, blink, bg) {
 function pavYorik(mood, talk, blink, bg) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); pavBg(g, bg, 5);
   // густые тени уходят в сливу, свет слева сверху тёплый, справа холодная кромка
-  const F = ['#17151f', '#24222d', '#34323e', '#464450', '#5a5864', '#706e7a', '#8c8a96', '#adabb4', '#cfcdd2'], W = ['#55525f', '#7a7783', '#a09da7', '#c4c1c6', '#dfdcdc', '#f2efec'], P = ['#7c2c60', '#a84078', '#d4607e', '#f08a90', '#ffb4a4', '#ffd8bc'];
+  const F = ['#2c2a38', '#413f4e', '#565464', '#6c6a7a', '#827f90', '#9a98a7', '#b2b0bc', '#cac8d0', '#e2e0e4'], W = ['#55525f', '#7a7783', '#a09da7', '#c4c1c6', '#dfdcdc', '#f2efec'], P = ['#7c2c60', '#a84078', '#d4607e', '#f08a90', '#ffb4a4', '#ffd8bc'];
   const col = new Array(4096).fill(null), chew = !!talk, joy = mood === 'happy' || mood === 'laugh' || blink, wow = mood === 'wow' && !joy;
   const tn = (r, k) => r[Math.max(0, Math.min(r.length - 1, Math.round(k)))], put = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < 64 && y < 64) col[y * 64 + x] = v; };
   // форма с рваным меховым краем
@@ -8427,7 +8458,7 @@ function pavYorik(mood, talk, blink, bg) {
   for (let i = -3; i <= 3; i++) put(32 + i, 43, i < 0 ? '#ffc0b4' : '#f58a98'); for (let i = -3; i <= 3; i++) put(32 + i, 44, i < 1 ? '#f58a98' : '#c44a70'); for (let i = -1; i <= 1; i++) put(32 + i, 45, '#b43a68'); put(32, 46, HD_OUT); put(32, 47, HD_OUT);
   if (chew) { for (let y = 0; y < (talk === 2 ? 4 : 2); y++) for (let i = -2; i <= 2; i++) put(32 + i, 48 + y, y || Math.abs(i) === 2 ? (y > 2 ? '#e0607c' : '#6a1636') : '#fff4d0'); } else { for (const [x, y] of [[28, 47], [29, 48], [30, 49], [31, 48], [33, 48], [34, 49], [35, 48], [36, 47]]) put(x, y, HD_OUT); if (joy) { put(31, 49, '#fff4d0'); put(33, 49, '#fff4d0'); put(32, 48, HD_OUT); put(32, 49, W[0]); } if (wow) { put(32, 49, '#6a1636'); put(32, 50, HD_OUT); put(31, 50, HD_OUT); put(33, 50, HD_OUT); } }
   // усы
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) for (let i = 0; i < 17; i++) put(32 + s * (10 + i), 47 + k * 2.4 + i * (k - 1) * .32 + (i > 11 ? (i - 11) * .25 : 0), i > 12 ? '#b8a8d8' : s < 0 ? '#fffaf0' : '#e4d8f0');
+  for (const s of [-1, 1]) for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) put(32 + s * (11 + i), 48 + k * 3 + i * (k ? .22 : -.12), i > 6 ? '#c8c4d2' : '#ece8ee'); // короткие мягкие
   // в лапках осенний листок
   if (chew) { ell(32, 57, 8, 4.5, (u, v, d) => d > .86 ? HD_OUT : Math.abs(v - u * .15) < .13 ? '#8a2c1e' : (Math.abs(u) * 5 + v * 4 + 9) % 3 < .7 ? '#c84a1e' : v < 0 ? '#ffb63a' : '#ea7a24', -.12, .12, 8); }
   for (const s of [-1, 1]) if (chew) { ell(32 + s * 8, 59.5, 4.8, 4.2, (u, v, d, x, y) => d > .82 ? HD_OUT : fur(u, v, d, x, y, 1.4)); for (const q of [-2, 0, 2]) { put(32 + s * 8 - s * 2 + q * .5, 57.5 + Math.abs(q) * .5, P[4]); } }
@@ -9411,6 +9442,7 @@ cloud = function (g, x, y, s, c = '#ffffff') {
   g.drawImage(e, Q2(x - 11 * s), Q2(y - 14 * s), e.width / 2, e.height / 2);
 };
 // плитка: камни со скруглёнными углами, светлая фаска, тёмный шов, сколы и мох
+let noSprout = false; // плитка без травы в швах: вся или только от и до по x
 pavement = function (g, x0, w, y, h, c1 = '#7a7670') {
   const c = _lift(_mixc(c1, '#7a6a94', .25), .3), seam = PT(c, -3), curb = '#b4aabc';
   F(g, x0, y, w, h, seam); F(g, x0, y, w, 2, curb); F(g, x0, y, w, .5, curb, 2); F(g, x0, y + 1.5, w, .5, curb, -3);
@@ -9429,7 +9461,7 @@ pavement = function (g, x0, w, y, h, c1 = '#7a7670') {
   }
   // местами сквозь швы густо прорастает трава
   const lum = _hexHsl(c)[2], G = lum < .4 ? ['#1c3c30', '#27523a', '#356a44', '#4a8650'] : ['#2f6a34', '#418a3a', '#5ca844', '#8ccc58']; row = 0;
-  for (let yy = y + 2; yy < y + h; row++) { const rh = 4 + row * .5; for (let x = x0 + 2; x < x0 + w - 2; x += 1) { const p = _rv(x / 17, yy / 9 + 3, 491); if (p < .63 || _hs(x, yy, 492) > (p - .56) * 3.4) continue; const n = 2 + Math.floor(_hs(x, yy, 493) * 4), X = x + _hs(x, yy, 494);
+  if (noSprout !== true) for (let yy = y + 2; yy < y + h; row++) { const rh = 4 + row * .5; for (let x = x0 + 2; x < x0 + w - 2; x += 1) { if (noSprout && x > noSprout[0] && x < noSprout[1]) continue; const p = _rv(x / 17, yy / 9 + 3, 491); if (p < .63 || _hs(x, yy, 492) > (p - .56) * 3.4) continue; const n = 2 + Math.floor(_hs(x, yy, 493) * 4), X = x + _hs(x, yy, 494);
       F(g, X - 1, yy + .5, n * .8 + 1, .5, G[0]); for (let b = 0; b < n; b++) { const L = 1.5 + _hs(x * 3 + b, yy, 495) * (1.5 + (p - .6) * 9), ln = (b - (n - 1) / 2) * .5, k = Math.floor(_hs(x + b, yy, 496) * 3); for (let q = 0; q < L; q += .5) if (yy - q > y + 1.5 - 2) F(g, X + b * .75 + ln * (q / L) * 1.6, yy - q, .5, .5, G[Math.min(3, q > L * .65 ? k + 1 : k)]); } }
     yy += rh; }
 };
@@ -9850,11 +9882,14 @@ vitalur = function (g, dx, dy) {
     facWall(s, 1228, 68, 12, 72, FAC.metal, { seed: 581, k: 2.2, ph: 9 }); F(s, 1228, 68, .5, 72, FAC.metal[5]); F(s, 1239.5, 68, .5, 72, FAC.metal[0]); F(s, 1233.5, 72, 1, 60, nt ? '#ff8a70' : '#d83a40'); F(s, 1233.5, 72, .5, 60, nt ? '#ffe0c0' : '#ff9a78'); if (sn) facSnow(s, 1228, 68, 12);
     // правое крыло: кафе и баннер с акциями
     facBar(s, 1240, 111, 92, 29, FAC.metal, 1.6); for (let i = 0; i < 3; i++) { const x = 1243 + i * 9; F(s, x - .5, 114.5, 8.5, 23, HD_OUT); facGlass(s, x, 115, 7.5, 22, { lit: true, night: nt, seed: i * 7 }); F(s, x + 3, 115, .5, 4, '#5a3040'); F(s, x + 2, 119, 2.5, 1.5, '#ff8a4a'); F(s, x + 1, 130, 5, .5, FAC.wood[2]); F(s, x + 3, 130.5, .5, 6, FAC.wood[2]); F(s, x + 4.5, 128.5, 1, 1.5, '#ffffff'); }
-    for (let i = 0; i < 3; i++) { const x = 1272 + i * 10.5; F(s, x - .5, 114.5, 10, 23, HD_OUT); facGlass(s, x, 115, 9, 22, { night: nt, lit: nt, seed: i * 13 }); F(s, x + 1, 128, 7, 6, ['#ffd23a', '#e8404a', '#5ac86a'][i]); F(s, x + 1, 128, 7, .5, '#ffffff'); F(s, x + 2, 130, 5, .5, '#ffffff'); F(s, x + 2, 131.5, 3.5, .5, '#ffffff'); }
     for (const x of [1267, 1299, 1328]) { F(s, x - .5, 80, 4.5, 33, HD_OUT); F(s, x, 80, 3.5, 33, FAC.metal[2]); F(s, x, 80, .5, 33, FAC.metal[5]); F(s, x + 3, 80, .5, 33, FAC.metal[1]); }
     facBar(s, 1270.5, 95, 59, 13, FAC.red, 3.2); F(s, 1272, 96.5, 56, .5, FAC.red[5]); for (let i = 0; i < 5; i++) { const x = 1274 + i * 11, c = ['#ffd23a', '#fff6e8', '#6ac850', '#fff6e8', '#ff9a3a'][i]; F(s, x - .5, 98.5, 9, 7.5, HD_OUT); F(s, x, 99, 8, 6.5, c); F(s, x, 99, 8, .5, c, 3); F(s, x, 105, 8, .5, c, -2); if (i === 0) { circ(s, x + 3.5, 102, 2, '#e8404a'); F(s, x + 3.5, 99.5, 1.5, 1, '#3a8a40'); } if (i === 1) { F(s, x + 2.5, 100.5, 3, 4, '#4a9af0'); F(s, x + 3, 99.5, 2, 1, '#e8f4ff'); } if (i === 2) { F(s, x + 1.5, 101, 5, 3, '#e8b060'); F(s, x + 1.5, 101, 5, .5, '#fff0b0'); } if (i === 3) { circ(s, x + 2.5, 102.5, 1.5, '#8a5ac8'); circ(s, x + 5, 102, 1.5, '#a87ae0'); } if (i === 4) { F(s, x + 2, 100.5, 4, 3.5, '#a83a34'); F(s, x + 2, 101.5, 4, .5, '#ffd0a0'); } }
     // рабочий вход: раздвижные стеклянные двери почти с правого края
+    // справа от входа глухая стена из тёмных панелей
+    F(s, 1301.5, 113, 30, 27, HD_OUT); facWall(s, 1302, 113.5, 29, 26.5, FAC.metal, { seed: 583, k: 2.4, ph: 9 }); for (const x of [1311.5, 1321]) { F(s, x, 113.5, .5, 26.5, FAC.metal[0]); F(s, x + .5, 113.5, .5, 26.5, FAC.metal[4]); } F(s, 1302, 113.5, 29, .5, FAC.metal[5]); F(s, 1302, 138, 29, 2, FAC.metal[1]);
+    s.save(); s.translate(-27, 0);
     F(s, 1303.5, 113, 23, 27, HD_OUT); facBar(s, 1304, 113.5, 22, 26.5, FAC.metal, 3); F(s, 1305.5, 117.5, 19, 22.5, HD_OUT); for (const x of [1306, 1315]) { facGlass(s, x, 118, 9, 22, { lit: true, night: nt, seed: 5 }); F(s, x, 118, 9, 1, FAC.metal[5]); F(s, x, 118, .5, 22, FAC.metal[5]); F(s, x + 8.5, 118, .5, 22, FAC.metal[3]); F(s, x, 138.5, 9, 1.5, FAC.metal[3]); for (let q = 0; q < 14; q += .5) F(s, x + 6.5 - q * .35, 120 + q, .5, .5, '#ffffff'); F(s, x + 1.5, 129, 6, .5, '#e84a50'); } F(s, 1313, 126, .5, 5, HD_OUT); F(s, 1316, 126, .5, 5, HD_OUT); F(s, 1307.5, 114.5, 15, 2, '#3ac870'); F(s, 1312, 115, 6, 1, '#eafff0');
+    s.restore();
     for (const [y, l] of [[86, 14], [95, 9]]) { F(s, 1247.5, y + 1.5, 18, 7, 'rgba(50,40,100,.35)'); facBar(s, 1246, y, 18, 7, FAC.red, 3.4); F(s, 1248, y + 2, l, 1, '#ffffff'); F(s, 1248, y + 4, l - 3, 1, '#ffd8c8'); }
     { for (const x of [1181, 1210]) { F(s, x - .5, 134.5, 5, 5.5, HD_OUT); F(s, x, 135, 4, 5, FAC.stone[3]); F(s, x, 135, 4, .5, FAC.stone[5]); for (let q = 0; q < 22; q++) { const a = _hs(q, x, 592) * 6.28, r = _hs(q, x + 1, 592) * 3.2; F(s, x + 1.5 + Math.cos(a) * r, 131 + Math.sin(a) * r, 1, 1, FAC.leaf[2 + q % 4]); } } }
   });
@@ -10271,10 +10306,23 @@ function pxaShow(a, kind, sec) {
   });
 }
 // питомец сидит на согнутой руке у груди: предплечье и ладонь держат его снизу, вторая рука свободна
+const YH = ['..oooo.........oooo..', '.oMLLMo.......oMLLMo.', 'oMLPPLMo.....oMLPPLMo', 'oLPPPPLo.....oLPPPPLo', 'oLPPPPLMoooooMLPPPPLo', 'oMLPPpLMHHHHHMLpPPLMo', '.oMLpLMHHHHHHHMLpLMo.', '..oMMMHHLLLLLHHMMMo..', '.oMHLLLLLLLLLLLLLHMo.', '.oHLLEELLLLLLLEELLHo.', '.oHLEwwELLLLLEwwELHo.', '.oHLEwEELLWLLEwEELHo.', '.oHLEEEvLWWWLEEEvLHo.', '.oMLLEELWWnWWLEELLMo.', '.oMccLLWWnnnWWLLccMo.', '..oMcLWWWWoWWWWLcMo..', '...oMLWWoWWWoWWLMo...', '..oMLLWWWWWWWWWLLMo..', '.oMLLFFWWWWWWWFFLLMo.', '.oMLLFFWWWWWWWFFLLMo.', '..oMLLLWWWWWWWLLLMo..', '...ooMMMWWWWWMMMoo...', '.....ooooooooooo.....'];
+const YHC = { o: '#3d3a4c', M: '#74768a', L: '#9698aa', H: '#b2b4c2', W: '#f2f0f4', P: '#f6b0ba', p: '#e58c9e', E: '#1e1632', w: '#ffffff', v: '#7a62c8', n: '#f07f96', c: '#f4b2b8', F: '#d6d6de', m: '#8a2c4c' };
+const _yhC = new Map();
+// Ерик на руках: мордочкой к нам, большие круглые уши, блестящие глаза, розовый нос; f: chew — жуёт, joy — жмурится
+function yorikHeld(f) {
+  const key = [f.chew | 0, f.joy | 0].join('|'); let c = _yhC.get(key); if (c) return c; const R = YH.map(r => [...r]);
+  if (f.joy) for (const q of [4, 13]) { for (let y = 9; y < 14; y++) for (let i = 0; i < 4; i++) if (R[y][q + i] !== '.') R[y][q + i] = 'L'; R[11][q] = R[11][q + 3] = R[10][q + 1] = R[10][q + 2] = 'E'; }
+  if (f.chew) { R[16][8] = R[16][12] = 'W'; for (const i of [9, 10, 11]) R[16][i] = f.chew === 2 ? 'm' : 'o'; R[15][10] = 'W'; for (const i of [3, 4, 16, 17]) R[15][i] = 'c'; R[15][2] = R[15][18] = 'M'; R[15][1] = R[15][19] = 'o'; }
+  c = document.createElement('canvas'); c.width = 27; c.height = 25; const s = c.getContext('2d'), P = (x, y, q) => { s.fillStyle = q; s.fillRect(x, y, 1, 1); };
+  R.forEach((r, y) => r.forEach((h, x) => { if (h !== '.') P(x + 3, y, YHC[h]); }));
+  for (const [x, y] of [[3, 14], [2, 14], [3, 16], [2, 17], [23, 14], [24, 14], [23, 16], [24, 17]]) if (!s.getImageData(x, y, 1, 1).data[3]) P(x, y, 'rgba(255,250,246,.6)'); // короткие мягкие усики
+  _yhC.set(key, c); return c;
+}
 function pxaPet(g, a, cx, t, o = {}) { // Ерик прижат к груди, рука лежит поверх него: плечо, локоть у спинки, ладонь на грудке
   const d = a.dir, X = Math.round((a.x - cx) * 2) / 2, Y = Math.round(a.y), b = a.isMoving ? 0 : Math.round(Math.sin(t * 2)) * .5;
-  drawYorik(g, X + 2 * d, Y - 3.5 - b, t, Object.assign({ k: .52 }, o, { dir: d, hop: false })); if (o.cut) g.globalCompositeOperation = 'destination-out';
-  pxLimb(g, [[X - 3 * d, Y - 9.5], [X - 4 * d, Y - 5], [X + 3 * d, Y - 5.5 - b]], a.look);
+  { const c = yorikHeld({ chew: o.chew ? 1 + (Math.floor(t * 9) % 2) : 0, joy: o.joy || !o.chew && t % 3.4 < .14 }), nx = Q2(X + 3 * d + (o.lean || 0) * d - 6.5), sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, nx, Q2(Y - 13.5 - b), 13.5, 12.5); g.imageSmoothingEnabled = sm; } if (o.cut) g.globalCompositeOperation = 'destination-out';
+  pxLimb(g, [[X - 3 * d, Y - 9.5], [X - 4 * d, Y - 5], [X + 2 * d, Y - 3.5 - b]], a.look);
   g.globalCompositeOperation = 'source-over';
 }
 // закатный свет красит серую шерсть в песочную: возвращаю Ерику его тёмно-серый цвет, рукав и ладонь не трогаю
@@ -11543,6 +11591,10 @@ function eatSteam(g, cx) { for (const a of actors) { if (a.hidden || !(a.hold ==
 async function eatGive(a, to) { eatStop(a); if (Math.abs(a.x - to.x) > 24) await walkTo(a, to.x + (a.x < to.x ? -20 : 20), 46); face(a, to); await wait(.2); a.hold = null; sfx('clunk', { v: .6, p: panAt(to.x) * .5 }); await wait(.25); }
 // крупный план: та же картинка вдвое крупнее, ровными пикселями. z.k — от 0 до 1
 function eatZoom(z) { return g => { if (z.k <= 0) return; const c = g.canvas, q = c.width / W, s = 1 + z.k, w = W / s, h = H / s, x = clamp((z.x - w / 2) * z.k, 0, W - w), y = clamp(z.y * z.k, 0, H - h), e = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; if (!z.c) z.c = document.createElement('canvas'); if (z.c.width !== c.width) { z.c.width = c.width; z.c.height = c.height; } z.c.getContext('2d').drawImage(c, 0, 0); g.drawImage(z.c, Q2(x) * q, Q2(y) * q, w * q, h * q, 0, 0, W, H); g.imageSmoothingEnabled = e; }; }
+// осенний лист в руке: x, y — черешок в пальцах, острый край к мордочке; e — сколько уже съедено, край обкусан
+function feedLeaf(g, x, y, c, e) {
+  const L = 5, n = L * (1 - e); for (const o of [1, 0]) for (let i = -1; i < L; i += .5) { const q = _hs(Math.floor(i * 2), Math.floor(e * 9), 671) < .5 ? .5 : 0; if (i > n - q) break; const w = i < 0 ? .25 : 1.7 * Math.sin(Math.min(1, (i + .6) / L) * Math.PI) * (Math.floor(i) % 2 ? 1 : .8) + .25, X = Q2(x + i), Y = Q2(y - i * .12); if (o) F(g, X - .5, Q2(Y - w) - .5, 1.5, Q2(w * 2) + 1.5, '#5a2a1c'); else if (i < 0) F(g, X, Y, .5, .5, '#8a4a1e'); else { F(g, X, Q2(Y - w), .5, Q2(w * 2) + .5, c); F(g, X, Q2(Y - w), .5, .5, c, 2); F(g, X, Y, .5, .5, c, -2); } }
+}
 
 </script>
 <script>
@@ -12558,31 +12610,38 @@ async function yorikScene() {
   // двор осенью
   setScene(rich(sceneHerHouse(), 'sunset'), 54);
   scene.weather = makeWeather('leaves');
-  const fm = addActor('me', LOOKS.me, 130), fn = addActor('nastya', LOOKS.nastya, 152, { dir: -1, carry: true });
-  const yk = { x: 142, y: fn.y - 5, chew: false };
+  const fm = addActor('me', LOOKS.me, 132), fn = addActor('nastya', LOOKS.nastya, 152, { dir: -1, carry: true });
+  const yk = { x: 142, y: fn.y - 5, chew: false, joy: false, lean: 0 };
   let tt = 0;
   const tick = dt => tt += dt; frameHooks.add(tick);
-  const leaves = [];
+  // кормлю листиками: беру лист, протягиваю к мордочке, Ерик откусывает по кусочку, крошки падают
+  const leaf = { on: false, c: '', bite: 0, k: 0 }, crumbs = [], zm = { k: 0, x: 0, y: 88 }, zoom = eatZoom(zm);
+  const petO = () => ({ chew: yk.chew, joy: yk.joy, lean: yk.lean });
+  const handAt = () => { const k = leaf.k * leaf.k * (3 - 2 * leaf.k); return [lerp(fm.x + 5, fn.x - 11.5 + leaf.bite * 3, k), lerp(fm.y - 4.5, fn.y - 5.5, k)]; };
   overlayHook = (g, cx) => {
-    pxaPetGrey(g, fn, cx, tt, { chew: yk.chew }, .72);
-    for (const l of leaves) { const k = Math.min(1, l.t); pxLeaf(g, l.x - cx, l.y - Math.sin(k * 3.14) * 6, l.c, 1); }
+    pxaPetGrey(g, fn, cx, tt, petO(), .72);
+    if (leaf.on) { const [x, y] = handAt(); feedLeaf(g, x - cx, y, leaf.c, leaf.bite); }
+    for (const c of crumbs) F(g, Q2(c.x - cx), Q2(c.y), .5 + c.s * .5, .5, c.c);
+    zoom(g);
   };
-  itemHook = (g, cx) => { yk.x = fn.x + 1.5 * fn.dir; pxaPet(g, fn, cx, tt, { chew: yk.chew }); };
+  itemHook = (g, cx) => { yk.x = fn.x + 1.5 * fn.dir; pxaPet(g, fn, cx, tt, petO()); };
+  const crumbT = dt => { for (let i = crumbs.length; i--;) { const c = crumbs[i]; c.vy += 60 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > GROUND) crumbs.splice(i, 1); } if (leaf.on) { const [x, y] = handAt(); fm.gest = { one: 1, ball: 1, near: [x, y] }; } }; frameHooks.add(crumbT);
   sfx('squeak', { d: .9 }); await fade(0, false, 0.5);
   await talk([[null, 'Мы вынесли Ерика на улицу. Настя держала его на руках.'], ['Настя', 'Я его на землю не ставлю. Он у меня не очень здоровый, ему нельзя простужаться.'], ['Настя', 'Зато листья с деревьев ему можно. Попробуй покормить.', 'happy']]);
   for (let k = 0; k < 3; k++) {
     objective(`Покорми Ерика листом — жми Пробел (${3 - k})`);
-    await waitPress(); sfx('leaves', { v: .55 });
-    const l = { x: fm.x + 8, y: fm.y - 14, t: 0, c: k % 2 ? '#e8b52c' : '#e2762a' }; leaves.push(l);
-    await new Promise(res => { const f = dt => { l.t += dt * 2.2; l.x = lerp(fm.x + 8, yk.x, Math.min(1, l.t)); l.y = lerp(fm.y - 14, yk.y - 6, Math.min(1, l.t)); if (l.t >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
-    leaves.length = 0; yk.chew = true; sfx('heart');
-    emote(fn, 'heart', 1.2);
-    sfx('chew'); await wait(0.35); sfx('chew');
+    await waitPress(); objective(null); sfx('leaves', { v: .55 }); Object.assign(leaf, { on: true, c: ['#e2762a', '#e8b52c', '#d0482e'][k], bite: 0, k: 0 });
+    await animT(.5, q => { leaf.k = q; zm.x = fn.x - 8 - cam; if (k === 0) zm.k = q; }); // протягиваю лист, кадр приближается
+    await animT(.35, q => { yk.lean = Math.sin(q * Math.PI / 2) * 1; }); sfx('squeak', { v: .4 }); await wait(.2); // принюхался и потянулся
+    yk.chew = true;
+    for (let b = 1; b <= 5; b++) { const b0 = leaf.bite; sfx('chew', { v: .8 }); await animT(.14, q => { leaf.bite = b0 + (b / 5 - b0) * q; yk.lean = 1 + Math.sin(q * Math.PI) * .5; });
+      for (let i = 0; i < 3; i++) crumbs.push({ x: fn.x - 8 + Math.random() * 2, y: fn.y - 6, vx: (Math.random() - .5) * 14, vy: -8 - Math.random() * 10, s: i % 2, c: i % 2 ? '#8a4a1e' : leaf.c }); await wait(.3); }
+    leaf.on = false; sfx('heart'); emote(fn, 'heart', 1.2); await animT(.25, q => { yk.lean = 1 - q; leaf.k = 1 - q; }); fm.gest = null;
     await say('Ерик', ['*хрум-хрум*', '*хрум-хрум-хрум*', '*чмок-чмок… хрум!*'][k], 'happy'); closeDlg();
-    sfx('chew'); await wait(0.5); yk.chew = false;
+    yk.chew = false; yk.joy = true; await wait(.7); yk.joy = false; // доволен, жмурится
     if (k === 1) { sfx('squeak'); await say('Ерик', 'Пи-пи-пи!', 'happy'); closeDlg(); }
   }
-  objective(null);
+  objective(null); await animT(.6, q => { zm.k = 1 - q; });
   await talk([
     ['Настя', 'Смотри, как ест. Маленький мой.', 'happy'],
     ['Я', 'А чем он вообще занимается дома?'],
@@ -12599,7 +12658,7 @@ async function yorikScene() {
     ['Я', 'Пока, Насть. Пока, Ерик.'],
   ]);
   await fade(1, false, 0.8); closeDlg();
-  frameHooks.delete(tick); overlayHook = itemHook = null;
+  frameHooks.delete(tick); frameHooks.delete(crumbT); overlayHook = itemHook = null;
 }
 
 
