@@ -2962,6 +2962,8 @@ function yardDraw(g, day, lamps, o = {}) {
   // 18-й дом: одна длинная панелька без разрывов, все секции по одному плану. От моего дома идут подъезды 8, 7, 6 … 1, потом школа
   for (let i = 0; i < 8; i++) building(g, i * 106, 140, 106, 98, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', night: !day, lit: .45, seed: 23, balc: 2, door: 54, num: 8 - i });
   // школа, потом газон с кустами, за ним отдельно стоит Виталюр
+  // асфальт уходит вглубь за дома: углы стоят на земле, а не висят над кромкой плитки
+  { const A = yardSnow ? '#c4d0ee' : day ? '#8a8698' : '#3c3a54'; for (const [a, b] of [[848, 880], [1084, 1172]]) { F(g, a, 135.5, b - a, 4.5, A); F(g, a, 135.5, b - a, .5, A, 2); F(g, a, 136, b - a, .5, A, -1); for (let i = 0; i < (b - a) / 3; i++) F(g, a + _hs(i, 1, 333) * (b - a - 3), 136.5 + _hs(i, 2, 333) * 2.5, 1 + _hs(i, 3, 333) * 3, .5, A, i % 2 ? 1 : -1); } }
   school(g, 876, 140, 214);
   // магазин Виталюр
   vitalur(g, SHOP_DX, 0);
@@ -2978,11 +2980,11 @@ function yardDraw(g, day, lamps, o = {}) {
   for (const [i, x] of YARD_TREES.entries()) bigTree(g, x, TREE_Y, day ? '#4f8f3a' : '#3f7a34', { seed: 29 + i * 6, h: 72, k: TREE_K - (i % 2) * .04 });
   bigTree(g, 108, TREE_Y - 4, day ? '#4f8f3a' : '#3f7a34', { seed: 47, h: 72, k: .58 }); // дерево растёт за электрощитовой, крона видна над крышей и не закрывает подъезды
   bench(g, 440, 162, '#5a2424');
-  slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
-  // брусья (два синих параллельных перила) и лужа грязи
+  slide(g, 200, 160); swing(g, 262, 160); sandbox(g, 520, 160, 30);
+  // лужа грязи лежит под брусьями
+  if (o.mud) mudPool(g, 341, 162, 25, 5);
   yardBars(g);
-  if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
-  bush(g, 143, 157, 7, BS); bush(g, 498, 156, 7, BS);
+  bush(g, 166, 157, 7, BS); bush(g, 498, 156, 7, BS);
   garage(g, 65, 157, 70, { label: 'ТП 2887' }); // электрощитовая у 8-го подъезда, где живёт Настя
   bush(g, 726, 157, 9, BS); bush(g, 738, 156, 7, BS);
   bins(g, 818, 162);
@@ -3009,7 +3011,7 @@ function sceneYard18(o = {}) {
     draw: g => yardDraw(g, day, lamps, o),
   });
   sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: SHOP_X, y: 128, r: 50, glow: 'rgba(255,240,190,.25)' }, { x: 1197 + SHOP_DX, y: 90, r: 44 }, { x: 1298 + SHOP_DX, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
-  sc.spots = [{ id: 'tree', x: 425 }, { id: 'bench', x: 451 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 140 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
+  sc.spots = [{ id: 'tree', x: 425 }, { id: 'bench', x: 451 }, { id: 'slide', x: 214 }, { id: 'swing', x: 276 }, { id: 'tpbush', x: 166 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
     { id: 'pod2', x: 54, door: true }, { id: 'pod1', x: 160, door: true }, ...[6, 5, 4, 3, 2, 1].map(n => ({ id: 'padik' + n, x: 54 + (8 - n) * 106, door: true }))];
   sc.weather = day ? null : makeWeather('fireflies');
   return sc;
@@ -5463,6 +5465,7 @@ building = function (g, x, base, w, h, o = {}) {
       F(s, x + w + i, at(base - 3, t), .5, at(base, t) - at(base - 3, t), _lift(shade(bands[0].c, -46), .2), nk - 2); const r0 = at(top - 3, t); F(s, x + w + i, r0, .5, at(top, t) - r0 + .5, roofC, snow ? -1 : nk - 2); F(s, x + w + i, r0, .5, .5, roofC, snow ? 0 : nk); }
     for (const q of [.36, .72]) { const X = Q2(x + w + sw * q); F(s, X, at(top, q), .5, at(base, q) - at(top, q), bands[bands.length - 1].c, nk - 3); }
   });
+  if (sw) for (let i = 0; i < sw; i += .5) { const y = Q2(base - 16 + 16 * (1 - i / sw * .11)); F(g, x + w + i, y, .5, base + .5 - y, snow ? '#9aa8d4' : '#4a4058'); } // подошва торца в тени, без просвета
   obj(g, x - 3, top - 16, w + 6, h + 16, s => {
     // крыша: выходы, антенны, трубы
     const rr = rng((o.seed || 3) * 91 + 5);
@@ -9850,6 +9853,7 @@ school = function (g, x, base, w, o = {}) {
   const sn = o.snow || yardSnow, nt = _facNight || sn, h = 64, top = base - h, ww = 44, mx = x + ww, mw = w - ww * 2, wt = top + 8;
   // торец правого крыла
   obj(g, x + w - 3, top, 15, h + 2, s => { for (let i = -1; i < 11; i += .5) { const t = Math.max(0, i / 11), at = v => Q2(base - 14 + (v - base + 14) * (1 - t * .11)), X = x + w + i; for (let v = wt; v < base; v += .5) { const y = at(v); const band = (v - wt - 4) % 12 < 5 && v > wt + 4, j = Math.floor((v - wt) / 2.5), ln = (v - wt) % 2.5 >= 2 || (Math.floor(i * 2) + (j % 2) * 3) % 6 === 0; F(s, X, y, .5, .5, _rt(band ? FAC.brick : FAC.cream, (band ? 2.1 : 2.5) - (ln ? 1 : 0) + (_hs(Math.floor(i / 3), j, 511) - .5) * .8)); } F(s, X, at(base - 4), .5, at(base) - at(base - 4), FAC.stone[1]); F(s, X, at(wt - 3.5), .5, 3.5, sn ? '#c4d0f2' : FAC.brick[1]); } });
+  for (let i = -1; i < 11; i += .5) { const y = Q2(base - 14 + 14 * (1 - Math.max(0, i / 11) * .11)); F(g, x + w + i, y, .5, base + .5 - y, sn ? '#9aa8d4' : '#4a4058'); } // тень у подошвы: угол стоит на асфальте
   obj(g, x - 4, top - 12, w + 8, h + 13, s => {
     for (const wx of [x, x + w - ww]) { // крылья: полосатый кирпич
       const sh = [[wx - 5, wx + ww + 2, wt, 3.5]]; if (wx > x) sh.push([wx - 8, wx + 1, wt - 6, 90]);
@@ -10022,6 +10026,12 @@ swing = function (g, x, base) {
 function yardBars(g) {
   const X = 325, B = 163, D = 12, near = '#4a86f0', far = '#2f5fc8'; px3shade(g, X, B, 26, D);
   obj(g, X - 3, B - 34, 44, 35, s => { for (const [z, c, k] of [[D, far, -1], [0, near, 0]]) { for (const u of [2, 19.5]) { px3(s, X, B, u - 1, z - 1, 0, 4, 3, 1.5, '#8a8498', k); px3(s, X, B, u, z, 1, 2, 2, 21, c, k - 1); } px3(s, X, B, 0, z, 21.5, 24, 2, 2.5, c, k); } });
+}
+// грязь лежит плашмя на земле: приплюснутое пятно с рваным краем, мокрый блеск, следы и брызги вокруг
+function mudPool(g, cx, cy, rx, ry) {
+  const R = ['#2a1a1c', '#3c261f', '#523522', '#684628', '#7f5a34', '#a07a4e'];
+  paintRuns(g, cx - rx - 4, cy - ry - 2, rx * 2 + 8, ry * 2 + 4, (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry, d = Math.hypot(u, v) + (_rv(x / 4, y / 1.6, 341) - .5) * .42; if (d > 1.04) return null; if (d > .93) return v < 0 ? R[1] : R[4]; const w = _rv(x / 9, y / 1.4, 342); if (w > .7 && d < .8) return w > .8 ? '#8f86a0' : '#6a5a68'; return _rt(R, 2.5 + (_rv(x / 5, y / 1.5, 343) - .5) * 2.4 + v * .4); });
+  for (let i = 0; i < 16; i++) { const a = _hs(i, 1, 344) * 6.28, k = 1.1 + _hs(i, 2, 344) * .3; F(g, Q2(cx + Math.cos(a) * rx * k), Q2(cy + Math.sin(a) * ry * k), 1 + (i % 3) * .5, .5, R[2 + i % 2]); }
 }
 bench = function (g, x, base, c = '#6a2a2a', W = 24) { // W — длина
   c = _lift(shade(c, 22), .3); const M = '#4a4458', D = 7, X = x - 4; px3shade(g, X, base, W, D);
