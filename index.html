@@ -5205,6 +5205,11 @@ function pxSprite(L, pose, dir) {
     const up = raise ? 3 : 0, x = gh ? bx + gh[2] - 3 : bx + 21, y = gh ? by + gh[3] - 6 : by + 4 - up, skin = _pxRich(M.skin, 0);
     const box = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h);
     if (item === 'cup') { box(-1, -1, 9, 11, HD_OUT); box(0, 0, 7, 9, '#f0a828'); box(0, 0, 7, 2, '#fff6e4'); box(0, 4, 7, 2, '#e0343c'); box(6, 2, 1, 7, '#c07c10'); }
+    else if (item === 'plate') { // белая глубокая тарелка с горячей лапшой
+      box(-4, 3, 15, 4, HD_OUT); box(-3, 6, 13, 2, HD_OUT); box(-1, 8, 9, 1, HD_OUT); box(-2, 0, 11, 3, HD_OUT); box(0, -1, 7, 1, HD_OUT);
+      box(-1, 1, 9, 3, '#f0b83c'); box(0, 0, 7, 1, '#ffd868'); for (const [a, b] of [[0, 2], [3, 1], [6, 2], [2, 3], [5, 3]]) box(a, b, 2, 1, '#ffe698'); box(2, 2, 1, 1, '#c8842a'); box(5, 1, 1, 1, '#5aa84a'); box(1, 1, 1, 1, '#e0543c');
+      box(-3, 4, 13, 1, '#ffffff'); box(-3, 5, 13, 1, '#eceef6'); box(-2, 6, 11, 1, '#d8dcea'); box(0, 7, 7, 1, '#b4bad0');
+    }
     else if (item === 'note') { box(-1, 3, 8, 8, HD_OUT); box(0, 4, 6, 6, '#fff8e4'); box(1, 5, 4, 1, '#7a7aa8'); box(1, 7, 3, 1, '#7a7aa8'); }
     else { box(-1, -1, 8, 12, HD_OUT); box(0, 0, 6, 10, '#2a62d8'); box(0, 0, 6, 1, '#e0e0ec'); box(0, 3, 6, 3, '#f6f6ff'); box(2, 3, 2, 2, '#e8303c'); box(5, 1, 1, 9, '#1c449c'); }
     box(-1, 6, 5, 4, HD_OUT); box(0, 7, 4, 1, skin); box(0, 8, 3, 1, skin); box(3, 7, 1, 1, skin);
@@ -5302,7 +5307,7 @@ drawActor = function (g, a, cx) {
   const pose = poseOf(a), bob = (a.isMoving && !PXA.test(pose) && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const sitOff = (pose === 'sit' || pose === 'sitdown' || pose === 'sitback') ? 3 : 0, k = a.scale || 1, y = Math.round(a.y), up = bob + sitOff + (a.lift || 0);
   if (!a.scale && !a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
-  const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
+  const holds = (a.hold === 'plate' || a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
@@ -6349,10 +6354,24 @@ function pxBlackDoor(g, x, y, z = 1, D = '#34343f', K = '#4c4a5a') {
     for (const a of [14, 40, 66]) { q(4.5, a, 1.5, 5, '#8a8ea4'); q(4.5, a, 1.5, 1, '#c8ccdc'); }
   });
 }
+// номера квартир золотыми цифрами на косяках, столбиком: слева 251, справа 250; косяки под них шире
+function pxDoorNums(g, x, y) {
+  for (const [X, n] of [[x - 1, [2, 5, 1]], [x + 43, [2, 5, 0]]]) {
+    obj(g, X, y + 2, 6, 80, s => { BV(s, X, y + 3, 6, 77, '#4c4a5a', -1); });
+    n.forEach((d, i) => { const b = DIG[d]; for (let q = 0; q < 15; q++) if (b[q] === '1') { const a = X + 1.5 + q % 3, c = y + 19 + i * 7 + Math.floor(q / 3); F(g, a + .5, c + .5, 1, 1, '#2a2030'); } for (let q = 0; q < 15; q++) if (b[q] === '1') { const a = X + 1.5 + q % 3, c = y + 19 + i * 7 + Math.floor(q / 3); F(g, a, c, 1, 1, '#ffc83a'); F(g, a, c, 1, .5, '#ffe88a'); } });
+  }
+}
+// бетон: ровный серый пол с порами, пятнами и парой трещин, без плитки
+function pxConcrete(s, x, y, w, h, c = '#96989c', seed = 1) {
+  const n = parseInt(c.slice(1), 16), G = k => '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => clamp(Math.round(v + k * 9), 0, 255).toString(16).padStart(2, '0')).join('');
+  for (let a = 0; a < w; a += 1) for (let b = 0; b < h; b += 1) { const v = _rv((x + a) / 17 + 40, (y + b) / 9 + 40, seed) * .7 + _rv((x + a) / 5 + 40, (y + b) / 4 + 40, seed + 1) * .3; F(s, x + a, y + b, Math.min(1, w - a), Math.min(1, h - b), G(v < .34 ? -1 : v > .68 ? .8 : 0)); }
+  for (let i = 0; i < w * h / 16; i++) F(s, x + _hs(i, 5, seed) * (w - 1), y + _hs(i, 6, seed) * (h - 1), _hs(i, 7, seed) < .85 ? .5 : 1, .5, G(_hs(i, 8, seed) < .6 ? -2.2 : 2));
+}
 // floor — этаж. В 7-м подъезде (night) та же клетка, что у Насти, только кадр шире: правее двери виден лифт
 sceneStairs = function ({ floor = 3, night = false } = {}) {
   const EW = night ? 400 : 320, LX = 348;
-  const Y0 = 108, SX = 150, SW = 12, SH = 8, N = 10, ST = '#a8988e';
+  const Y0 = 108, SX = 150, SW = 12, SH = 8, N = 10, ST = '#8e9094', TP = '#b8babe'; // бетон: подступенки и верх плиты
+  let layGray = null;
   const sc = makeScene({
     w: EW, ground: Y0, skyTop: '#2a2350', skyBot: '#2a2350', dark: .22, things: [{ id: 'herdoor', x: 272, h: 50 }],
     draw: g => {
@@ -6361,38 +6380,40 @@ sceneStairs = function ({ floor = 3, night = false } = {}) {
       // чёрная полоса по низу стены, сантиметров 35: по площадке ровно, вдоль маршей наклонно
       for (let x = 0; x < EW; x += .5) { const L = []; if (x >= SX) L.push(Y0); else { L.push(Y0 + (SX - x) * SH / SW); if (x >= SX - N * SW) L.push(Y0 - (SX - x) * SH / SW - 1); else L.push(Y0 - N * SH); if (x >= 42 && x < 80) L.push(Y0 - N * SH - (x - 42) * SH / SW - 6); }
         for (const b of L) { F(g, x, b - 6.5, .5, 14, '#1e1c28'); F(g, x, b - 6.5, .5, .5, '#4a485c'); F(g, x, b - 7, .5, .5, '#3f8a68', -3); if (_hs(Math.round(x), Math.round(b / 9), 7) < .12) F(g, x, b - 4 + _hs(Math.round(x), 2) * 3, 1, .5, '#34323f'); } }
-      obj(g, 217, 37, 22, 22, s => { BV(s, 219, 39, 18, 18, '#3f8a68'); }); digit(g, floor, 225, 43, '#ffffff', 2);
       // окно
       obj(g, 0, -2, 44, 32, s => { BV(s, 4, 0, 36, 26, '#f0e8ec'); [['#3e4f9a', 0], ['#6a5aa8', 5], ['#b46aa8', 10], ['#f4a3a0', 14]].forEach(([c, y]) => F(s, 7, 3 + y, 30, 20 - y, c)); for (let i = 0; i < 3; i++) { F(s, 9 + i * 9, 13 - i * 2, 6, 10 + i * 2, '#3a3260'); for (let y = 15 - i * 2; y < 22; y += 2.5) for (const q of [1, 3.5]) F(s, 9 + q + i * 9, y, 1.5, 1.5, _hs(i, y + q) < .5 ? '#ffd27a' : '#5a4a88'); } BV(s, 21, 3, 2, 20, '#f0e8ec'); BV(s, 7, 12, 30, 2, '#f0e8ec'); BV(s, 1, 25.5, 42, 3, '#f0e8ec'); });
+      const [mc, mg] = mkHD(EW, H), concrete = g => { // бетон и металл отдельно: их маска нужна, чтобы закат не красил серое в рыжий
       // площадка 3-го этажа
-      obj(g, SX - 1, Y0 - 1, EW - 146, 76, s => { BV(s, SX, Y0 + 8, EW - 148, 72, ST, -1); for (let y = Y0 + 20; y < 180; y += 12) F(s, SX, y, EW - 148, .5, ST, -3); for (let r = 0; r < 6; r++) for (let x = SX + (r % 2) * 12; x < EW + 2; x += 24) { F(s, x, Y0 + 8 + r * 12, .5, 12, ST, -3); if (_hs(x, r, 3) < .3) F(s, x + .5, Y0 + 9 + r * 12, 23, 10.5, ST, _hs(x, r, 3) < .15 ? 0 : -2); } BV(s, SX, Y0, EW - 148, 8, '#c8b4a0'); for (let x = SX; x < EW; x += 10) F(s, x, Y0 + 1, .5, 6.5, '#c8b4a0', -2); F(s, SX, Y0 + 3.5, EW - 148, .5, '#c8b4a0', -1); });
+      obj(g, SX - 1, Y0 - 1, EW - 146, 76, s => { pxConcrete(s, SX, Y0 + 8, EW - 148, 72, ST, 4); F(s, SX, Y0 + 8, EW - 148, 1.5, ST, -3); for (let x = SX + 84; x < EW; x += 84) F(s, x, Y0 + 8, .5, 72, ST, -3); pxConcrete(s, SX, Y0, EW - 148, 8, TP, 9); F(s, SX, Y0, EW - 148, .5, TP, 3); F(s, SX, Y0 + 7, EW - 148, 1, TP, -3);
+        for (const [x, y, n] of [[196, Y0 + 26, 34], [262, Y0 + 44, 26]]) for (let i = 0, a = x, b = y; i < n; i++) { F(s, a, b, 1, .5, ST, -3); a += .5 + _hs(i, x) * .8; b += (_hs(i, y) - .35) * 1.4; } });
       // марш вверх (влево)
-      obj(g, 28, Y0 - N * SH - 2, 126, N * SH + 16, s => { for (let i = 0; i < N; i++) { const x = SX - (i + 1) * SW, y = Y0 - (i + 1) * SH; for (let c = 0; c < SW; c += .5) { const bot = Y0 - (SX - (x + c)) * SH / SW + 10; F(s, x + c, y, .5, bot - y, ST, -1); F(s, x + c, bot - 2, .5, 2, ST, -3); } BV(s, x - .5, y, SW + 1, 2, '#c8b4a0'); F(s, x + SW - 1, y + 2, 1, 6, ST, -2); } });
+      obj(g, 28, Y0 - N * SH - 2, 126, N * SH + 16, s => { for (let i = 0; i < N; i++) { const x = SX - (i + 1) * SW, y = Y0 - (i + 1) * SH; for (let c = 0; c < SW; c += .5) { const bot = Y0 - (SX - (x + c)) * SH / SW + 10; F(s, x + c, y, .5, bot - y, ST, -1); F(s, x + c, bot - 2, .5, 2, ST, -3); } BV(s, x - .5, y, SW + 1, 2, TP); F(s, x + SW - 1, y + 2, 1, 6, ST, -2); } });
       // межэтажная площадка и марш выше
       obj(g, 40, Y0 - N * SH - 28, 42, 34, s => { for (let j = 0; j < 3; j++) { const x = 42 + j * SW, y = Y0 - N * SH - (j + 1) * SH; F(s, x, y, SW, 9, ST, -3); BV(s, x, y, SW + .5, 2, ST, -1); } });
-      obj(g, -2, Y0 - N * SH - 1, 46, 11, s => { BV(s, -2, Y0 - N * SH, 44, 9, ST, -1); BV(s, -2, Y0 - N * SH, 44, 2.5, '#c8b4a0'); });
-      const rail = (x, y, h) => { F(g, x - .5, y, 2, h, HD_OUT); F(g, x, y, 1, h, '#5a5470', 1); }, hand = (x0, y0, x1, y1) => { const n = Math.ceil(Math.abs(x1 - x0) * 2); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = Q2(y0 + (y1 - y0) * i / n); F(g, x, y - .5, .5, 3.5, HD_OUT); F(g, x, y, .5, 2.5, '#b04a34'); F(g, x, y, .5, .5, '#b04a34', 3); F(g, x, y + 2, .5, .5, '#b04a34', -2); } };
+      obj(g, -2, Y0 - N * SH - 1, 46, 11, s => { BV(s, -2, Y0 - N * SH, 44, 9, ST, -1); BV(s, -2, Y0 - N * SH, 44, 2.5, TP); });
+      const rail = (x, y, h) => { F(g, x - .5, y, 2, h, HD_OUT); F(g, x, y, 1, h, '#686c74', 1); }, hand = (x0, y0, x1, y1) => { const n = Math.ceil(Math.abs(x1 - x0) * 2); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = Q2(y0 + (y1 - y0) * i / n); F(g, x, y - .5, .5, 3.5, HD_OUT); F(g, x, y, .5, 2.5, '#8c9098'); F(g, x, y, .5, .5, '#8c9098', 3); F(g, x, y + 2, .5, .5, '#8c9098', -2); } };
       for (let i = 0; i < 3; i++) rail(48 + i * SW, Y0 - N * SH - (i + 1) * SH - 14, 14); hand(46, Y0 - N * SH - 16, 47 + 3 * SW, Y0 - N * SH - 3 * SH - 16);
       for (let i = 0; i < N; i++) rail(SX - i * SW - 6, Y0 - (i + 1) * SH - 17, 17); hand(SX - 5, Y0 - SH - 19, SX - 6 - (N - 1) * SW, Y0 - SH - 19 - (N - 1) * SH);
       // марш вниз
-      obj(g, SX - 98, Y0 + 6, 99, 72, s => { for (let j = 0; j < 8; j++) { const x = SX - (j + 1) * SW, y = Y0 + (j + 1) * SH; F(s, x, y, SW, 182 - y, ST, -2); F(s, x + SW - 1, y, 1, 182 - y, ST, -3); BV(s, x - .5, y, SW + 1, 2, '#c8b4a0', -1); } });
+      obj(g, SX - 98, Y0 + 6, 99, 72, s => { for (let j = 0; j < 8; j++) { const x = SX - (j + 1) * SW, y = Y0 + (j + 1) * SH; F(s, x, y, SW, 182 - y, ST, -2); F(s, x + SW - 1, y, 1, 182 - y, ST, -3); BV(s, x - .5, y, SW + 1, 2, TP, -1); } });
       for (let j = 0; j < 8; j++) rail(SX - j * SW - 6, Y0 + (j + 1) * SH - 15, 15); hand(SX - 5, Y0 + SH - 17, SX - 6 - 7 * SW, Y0 + SH - 17 + 7 * SH);
       // опорная стойка: к ней сходятся перила обоих маршей
-      obj(g, SX - 9, Y0 - 34, 9, 44, s => { BV(s, SX - 6, Y0 - 29, 3.5, 37, '#8a4030'); F(s, SX - 6, Y0 - 29, .5, 37, '#b04a34', 2); BV(s, SX - 7, Y0 - 31, 5.5, 2, '#b04a34'); circ(s, SX - 4.5, Y0 - 32, 1.5, '#d86a48'); BV(s, SX - 6.5, Y0 + 5.5, 4.5, 2.5, '#8a4030'); });
+      obj(g, SX - 9, Y0 - 34, 9, 44, s => { BV(s, SX - 6, Y0 - 29, 3.5, 37, '#70747c'); F(s, SX - 6, Y0 - 29, .5, 37, '#8c9098', 2); BV(s, SX - 7, Y0 - 31, 5.5, 2, '#8c9098'); circ(s, SX - 4.5, Y0 - 32, 1.5, '#b8bcc4'); BV(s, SX - 6.5, Y0 + 5.5, 4.5, 2.5, '#70747c'); });
+      }; concrete(g); concrete(mg); layGray = mc;
       // дверь тамбура чёрная, на первом этаже на её месте тёмно-коричневая уличная
-      if (floor === 1) pxBlackDoor(g, 248, 28, 1, '#5a3a2a', '#6a5048'); else pxBlackDoor(g, 248, 28);
+      if (floor === 1) pxBlackDoor(g, 248, 28, 1, '#5a3a2a', '#6a5048'); else pxBlackDoor(g, 248, 28); if (!night) pxDoorNums(g, 248, 28);
       if (night) { g.save(); g.translate(0, Y0 - 162); pxLiftFrame(g, LX); pxLiftFront(g, LX, 0, floor, false, () => { }); g.restore(); }
-      if (floor === 1) { // объявление и почтовые ящики
+      if (floor === 1) { // объявление
         obj(g, 160, 20, 50, 34, q => { BV(q, 162, 22, 46, 30, '#fff4d8'); BV(q, 162, 22, 46, 7, '#3a78c8'); F(q, 165, 45, 28, 1, '#8a86a0'); F(q, 165, 48, 20, 1, '#8a86a0'); circ(q, 201, 46, 2.2, '#e8404a'); }); text(g, 'Подъезд 7', 164, 40, '#3a2a5a', 8);
-        obj(g, 168, 66, 42, 26, q => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { BV(q, 170 + i * 9.5, 68 + r * 11, 9, 10.5, '#5a86c8'); F(q, 172 + i * 9.5, 71 + r * 11, 5, 1, HD_OUT); F(q, 176 + i * 9.5, 75 + r * 11, 1, 1, '#ffd86a'); } });
       }
-      obj(g, 296, 53, 10, 12, s => { BV(s, 298, 55, 6, 8, '#f0e8f4'); circ(s, 300.5, 58.5, 1.2, '#e8404a'); });
+      { const B = night ? 298 : 301; obj(g, B - 2, 53, 10, 12, s => { BV(s, B, 55, 6, 8, '#f0e8f4'); circ(s, B + 2.5, 58.5, 1.2, '#e8404a'); }); }
     },
   });
   if (night) { // кнопка вызова загорается, когда её нажали
     sc.doorIn = { stairs: floor === 1 ? 'street' : 'tambur' };
     sc.anim = (g, cx) => { if (!sc.call) return; circ2(g, LX + 38 - cx, 71, 2.25, '#ffcf5a'); circ2(g, LX + 38 - cx, 71, 1.25, '#fff4c8'); };
   }
+  sc.gray = layGray;
   sc.lights = []; return sc; // лампочки нет: этаж освещает только закат из окна
 };
 // ---------- титульный экран ----------
@@ -6644,7 +6665,7 @@ function pxLiftIn(g, s) {
   const go = s.go ? Math.round(Math.sin(T * 34)) * .25 : 0, { x, y, w, h } = LIFT, k = s.anim || 0, o = Math.round(k * w) / 2; g.save(); if (go > 0) g.translate(0, .5);
   bgHD(g, 'lift3', 0, 0, W, H, pxCabin);
   if (o) { // за дверью площадка девятого этажа
-    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { F(z, 0, 0, w, 88, '#3f8a68'); for (let i = 0; i < 60; i++) F(z, _hs(i, 1, 2) * w, _hs(i, 2, 2) * 86, 2, .5, '#3f8a68', _hs(i, 3, 2) < .5 ? 1 : -1); F(z, 0, 76, w, 12, '#1e1c28'); F(z, 0, 76, w, .5, '#4a485c'); F(z, 0, 88, w, 14, '#b0a0a0'); for (let i = 0; i < 6; i++) F(z, i * 16, 88, .5, 14, '#9a8a94'); F(z, 0, 94, w, .5, '#9a8a94'); z._flat = 1; BV(z, 6, 13, 19, 23, '#3f8a68'); digit(z, 9, 11, 18, '#ffffff', 2.5); z._flat = 0; pxBlackDoor(z, 31, 12, .93); }); pxPpl(g, s, true, 2); });
+    pxClip(g, 148 - o, y, o * 2, h, () => { bgHD(g, 'lift3o', x, y, w, h, z => { F(z, 0, 0, w, 88, '#3f8a68'); for (let i = 0; i < 60; i++) F(z, _hs(i, 1, 2) * w, _hs(i, 2, 2) * 86, 2, .5, '#3f8a68', _hs(i, 3, 2) < .5 ? 1 : -1); F(z, 0, 76, w, 12, '#1e1c28'); F(z, 0, 76, w, .5, '#4a485c'); pxConcrete(z, 0, 88, w, 14, '#a4a498', 6); pxBlackDoor(z, 31, 12, .93); }); pxPpl(g, s, true, 2); });
   }
   pxClip(g, x, y, w, h, () => { for (const [X, d] of [[148 - w / 2 - o, 1], [148 + o, -1]]) { const c = '#2c5a48', ww = w / 2; F(g, X, y, ww, h, c); for (let i = 0; i < 18; i++) F(g, X + 1 + i * 2.15, y, .5, h, c, [-.7, .5, 0, .8][i % 4]); F(g, X, y, ww, 1, '#5a9a7c'); F(g, X + 6, y + 8, 28, .5, HD_OUT); for (const [a, b, ww2, hh] of [[6, 8, 28, 40], [6, 53, 28, 40]]) { F(g, X + a, y + b, ww2, .5, c, -3); F(g, X + a, y + b, .5, hh, c, -3); F(g, X + a, y + b + hh, ww2 + .5, .5, c, 3); F(g, X + a + ww2, y + b, .5, hh, c, 3); } const e = d > 0 ? X + ww - .5 : X; F(g, e, y, .5, h, HD_OUT); F(g, d > 0 ? e - 1 : e + .5, y, 1, h, '#6aa888'); } });
   if (s.go && !o) { const q = (T * 2.6) % 1; F(g, 147.5, y + h * q - 8, 1, 14, '#ffe9a8'); } // свет этажей бежит в щели
@@ -7111,7 +7132,7 @@ drawActor = function (g, a, cx) {
   if (!face && !emo && !lift && !dx && dir === a.dir) _pxDrawActor(g, a, cx);
   else {
     g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5);
-    const holds = (a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
+    const holds = (a.hold === 'plate' || a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
     const bob = a.isMoving && !PXA.test(p) && Math.floor(a.walkT * 7) % 2 === 1 ? -1 : 0;
     drawMan(g, a.look, p + holds + (face || emo ? '~' + (face || '') + (emo ? '~' + emo : '') : ''), dir, x - 9, y + bob + (sit ? 3 : 0) + (a.lift || 0) - lift - 27, 1);
   }
@@ -9527,6 +9548,7 @@ function pxaItem(kind, ph) { // восемь положений предмета
   const mk = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; }, B = mk(14, 14), b = B.getContext('2d'), R1 = (x, y, w, h, col) => { b.fillStyle = col; b.fillRect(x, y, w, h); };
   if (kind === 'can') { R1(4, 2, 6, 10, '#2a62d8'); R1(4, 2, 6, 1, '#e0e0ec'); R1(4, 5, 6, 3, '#f6f6ff'); R1(6, 5, 2, 2, '#e8303c'); R1(9, 3, 1, 9, '#1c449c'); }
   else if (kind === 'cup') { R1(3, 3, 7, 9, '#f0a828'); R1(3, 3, 7, 2, '#fff6e4'); R1(3, 7, 7, 2, '#e0343c'); R1(9, 5, 1, 7, '#c07c10'); }
+  else if (kind === 'plate') { R1(3, 3, 8, 3, '#f0b83c'); R1(4, 2, 6, 1, '#ffd868'); R1(4, 4, 2, 1, '#ffe698'); R1(8, 3, 2, 1, '#ffe698'); R1(1, 6, 12, 1, '#ffffff'); R1(1, 7, 12, 1, '#eceef6'); R1(2, 8, 10, 1, '#d8dcea'); R1(4, 9, 6, 1, '#b4bad0'); }
   else { R1(4, 4, 6, 6, '#fff8e4'); R1(5, 6, 4, 1, '#7a7aa8'); R1(5, 8, 3, 1, '#7a7aa8'); R1(4, 9, 6, 1, '#d8ccb0'); }
   const S = b.getImageData(0, 0, 14, 14).data, an = ph * Math.PI / 4, co = Math.cos(an), si = Math.sin(an); c = mk(16, 16); const g = c.getContext('2d'), at = (x, y) => { const u = x - 7.5, v = y - 7.5, X = Math.round(u * co + v * si + 6.5), Y = Math.round(v * co - u * si + 6.5); if (X < 0 || Y < 0 || X > 13 || Y > 13) return null; const i = (Y * 14 + X) * 4; return S[i + 3] ? `rgb(${S[i]},${S[i + 1]},${S[i + 2]})` : null; };
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let q = at(x, y); if (!q && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) q = HD_OUT; if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } }
@@ -9541,7 +9563,7 @@ function pxaArm(a, n, f, item) {
 function pxaRest(a, item) { a.pz = null; a.gest = null; a.hold = item || null; }
 function pxaPass(from, to, kind) {
   return new Promise(res => {
-    const D = Math.abs(to.x - from.x), toss = kind !== 'cup' && D > 21, fly = .4 + D * .0035, sc = scene; let t = 0, was = '', q = null; // q — где рисовать предмет, если его нет в спрайте
+    const D = Math.abs(to.x - from.x), toss = kind !== 'cup' && kind !== 'plate' && D > 21, fly = .4 + D * .0035, sc = scene; let t = 0, was = '', q = null; // q — где рисовать предмет, если его нет в спрайте
     from.dir = Math.sign(to.x - from.x) || 1; to.dir = -from.dir; from.act = to.act = null;
     const end = () => { frameHooks.delete(f); if (itemHook === hook) itemHook = null; pxaRest(from); pxaRest(to, kind); res(); };
     const hook = (g, cx) => { if (scene === sc && q) pxaItemAt(g, kind, q[0] - cx, q[1], q[2] || 0, q[3]); };
@@ -9565,7 +9587,7 @@ function pxaPass(from, to, kind) {
       }
       if (h || r) q = [...(h || r), 0, true];
     };
-    if (kind === 'cup' || kind === 'can') from.hold = kind; itemHook = hook; frameHooks.add(f);
+    if (kind === 'cup' || kind === 'can' || kind === 'plate') from.hold = kind; itemHook = hook; frameHooks.add(f);
   });
 }
 // показать предмет кассиру: рука протягивает его к сканеру и возвращается
@@ -9648,6 +9670,19 @@ function warmTalk(lines) {
       if (base === 'stand' && (tr !== 'sad' || m === 'scared')) { const n = pxaPick(id, l[1], m); if (n) { const N = Math.min(PXA_K[n].f.length, 4); for (let f = 0; f < N; f++) warm(s.look, ['g' + n + (s.carry ? 'Y' : '') + f + '~o' + E, 'g' + n + (s.carry ? 'Y' : '') + f + T0], [s.dir]); } } }
     if (m) for (const a of vis) if (a !== s && a.pose === 'stand') { const r = PX_ECHO[m], e = r ? r[Math.floor(_hs(a.id ? a.id.length * 7 + a.id.charCodeAt(0) : 0, l[1].length) * 3)] : ''; if (e) warm(a.look, ['stand~~' + e], [a.dir]); } }
 }
+// серый бетон и металл в подъезде остаются серыми и под закатом: свет ложится сверху, поэтому его рыжину заранее вычитаем из цвета
+rich = (old => function (sc, kind) {
+  const m = sc.gray; sc = old(sc, kind); if (!m || !sc.layer || !sc.richC) return sc;
+  const L = sc.layer, w = Math.min(m.width, L.width), h = Math.min(m.height, L.height), c = L.getContext('2d'), d = c.getImageData(0, 0, w, h), p = d.data, q = m.getContext('2d').getImageData(0, 0, w, h).data;
+  const R = sc.richC, lw = R.M.width, k = L.width / lw, M = R.M.getContext('2d').getImageData(0, 0, lw, R.M.height).data, A = R.A.getContext('2d').getImageData(0, 0, lw, R.A.height).data, f = [0, 0, 0];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (q[i + 3] < 128) continue; const j = (Math.min(R.M.height - 1, Math.floor(y / k)) * lw + Math.floor(x / k)) * 4;
+    for (let n = 0; n < 3; n++) f[n] = p[i + n] * M[j + n] / 255 + A[j + n] * .96;
+    const l = f[0] * .33 + f[1] * .5 + f[2] * .17, T3 = [l * 1.03, l, l * 1.02];
+    for (let n = 0; n < 3; n++) p[i + n] = clamp((f[n] + (T3[n] - f[n]) * .84 - A[j + n] * .96) * 255 / Math.max(40, M[j + n]), 0, 255);
+  }
+  c.putImageData(d, 0, 0); sc.gray = null; return sc;
+})(rich);
 
 </script>
 <script>
@@ -9661,10 +9696,10 @@ const PXC_ICON = {
   pipe: ['...ooooooo...', '..oaaaaaaao..', '.oabbbbbbbao.', 'oabcccccccbao', 'oabccyccycbao', 'oabcyycyycbao', 'oabcccccccbao', 'oabcycycycbao', 'oabccyyyccbao', 'oabcccccccbao', '.oabbbbbbbao.', '..oaaaaaaao..', '...ooooooo...'],
   snow: ['......a......', '....a.a.a....', '..a..aaa..a..', '...a..a..a...', '.a..a.a.a..a.', '..a..aaa..a..', 'aaaaaaaaaaaaa', '..a..aaa..a..', '.a..a.a.a..a.', '...a..a..a...', '..a..aaa..a..', '....a.a.a....', '......a......'],
   flower: ['.....ooo.....', '....oaaao....', '..oooaaaooo..', '.oaaaobbbaao.', '.oaaabyybaao.', '.oaaabyybaao.', '..ooaobboao..', '...oaaoaao...', '....oogoo....', '......g.gg...', '..gg..ggg....', '...gggg......', '......g......'],
-  cup: ['...y...y.....', '....y...y....', '...y...y.....', '.ooooooooooo.', 'oaaaaaaaaaaao', '.oboooooooco.', '.obbbbbbbbco.', '.occcccccc o.', '..occcccc o..', '..obbbbbbco..', '..obbbbbbco..', '...ooooooo...', '.............'],
+  cup: ['...y...y.....', '....y...y....', '...y...y.....', '....ooooo....', '..oobcbbboo..', '.obbbbbbbcbo.', '.obcbbbbbbbo.', 'ooooooooooooo', 'oaaaaaaaaaaao', '.oaaaaaaaaao.', '..oaaaaaaao..', '...ooooooo...', '.............'],
   heart: ['.............', '..ooo...ooo..', '.oaaao.oaaao.', 'oayyaaoaaaaao', 'oayaaaaaaaaao', 'oaaaaaaaaaabo', 'oaaaaaaaaaabo', '.oaaaaaaaabo.', '..oaaaaaabo..', '...oaaaabo...', '....oaabo....', '.....obo.....', '......o......'],
 };
-const PXC_COL = { book: ['#fff4dc', '#8a84a8', '#e8604a'], moon: ['#ffeeb0', '#e8b860', '#fff6d0'], sun: ['#ffd84a', '#ff9a3a', '#ffb84a'], leaf: ['#f0902e', '#b8481e', '#f0c040'], pipe: ['#a8acc4', '#6a6e90', '#1a1430'], snow: ['#e4f4ff', '#a8d0f4', '#fff'], flower: ['#ff9ac0', '#d85a8a', '#fff'], cup: ['#fff4dc', '#f0a030', '#e0443a'], heart: ['#ff5a78', '#c02a58', '#ffd0dc'] };
+const PXC_COL = { book: ['#fff4dc', '#8a84a8', '#e8604a'], moon: ['#ffeeb0', '#e8b860', '#fff6d0'], sun: ['#ffd84a', '#ff9a3a', '#ffb84a'], leaf: ['#f0902e', '#b8481e', '#f0c040'], pipe: ['#a8acc4', '#6a6e90', '#1a1430'], snow: ['#e4f4ff', '#a8d0f4', '#fff'], flower: ['#ff9ac0', '#d85a8a', '#fff'], cup: ['#ffffff', '#f0b83c', '#ffe698'], heart: ['#ff5a78', '#c02a58', '#ffd0dc'] };
 // w — откуда и куда идёт герой; остальные за ним
 const PXC = {
   'Новенький': { ic: 'book', sc: () => rich(sceneHome(), 'day'), x: 480, cast: ['me'] },
@@ -10507,19 +10542,19 @@ function pxKissBg(g) { // фон тем же крупным пикселем, ч
     // дверь Насти справа и номер этажа
     box(101, 13, 22, 50, '#3a2c44', '#6a5674', '#20162c'); box(104, 16, 16, 46, '#2a2036', '#54445e', '#160f20'); for (const [y, h] of [[20, 15], [39, 19]]) { R_(107, y, 10, h, '#352a42'); R_(107, y, 10, 1, '#160f20'); R_(107, y, 1, h, '#160f20'); R_(107, y + h - 1, 10, 1, '#6a5674'); }
     R_(111, 24, 2, 2, '#b8b0cc'); R_(111, 24, 1, 1, '#f4f0ff'); box(116, 37, 3, 2, '#c4bcd8', '#ffffff', '#7a7298');
-    box(89, 17, 8, 10, '#3f9a6c', '#6ac094', '#246a4c'); for (const [x, y, w] of [[91, 19, 4], [92, 21, 3], [91, 23, 4]]) R_(x, y, w, 1, '#ffffff'); R_(94, 19, 1, 5, '#ffffff'); box(124, 30, 2, 4, '#d8d4e4', '#ffffff', '#8a86a8'); R_(124, 31, 2, 1, '#e0483a');
-    // перила: кованые стойки с тенью, деревянный поручень
+    for (const [X, n] of [[101, [2, 5, 1]], [120, [2, 5, 0]]]) n.forEach((q, i) => { for (let k = 0; k < 15; k++) if (DIG[q][k] === '1') R_(X + k % 3, 18 + i * 7 + Math.floor(k / 3), 1, 1, k < 6 ? '#ffe07a' : '#f4b83a'); }); // 251 слева, 250 справа box(124, 30, 2, 4, '#d8d4e4', '#ffffff', '#8a86a8'); R_(124, 31, 2, 1, '#e0483a');
+    const grey0 = c.getImageData(0, 0, 128, 72).data;
+    // перила: кованые стойки с тенью, серый металлический поручень
     for (let k = 0; k < 7; k++) { const x = 3 + k * 9, y = Math.round(x * .66) - 1; R_(x + 2, y + 2, 1, 17, '#2a5448'); R_(x - 1, y, 3, 18, HD_OUT); R_(x, y, 1, 18, '#7a76a0'); R_(x, y, 1, 6, '#a8a4c8'); R_(x - 1, y + 8, 3, 1, '#4a4670'); }
-    for (let x = 0; x < 63; x++) { const y = Math.round(x * .66) - 4; R_(x, y + 6, 1, 2, 'rgba(20,10,40,.28)'); R_(x, y - 1, 1, 6, HD_OUT); R_(x, y, 1, 1, '#f0805a'); R_(x, y + 1, 1, 1, '#d84a34'); R_(x, y + 2, 1, 2, x % 11 < 6 ? '#a8302c' : '#94282a'); }
-    box(61, 36, 3, 15, '#b8362e', '#e8684a', '#7a2028'); box(60, 34, 5, 2, '#b04a34', '#e08a5a', '#7a302c'); disc(62, 31, 2, HD_OUT); disc(62, 31, 1, '#d86a48'); R_(61, 30, 1, 1, '#ffb08a');
+    for (let x = 0; x < 63; x++) { const y = Math.round(x * .66) - 4; R_(x, y + 6, 1, 2, 'rgba(20,10,40,.28)'); R_(x, y - 1, 1, 6, HD_OUT); R_(x, y, 1, 1, '#d4d8c8'); R_(x, y + 1, 1, 1, '#a4a898'); R_(x, y + 2, 1, 2, x % 11 < 6 ? '#7c8074' : '#72766a'); }
+    box(61, 36, 3, 15, '#8a8e80', '#bcc0b0', '#54584e'); box(60, 34, 5, 2, '#8a8e80', '#c8ccbc', '#54584e'); disc(62, 31, 2, HD_OUT); disc(62, 31, 1, '#a8ac9c'); R_(61, 30, 1, 1, '#e8ecdc');
     // ступеньки: проступь с бликом и крошкой, козырёк, тень под ним, подступенок
     for (const [y, e] of [[21, 9], [27, 19], [33, 29], [39, 39], [45, 49], [51, 81], [57, 96], [63, 129]]) {
-      R_(0, y - 1, e, 1, HD_OUT); R_(0, y, e, 72 - y, '#a0807e'); R_(0, y, e, 1, '#fae6d0'); R_(0, y + 1, e, 1, '#dcc0ac'); R_(0, y + 2, e, 1, '#c4a296'); R_(0, y + 3, e, 1, '#4e3450'); R_(0, y + 4, e, 1, '#755468'); R_(0, y + 5, e, 1, '#8e6c76');
-      if (e < 128) { R_(e, y - 1, 1, 8, HD_OUT); R_(e - 2, y + 3, 2, 4, '#64465e'); R_(e - 1, y, 1, 3, '#a88890'); }
-      for (let i = 0; i < e / 4; i++) { const x = Math.floor(_hs(i, y, 3) * (e - 3)); R_(x, y + 1 + (i % 2), 1, 1, pick(i, y, ['#eed8c0', '#b09088', '#c8a8b8'])); if (i % 3 === 0) R_(x, y + 4 + (i % 2), 2, 1, pick(i, y + 1, ['#a8848a', '#6a4a62', '#b8948c'])); }
+      R_(0, y - 1, e, 1, HD_OUT); R_(0, y, e, 72 - y, '#8a8b7b'); R_(0, y, e, 1, '#e8e9d9'); R_(0, y + 1, e, 1, '#c3c4b4'); R_(0, y + 2, e, 1, '#a9aa9a'); R_(0, y + 3, e, 1, '#3a3b2b'); R_(0, y + 4, e, 1, '#5f6050'); R_(0, y + 5, e, 1, '#777868');
+      if (e < 128) { R_(e, y - 1, 1, 8, HD_OUT); R_(e - 2, y + 3, 2, 4, '#505141'); R_(e - 1, y, 1, 3, '#939484'); }
+      for (let i = 0; i < e / 4; i++) { const x = Math.floor(_hs(i, y, 3) * (e - 3)); R_(x, y + 1 + (i % 2), 1, 1, pick(i, y, ['#dbdccc', '#9b9c8c', '#afb0a0'])); if (i % 3 === 0) R_(x, y + 4 + (i % 2), 2, 1, pick(i, y + 1, ['#919282', '#545545', '#a1a292'])); }
     }
-    // два стаканчика из-под Дошика, которые мы только что доели
-    for (const [x, y, col] of [[84, 52, '#e04a44'], [91, 53, '#f0a030']]) { R_(x + 1, y + 5, 6, 1, 'rgba(30,10,40,.45)'); box(x, y, 4, 4, '#f4eee4', '#ffffff', '#bcb0c4'); R_(x, y + 1, 4, 2, col); R_(x - 1, y - 2, 6, 1, HD_OUT); R_(x, y - 1, 4, 1, '#e8c060'); R_(x + 3, y - 5, 1, 4, '#c8c4d8'); }
+    const grey1 = c.getImageData(0, 0, 128, 72).data; // что нарисовано перилами и ступенями: это бетон и металл, они остаются серыми
     // свет и тени: оранжевый закат косыми пятнами слева, густые тени по краям; переходы растром
     const d = c.getImageData(0, 0, 128, 72), p = d.data;
     for (let y = 0; y < 72; y++) for (let x = 0; x < 128; x++) {
@@ -10537,7 +10572,12 @@ function pxKissBg(g) { // фон тем же крупным пикселем, ч
     }
     // те же цвета и контраст, что на этаже: золотой свет, густая зелень, сиреневые тени
     for (let i = 0; i < p.length; i += 4) { let [R, G, B] = [p[i], p[i + 1], p[i + 2]]; const l = (R * .3 + G * .59 + B * .11) / 255, s = 1.34, w = clamp((l - .34) * 1.7, 0, 1), c2 = (l - .5) * 26; R = l * 255 + (R - l * 255) * s; G = l * 255 + (G - l * 255) * s; B = l * 255 + (B - l * 255) * s; p[i] = clamp(R + 40 * w + c2 + 6, 0, 255); p[i + 1] = clamp(G + 8 * w + c2 - 4, 0, 255); p[i + 2] = clamp(B - 16 * w + c2 + 26 * (1 - w), 0, 255); }
+    for (let i = 0; i < p.length; i += 4) { const n = i / 4, x = n % 128, y = Math.floor(n / 128); if (grey0[i] === grey1[i] && grey0[i + 1] === grey1[i + 1] && grey0[i + 2] === grey1[i + 2]) continue; const l = p[i] * .33 + p[i + 1] * .5 + p[i + 2] * .17; p[i] += (l * 1.01 - p[i]) * .8; p[i + 1] += (l - p[i + 1]) * .8; p[i + 2] += (l * 1.04 - p[i + 2]) * .8; }
     c.putImageData(d, 0, 0);
+    // две белые тарелки из-под Дошика стопкой, с вилкой: мы только что доели. Рисуются после света, поэтому остаются белыми
+    R_(86, 57, 11, 1, '#241c34');
+    for (const y of [54, 51]) { R_(85, y - 1, 12, 3, HD_OUT); R_(86, y + 2, 10, 1, HD_OUT); R_(86, y, 10, 1, '#f8f6fa'); R_(87, y + 1, 8, 1, '#c8c8da'); R_(88, y + 2, 6, 1, '#8c8aa8'); }
+    R_(86, 49, 10, 1, HD_OUT); R_(86, 50, 10, 1, '#dcdae8'); R_(88, 50, 3, 1, '#e8b048'); R_(91, 48, 1, 2, '#b4b6cc'); R_(92, 46, 1, 2, '#e4e4f0');
   }
   g.save(); g.imageSmoothingEnabled = false; g.drawImage(_kissBg, 0, 0, 320, 180); g.restore();
 }
@@ -12570,12 +12610,12 @@ async function ch6() {
   await talk(dq === 0 ? [['Даша', 'Ага. «Просто друзья». Ну-ну.', 'smirk'], ['Я', 'Чего «ну-ну»?', 'shy'], ['Даша', 'Ничего. Сам поймёшь.', 'smirk']]
     : [['Даша', 'Ну, ей с тобой весело. Это я тебе как подруга говорю.', 'happy'], ['Я', '…Правда?', 'shy'], ['Даша', 'Я ничего не говорила.', 'smirk']]);
   await wait(0.8);
-  n.x = 254; n.hold = 'cup'; await comeOut('stairs', n);
+  n.x = 254; n.hold = 'plate'; await comeOut('stairs', n);
   emote(n, 'heart', 0.1);
   await talk([['Настя', 'Та-дам! Три Дошика, горячие. Осторожно, не облейтесь.', 'happy']]);
-  // стаканчики горячие: Настя подходит к каждому и отдаёт из рук в руки
-  await walkTo(n, d.x + 17, 44); face(d, n); await passThing(n, d, 'cup'); await wait(.25); n.hold = 'cup'; await wait(.2);
-  await walkTo(n, m.x + 17, 48); await passThing(n, m, 'cup'); await wait(.25); n.hold = 'cup'; await wait(.2);
+  // тарелки горячие: Настя подходит к каждому и отдаёт из рук в руки
+  await walkTo(n, d.x + 17, 44); face(d, n); await passThing(n, d, 'plate'); await wait(.25); n.hold = 'plate'; await wait(.2);
+  await walkTo(n, m.x + 17, 48); await passThing(n, m, 'plate'); await wait(.25); n.hold = 'plate'; await wait(.2);
   await walkTo(n, 204, 48); face(n, m); face(d, m);
   emote(m, 'note', 1.5); emote(d, 'note', 1.5);
   music('love');
