@@ -4680,14 +4680,16 @@ function pixRoomBack() {
     const v = 1.12 - Math.hypot((x - 82) / 92, (y - 96) / 25) + (((x ^ y) & 1) ? .035 : -.035), col = RG.find(q => v >= q[0]) || RG[2], plank = _hs(Math.floor((x + row * 31) / 47), row, 641), joint = (x + row * 31) % 47 === 0;
     F(x, y, 1, 1, pixTone(col[1], seam || joint ? -2 : y === y1 - 2 - (3 + (row >> 1)) ? 1 : plank < .3 ? -1 : _hs(Math.floor(x / 5), y, 642) < .1 ? -1 : 0)); } }
   pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#dccac4'); });
-  // тёмно-красный ворсистый коврик под стульями, край заходит под стол
-  for (let y = 95; y < 116; y++) for (let x = 38; x < 128; x++) { const q = Math.hypot((x - 82) / 43, (y - 105.5) / 9.5) + (_hs(x, y, 643) - .5) * .12; if (q < 1) F(x, y, 1, 1, pixTone('#8a2440', _hs(x >> 1, y, 644) < .3 ? -2 : _hs(x, y >> 1, 645) < .35 ? 1 : q > .9 ? -2 : -1)); }
 
   // ---- мой стол: светлый, со скруглённым краем и чёрными уголками, справа тумба с ящиком и дверцей; за ним красная лента
   F(46, 73, 92, 2, '#ff3a58'); F(46, 73, 92, 1, '#ffb0b4'); // светодиодная лента вдоль заднего края стола
   const DK = '#ead8cc', BK = '#1c1a22';
   F(42, 104, 102, 2, 'rgba(60,0,20,.4)');
-  F(48, 88, 67, 15, 'rgba(26,6,22,.5)'); F(48, 88, 67, 4, 'rgba(26,6,22,.35)'); // под столом обычная тень, в ней виден край коврика
+  F(48, 88, 67, 15, 'rgba(26,6,22,.26)'); F(48, 88, 67, 4, 'rgba(26,6,22,.3)'); // под столом лёгкая тень, пол виден
+  // коврик строго под столом: прямоугольный, в перспективе, с каймой, ромбами и бахромой по бокам
+  for (let j = 0; j < 7; j++) { const a = 57 - Math.floor(j * .5), b = 105 + Math.floor(j * .5), y = 96 + j; F(a - 1, y, b - a + 2, 1, '#2a1020'); if (j % 2 === 0) { F(a - 3, y, 2, 1, '#f0dcc0'); F(b + 1, y, 2, 1, '#c8b098'); }
+    for (let x = a; x < b; x++) { const u = (x - 81 + 400) % 8, m = Math.abs(j - 3), edge = j === 0 || j === 6 || x < a + 2 || x >= b - 2; F(x, y, 1, 1, edge ? '#e8c89c' : u === (4 + m) % 8 || u === (4 - m + 8) % 8 ? '#f4e0c0' : u === 4 && j === 3 ? '#f4e0c0' : (x + y) % 2 ? '#a83a50' : '#983248'); } }
+  F(54, 103, 54, 1, '#2a1020');
   pixObj(g, (R, B) => { for (let i = 0; i < 4; i++) { R(48 + i, 88, 1, 15 - i, DK, -3); R(113 - i, 88, 1, 15 - i, DK, i > 2 ? -2 : -3); } R(52, 88, 58, 1, DK, -4); }); // внутренние стенки проёма уходят вглубь
   pixObj(g, (R, B) => { B(42, 85, 6, 19, DK, -1); B(114, 85, 27, 19, DK, 0); R(48, 85, 66, 6, DK, -1); R(48, 90, 66, 1, DK, -3); R(50, 86, 62, 1, DK, 1); R(80, 88, 2, 1, BK); // боковина, длинный ящик
     B(116, 87, 23, 6, DK, 1); R(117, 92, 21, 1, DK, -3); B(116, 94, 23, 9, DK, 0); R(118, 96, 19, 1, DK, -2); R(118, 96, 1, 5, DK, -2); R(118, 101, 19, 1, DK, 2);
@@ -8071,34 +8073,46 @@ function rideInit() {
   _ride = { day: sky('#7f8fb8', '#dcdfee', '#eef0fa'), eve: sky('#5a4a96', '#ffb87a', '#f0a8a0', 1), farD: far('#8c94b8', '#b8bcd4'), farE: far('#6a4a86', '#ffd080'), trees, bushes, post, D: 0, t: 0 };
   // двор у дома по краям мягко переходит в траву, без ровного обреза
   { const [h, z] = mkHD(396, 170), src = rich(sceneOldYard(), 'autumn').layer; z.drawImage(src, 48, 0, 792, 340, 0, 0, 396, 170); // тот же дом, что и во дворе
-    const w = h.width / 2; z.globalCompositeOperation = 'destination-out'; for (let x = 0; x < 34; x += .5) for (let y = 136; y < h.height / 2; y += .5) { const k = 1 - x / 34; if (_hs(x * 2, y * 2, 71) < k * 1.25) { z.fillRect(x, y, .5, .5); z.fillRect(w - .5 - x, y, .5, .5); } } _ride.house = h; }
-  // салон
-  const [c, s] = mkHD(W, H), { x0, x1, y0, y1 } = RIDE, K = '#3a3656', up = y => 1 - (y - y0) / (y1 - y0);
-  F(s, 0, 0, W, H, K);
-  for (let i = 0; i < 260; i++) F(s, _hs(i, 1, 31) * W, _hs(i, 2, 31) * 12, 2 + _hs(i, 3, 31) * 4, .5, K, _hs(i, 4, 31) < .5 ? 1 : -1); // обивка потолка
-  F(s, 0, 9, W, .5, K, -3); F(s, 0, 9.5, W, .5, K, 2);
-  // стойки по бокам заднего стекла с мягкой тенью
-  for (let y = 0; y < y1 + 4; y += .5) { const w = 5 + up(y) * 15; F(s, 0, y, w - 4, .5, K, -1); F(s, w - 4, y, 3, .5, K, 1); F(s, W - w + 4, y, w - 4, .5, K, -2); F(s, W - w + 1, y, 3, .5, K, -1); }
-  // стекло вырезаем трапецией со скруглёнными углами, вокруг чёрный уплотнитель
-  const edge = (y, m) => { const k = clamp((y - y0) / (y1 - y0), 0, 1), r = 7, dy = Math.min(y - y0 + m, y1 + m - y), cut = dy < r ? r - Math.sqrt(Math.max(0, r * r - (r - dy) * (r - dy))) : 0; return [x0 + (1 - k) * 13 - m + cut, x1 - (1 - k) * 13 + m - cut]; };
-  for (let y = y0 - 2; y < y1 + 2; y += .5) { const [a, b] = edge(y, 2); F(s, a, y, b - a, .5, HD_OUT); }
-  for (let y = y0 - 1.5; y < y1 + 1.5; y += .5) { const [a, b] = edge(y, 1.5); F(s, a, y, b - a, .5, '#4a4668', y < y0 ? 2 : 0); }
-  for (let y = y0; y < y1; y += .5) { const [a, b] = edge(y, 0); s.clearRect(Q2(a), y, Q2(b - a), .5); }
-  // полка за сиденьем: ткань и две решётки колонок
-  for (let y = y1 + 2; y < 124; y += .5) F(s, 0, y, W, .5, '#5a4e6e', y < y1 + 3 ? 2 : y > 121 ? -2 : 0); for (const x of [40, 262]) obj(s, x - 14, 113, 30, 9, z => { BV(z, x - 12, 115, 25, 5.5, '#2e2a44'); for (let i = 0; i < 23; i += 2) F(z, x - 11 + i, 116, 1, 3.5, '#6a6288'); });
-  // спинка дивана: мягкие валики со швами
-  const SE = '#6a5a86'; obj(s, -4, 121, W + 8, 62, z => { BV(z, -2, 123, W + 4, 60, SE); });
-  for (let x = 0; x < W; x += .5) { const u = (x % 40) / 40, k = u < .06 || u > .96 ? -3 : u < .3 ? 1 : u > .72 ? -1 : 0; F(s, x, 125, .5, 55, SE, k); } for (const y of [128, 153]) { F(s, 0, y, W, .5, SE, -3); F(s, 0, y + .5, W, .5, SE, 2); for (let x = 3; x < W; x += 5) F(s, x, y - 1, 2, .5, '#c8b4e0', -1); }
-  F(s, 0, 123, W, 1, SE, 3); for (let i = 0; i < 170; i++) F(s, _hs(i, 1, 33) * W, 126 + _hs(i, 2, 33) * 52, 1 + _hs(i, 3, 33) * 3, .5, SE, _hs(i, 4, 33) < .5 ? 1 : -1);
-  for (const x of [84, 236]) { for (const d of [-7, 5]) F(s, x + d, 114, 2, 12, '#a8a4c0'); obj(s, x - 25, 99, 50, 22, z => { for (let y = 0; y < 18; y += .5) { const i = Math.min(y, 17.5 - y), c0 = i < 4 ? 4 - Math.sqrt(16 - (4 - i) * (4 - i)) : 0; F(z, x - 23 + c0, 101 + y, 46 - c0 * 2, .5, SE, y < 2 ? 3 : y < 8 ? 1 : y > 14 ? -2 : 0); } F(z, x - 15, 109, 30, .5, SE, -2); }); }
-  // вещи к переезду: коробка, перемотанная скотчем, мяч, цветок в горшке и плюшевый мишка
-  obj(s, 214, 131, 76, 52, z => { const B = '#c8945a'; BV(z, 217, 139, 62, 44, B); F(z, 217, 139, 62, 2, B, 2); F(z, 243, 139, 9, 44, '#e8d0a0'); F(z, 243, 139, .5, 44, B, -2); F(z, 251.5, 139, .5, 44, B, -2); for (let x = 217; x < 279; x += 4) F(z, x, 141 + _hs(x, 3) * 34, 3, .5, B, -1); BV(z, 222, 134, 26, 5.5, B, 1); BV(z, 250, 134.5, 26, 5, B, 1); F(z, 222, 160, 16, 10, '#f4ecd8'); F(z, 224, 162, 12, 1, '#8a6a4a'); F(z, 224, 165, 9, 1, '#8a6a4a'); });
-  obj(s, 232, 111, 26, 26, z => { circ(z, 245, 129, 7, '#b07a48'); circ(z, 245, 131, 3.8, '#e0b888'); circ(z, 239, 114.5, 2.6, '#b07a48'); circ(z, 250.5, 114.5, 2.6, '#b07a48'); circ(z, 245, 118.5, 6, '#b07a48'); circ(z, 245, 120.8, 2.8, '#ecc898'); F(z, 241.5, 116.5, 1.5, 1.5, HD_OUT); F(z, 247, 116.5, 1.5, 1.5, HD_OUT); F(z, 244, 119, 2, 1.5, HD_OUT); BV(z, 236, 126, 4, 6, '#b07a48'); BV(z, 250, 126, 4, 6, '#b07a48'); F(z, 241, 124, 8, 1.5, '#e8404a'); });
-  obj(s, 283, 141, 34, 42, z => { circ(z, 300, 164, 14.5, '#f0ecf8'); for (const [x, y, r] of [[300, 163, 4.4], [289, 157, 2.6], [311, 157, 2.6], [292, 173, 2.8], [308, 173, 2.8]]) circ(z, x, y, r, '#3a3450'); });
-  // ремень
-  for (let i = 0; i < 40; i += .5) { F(s, 26 + i * .55, 124 + i * 1.4, 4, .7, HD_OUT); F(s, 26.5 + i * .55, 124 + i * 1.4, 3, .7, '#2e2a40', 1); }
-  _ride.cab = tex(c); return _ride;
+    const w = h.width / 2; z.globalCompositeOperation = 'destination-out'; for (let x = 0; x < 34; x += .5) for (let y = 136; y < h.height / 2; y += .5) { const k = 1 - x / 34; if (_hs(x * 2, y * 2, 71) < k * 1.25) { z.fillRect(x, y, .5, .5); z.fillRect(w - .5 - x, y, .5, .5); } } // без куска чужого неба и соседних домов: остаётся только наш дом
+    z.globalCompositeOperation = 'destination-out'; z.fillRect(0, 0, 30, 142); z.fillRect(0, 0, 396, 19); for (let i = 0; i < 28; i += .5) z.fillRect(368 + i, 0, .5, i < 13 ? 19 + i * .85 : 142); _ride.house = h; }
+  _ride.cab = rideCab(); return _ride;
 }
+// салон в той же сетке, что и герой: пиксель 2 единицы, общий тёмный контур, чистые ступени тона
+function rideCab() {
+  const N = 160, M = 90, mk = () => { const c = document.createElement('canvas'); c.width = N; c.height = M; const g = c.getContext('2d'); g._flat = 1; return [c, g]; }, [c, s] = mk();
+  const R = (g, x, y, w, h, col, k = 0) => { g.fillStyle = k ? _cabTone(col, k) : col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const ob = paint => { const [a, q] = mk(), [b, z] = mk(); paint(q); z.drawImage(a, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = HD_OUT; z.fillRect(0, 0, N, M); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) s.drawImage(b, x, y); s.drawImage(a, 0, 0); };
+  const ball = (g, X, Y, r, col) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) { const u = (x + y) / r; R(g, X + x, Y + y, 1, 1, col, u < -.7 ? 2 : u < -.1 ? 1 : u < .7 ? 0 : -1); } };
+  const K = '#4c4670', SE = '#6c5a94', { x0, x1, y0, y1 } = RIDE, Y0 = Math.round(y0 / 2), Y1 = Math.round(y1 / 2);
+  // потолок и стойки
+  R(s, 0, 0, N, M, K); R(s, 0, 0, N, 2, K, -2); for (let x = 0; x < N; x += 2) R(s, x, 2, 1, 1, K, -2); R(s, 0, 4, N, 1, K, 1);
+  for (let y = Y0 - 1; y < Y1 + 2; y++) { const w = 3 + Math.round((1 - (y - Y0) / (Y1 - Y0)) * 6); R(s, 0, y, w - 2, 1, K, -2); R(s, w - 2, y, 1, 1, HD_OUT); R(s, w - 1, y, 1, 1, K, 2); R(s, N - w + 2, y, w - 2, 1, K, -2); R(s, N - w + 1, y, 1, 1, HD_OUT); R(s, N - w, y, 1, 1, K, 1); }
+  // ручка над окном и плафон
+  ob(g => { R(g, 71, 1, 18, 3, '#e8dcc0'); R(g, 71, 3, 18, 1, '#b8a48c'); R(g, 73, 1, 6, 1, '#fff8e4'); });
+  // стекло: трапеция с ровными ступенями на углах, чёрный уплотнитель и светлая кромка снизу
+  const edge = (y, m) => { const k = clamp((y - Y0) / (Y1 - Y0), 0, 1), d = Math.min(y - Y0 + m, Y1 - 1 + m - y), cut = [4, 2, 1, 1][d] || 0; return [Math.round(x0 / 2 + (1 - k) * 6) - m + cut, Math.round(x1 / 2 - (1 - k) * 6) + m - cut]; };
+  for (const [m, col] of [[2, HD_OUT], [1, '#6a6494']]) for (let y = Y0 - m; y < Y1 + m; y++) { const [a, b] = edge(y, m); R(s, a, y, b - a, 1, m === 1 && y >= Y1 ? '#9088bc' : col); }
+  for (let y = Y0; y < Y1; y++) { const [a, b] = edge(y, 0); s.clearRect(a, y, b - a, 1); }
+  // полка с колонками
+  R(s, 0, Y1 + 2, N, 5, '#7a6a92'); R(s, 0, Y1 + 2, N, 1, '#a694bc'); R(s, 0, Y1 + 5, N, 2, '#5a4c78');
+  for (const x of [8, 126]) ob(g => { R(g, x, Y1 + 2, 15, 3, '#2e2a48'); for (let i = 1; i < 14; i += 2) R(g, x + i, Y1 + 3, 1, 1, '#8a82ac'); });
+  // диван: валики с бликом слева и тенью справа, переход точками, строчка
+  const T0 = Y1 + 6; R(s, 0, T0, N, M - T0, SE); R(s, 0, T0, N, 1, HD_OUT); R(s, 0, T0 + 1, N, 1, SE, 3); R(s, 0, T0 + 2, N, 1, SE, 1); R(s, 0, T0 + 3, N, 1, SE, -2);
+  for (let x = 0; x < N; x++) for (let y = T0 + 4; y < M; y++) { const u = x % 16, d = (x + y) % 2, k = u === 0 ? -4 : u < 3 ? 2 : u === 3 ? (d ? 2 : 1) : u < 6 ? 1 : u === 6 ? (d ? 1 : 0) : u < 11 ? 0 : u === 11 ? (d ? 0 : -1) : u < 14 ? -1 : -2; R(s, x, y, 1, 1, SE, k); }
+  R(s, 0, 77, N, 1, SE, -4); R(s, 0, 78, N, 1, SE, 2); for (let x = 2; x < N; x += 4) { R(s, x, 75, 2, 1, '#d0bce8'); R(s, x, T0 + 5, 2, 1, '#d0bce8'); }
+  // подголовники на хромированных стойках
+  for (const x of [42, 118]) { for (const d of [-5, 4]) { R(s, x + d - 1, 58, 3, 6, HD_OUT); R(s, x + d, 58, 1, 6, '#d8d4ec'); } ob(g => { for (let y = 0; y < 10; y++) { const q = y === 0 || y === 9 ? 2 : y === 1 || y === 8 ? 1 : 0; R(g, x - 11 + q, 50 + y, 22 - q * 2, 1, SE, y < 1 ? 4 : y < 3 ? 3 : y < 6 ? 2 : y < 8 ? 1 : -1); } for (let i = -8; i < 8; i += 2) R(g, x + i, 57, 1, 1, SE, -2); }); }
+  // ремень у двери
+  for (let i = 0; i < 24; i++) { const x = 13 + Math.floor(i * .5), y = 63 + i; R(s, x - 1, y, 5, 1, HD_OUT); R(s, x, y, 3, 1, '#3c3658'); R(s, x, y, 1, 1, '#7a72a0'); } ob(g => { R(g, 23, 84, 6, 5, '#c8c4dc'); R(g, 23, 84, 6, 1, '#ffffff'); R(g, 25, 86, 2, 2, '#e8404a'); });
+  // коробка с вещами, мишка, мяч
+  const B = '#d09a58'; ob(g => { R(g, 108, 69, 32, 21, B); R(g, 108, 69, 32, 2, B, -2); R(g, 108, 71, 1, 19, B, 2); R(g, 137, 71, 3, 19, B, -1); R(g, 121, 69, 5, 21, '#f0dcae'); R(g, 125, 69, 1, 21, '#d0b484'); R(g, 111, 80, 8, 6, '#fff6e0'); R(g, 112, 81, 6, 1, '#8a5a4a'); R(g, 112, 83, 4, 1, '#8a5a4a'); for (const [x, y] of [[129, 74], [114, 75], [131, 83]]) R(g, x, y, 4, 1, B, -1); });
+  ob(g => { for (const [x, w] of [[110, 13], [125, 14]]) { R(g, x, 66, w, 3, B, 1); R(g, x, 66, w, 1, B, 3); } });
+  ob(g => { const C = '#b87a44', L = '#f0cc98'; ball(g, 119, 57, 1, C); ball(g, 126, 57, 1, C); R(g, 118, 63, 9, 6, C); R(g, 120, 64, 5, 4, L); R(g, 116, 63, 2, 4, C, 1); R(g, 127, 63, 2, 4, C, -1); R(g, 118, 67, 3, 2, C, 1); R(g, 124, 67, 3, 2, C, -1);
+    R(g, 119, 56, 7, 7, C); R(g, 118, 57, 9, 5, C); R(g, 119, 56, 4, 2, C, 2); R(g, 121, 59, 3, 3, L); R(g, 120, 58, 1, 1, HD_OUT); R(g, 124, 58, 1, 1, HD_OUT); R(g, 122, 59, 1, 1, HD_OUT); R(g, 119, 62, 7, 1, '#e8404a'); R(g, 123, 63, 2, 2, '#e8404a'); });
+  ob(g => { ball(g, 150, 82, 7, '#dcd6ee'); const D = '#352c50'; R(g, 149, 80, 3, 4, D); R(g, 148, 81, 5, 2, D); for (const [x, y, w, h] of [[144, 78, 3, 3], [153, 77, 3, 3], [145, 86, 3, 2], [153, 86, 3, 2], [149, 75, 3, 1]]) R(g, x, y, w, h, D); });
+  return c;
+}
+const _cabTone = (c, k) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), t = Math.abs(k) * .115, m = k > 0 ? [255, 224, 220] : [30, 14, 60]; return `rgb(${[r, g, b].map((v, i) => Math.round(v + (m[i] - v) * t)).join(',')})`; }; // свет теплее, тень холоднее
 function rideTick(dt) { const r = _ride; if (!r) return; r.t += dt; r.D += 1.32 * _smooth(-.3, 4.5, r.t) * dt; }
 function drawRide(g, pose) {
   const r = rideInit(), { hz, vx, y1 } = RIDE, t = r.t, eve = _smooth(17, 29, t), turn = _smooth(18.5, 24, t) - _smooth(27.5, 32, t), pan = 90 * _smooth(18.5, 30, t), D = r.D;
@@ -8134,6 +8148,7 @@ function drawRide(g, pose) {
   g.restore();
   g.drawImage(r.cab, 0, 0, W, H);
   drawManBust(g, LOOKS.me, pose, 1, 52, 100 + Q2(bob), 64); // пиксельный я, как в самой игре
+  { const by = 100 + Q2(bob); for (let i = 0; i < 11; i++) { const x = 74 + i * 2, y = by + 54 + i * 2.5; if (y > 178) break; g.fillStyle = HD_OUT; g.fillRect(x - 1, y, 8, 3); g.fillStyle = '#4a4468'; g.fillRect(x + 1, y, 4, 3); g.fillStyle = '#8a82b0'; g.fillRect(x + 1, y, 2, 3); } } // ремень
   // свет с улицы ложится на сиденье, фонари проплывают тёплыми полосами
   const lt = g.createLinearGradient(0, 112, 0, 172); lt.addColorStop(0, `rgba(${Math.round(150 + 105 * eve)},${Math.round(165 - 5 * eve)},${Math.round(225 - 125 * eve)},.20)`); lt.addColorStop(1, 'rgba(120,120,200,0)'); g.fillStyle = lt; g.fillRect(0, 112, W, 68);
   const f = ((D / 4.1 + .3) % 1), v = _smooth(2, 6, t); if (f < .3) { const q = f / .3, a = Math.sin(q * Math.PI) * (.05 + .10 * eve) * v, X = -90 + q * 430; g.save(); g.globalCompositeOperation = 'lighter'; for (let y = 114; y < 180; y += .5) { g.fillStyle = `rgba(255,200,130,${a.toFixed(3)})`; g.fillRect(X + (y - 114) * .8, y, 58, .5); g.fillRect(X + 12 + (y - 114) * .8, y, 34, .5); } g.restore(); }
