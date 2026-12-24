@@ -2997,7 +2997,7 @@ function yardDraw(g, day, lamps, o = {}) {
   yardLines(g, 1194, 154, 3, 30, 0, 9);
   obj(g, 1163, 116, 14, 47, s => { BV(s, 1169, 128, 2, 33, '#8a86a4'); BV(s, 1164.5, 118, 11, 11, '#2f62d0'); F(s, 1168, 120, 1.5, 7, '#ffffff'); F(s, 1169.5, 120, 2.5, 1.5, '#ffffff'); F(s, 1171.5, 121, 1.5, 2, '#ffffff'); F(s, 1169.5, 122.5, 2.5, 1.5, '#ffffff'); });
   obj(g, SHOP_X - 17, 138, 34, 7, s => { BV(s, SHOP_X - 14, 139.5, 28, 3.5, '#9a94ac'); }); // порог у входа
-  for (const x of [1262, 1305]) bench(g, x, 150, '#8a4a2a'); // две лавочки на тротуаре, между ними метр
+  for (const x of [1262, 1303]) benchFar(g, x, 143.5); // две лавочки на тротуаре, между ними метр
   for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1226, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
 }
 const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
@@ -10026,6 +10026,17 @@ swing = function (g, x, base) {
 function yardBars(g) {
   const X = 325, B = 163, D = 12, near = '#4a86f0', far = '#2f5fc8'; px3shade(g, X, B, 26, D);
   obj(g, X - 3, B - 34, 44, 35, s => { for (const [z, c, k] of [[D, far, -1], [0, near, 0]]) { for (const u of [2, 19.5]) { px3(s, X, B, u - 1, z - 1, 0, 4, 3, 1.5, '#8a8498', k); px3(s, X, B, u, z, 1, 2, 2, 21, c, k - 1); } px3(s, X, B, 0, z, 21.5, 24, 2, 2.5, c, k); } });
+}
+// лавочка поодаль, у стены: та же, но мельче, x — левый край
+function benchFar(g, x, base, c = '#8a4a2a') {
+  c = _lift(shade(c, 22), .3); const M = '#4a4458', W = 19, D = 4.5; px3shade(g, x, base, W, D);
+  obj(g, x - 2, base - 14, W + 7, 15, s => {
+    for (const u of [2, W - 3.5]) px3line(s, x, base, [u, D, 0], [u, D, 10], 1, M, -1);
+    for (const h of [8.6, 6]) px3(s, x, base, 0, D, h, W, .5, 1.7, c); // спинка
+    for (const [z, q] of [[2.6, 0], [0, 1]]) px3(s, x, base, 0, z, 4.2, W, 2, .8, c, q); // сиденье
+    F(s, x + .5, base - 4.2, W - 1, .5, c, -3); if (yardSnow) { F(s, x, base - 6.5, W, 1, '#f4f8ff'); F(s, x + D * PDX, base - D * PDY - 11, W, 1, '#f4f8ff'); }
+    for (const u of [2, W - 3.5]) { px3(s, x, base, u, .5, 0, 1, 1, 4, M); px3(s, x, base, u, .5, 5, 1, 1, 2, M, 1); px3(s, x, base, u - .2, 0, 7, 1.2, D - .5, .6, M, 1); }
+  });
 }
 // грязь лежит плашмя на земле: приплюснутое пятно с рваным краем, мокрый блеск, следы и брызги вокруг
 function mudPool(g, cx, cy, rx, ry) {
