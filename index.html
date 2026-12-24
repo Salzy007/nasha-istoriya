@@ -1510,12 +1510,13 @@ function updateActors(dt) {
   }
 }
 
-const SHOP_DX = 64; // Виталюр стоит отдельно от школы: на сколько он отодвинут
+const SHOP_DX = 64, SHOP_X = 1379; // SHOP_X — середина входа, он почти с правого края
+// // Виталюр стоит отдельно от школы: на сколько он отодвинут
 // ---------- двери: створка берётся прямо из нарисованной сцены, поэтому совпадает с ней по стилю ----------
 const DOORS = {
   stairs: { x: 254, y: 35, w: 36, h: 73 }, her: { x: 46, y: 125, w: 11, h: 13.5 }, typo: { x: 343, y: 94, w: 34, h: 46.5 },
   lift: { x: 328, y: 40, w: 44, h: 75, slide: true, side: true }, pod1: { x: 152, y: 125, w: 11, h: 13.5 }, pod2: { x: 46, y: 125, w: 11, h: 13.5 }, // подъезды 18-го дома
-  euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: 1188 + SHOP_DX, y: 118, w: 18, h: 22, slide: true },
+  euroopt: { x: 950, y: 128, w: 24, h: 30, slide: true }, vitalur: { x: SHOP_X - 9, y: 118, w: 18, h: 22, slide: true },
 };
 function moveDoor(name, to, dur = .4) {
   if (skipTo != null) return Promise.resolve();
@@ -2908,7 +2909,7 @@ function sceneHome(o = {}) {
   const sc = makeScene({
     w: 1940 + SHOP_DX, skyTop: nt ? '#090c26' : (o.skyTop || '#4f8fdc'), skyBot: nt ? '#2b2552' : (o.skyBot || '#cfe4f6'), clouds: nt ? 0 : (o.clouds ?? 6), cloudC: o.cloudC, sun: o.sun, stars: nt ? 60 : 0, moon: nt ? [250, 26] : null, dark: nt ? 0.5 : 0,
     far: (g, w) => farTowers(g, w, nt ? { c: '#151935', base: 142, minH: 30, varH: 40, win: '#c9a25a', lit: 0.12, seed: 3 } : { c: '#b7c6da', base: 142, minH: 30, varH: 40, seed: 3 }),
-    things: [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 1797 + SHOP_DX, h: 46, hidden: true }],
+    things: [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 600 + SHOP_X, h: 46, hidden: true }],
     draw: g => {
       building(g, 6, 142, 66, 124, { night: nt, lit: .5, bands: [{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], balc: 2, seed: 1, roofBumps: 1 });
       building(g, 72, 142, 54, 108, { night: nt, lit: .5, bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], seed: 2 });
@@ -2966,11 +2967,11 @@ function yardDraw(g, day, lamps, o = {}) {
   vitalur(g, SHOP_DX, 0);
   for (const x of [HOUSE_NUM, HOUSE_NUM + 636]) houseNum(g, x, 45);
   const BS = day ? '#4a9a40' : '#2f6a40';
-  grass(g, 868, YARD_W - 868, 140, 9, day ? '#4f9a3c' : '#2f5a3c');
-  pavement(g, 868, YARD_W - 868, 149, 8, day ? '#8a857d' : '#56526a', '#3a3842');
+  grass(g, 868, 294, 140, 9, day ? '#4f9a3c' : '#2f5a3c');
   yardGround(g, 0, 868, day, YARD_W); // у подъездов отмостка, потом проезд с машинами, потом газон и двор
-  g.save(); g.translate(SHOP_DX, 0); obj(g, 1160, 139, 76, 10, s => { BV(s, 1164, 140, 66, 4, '#9a94ac'); BV(s, 1161, 144, 72, 4, '#9a94ac', -1); }); g.restore();
-  if (!yardSnow) { bush(g, 1112, 147, 7, BS); bush(g, 1152, 147, 6, BS); } bigTree(g, 1132, 146, day ? '#4f8f3a' : '#3f7a34', { seed: 41, h: 72, k: .46 });
+  pavement(g, 868, 294, 149, 9.5, day ? '#8a857d' : '#56526a', '#3a3842'); // у школы плитка одним полотном, без бордюра посередине
+  if (!yardSnow) { bush(g, 1146, 147, 6, BS); bush(g, 1156, 147, 7, BS); }
+  bigTree(g, 1136, 146, day ? '#4f8f3a' : '#3f7a34', { seed: 41, h: 72, k: .5 });
   // машины стоят в проезде между подъездами: где гаражом, где диагональю
   for (const [x, n, st, t] of [[396, 3, 26, 0], [562, 4, 26, 0], [754, 1, 26, 0], [816, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
   for (const [x, view, c] of [[397, 'front', '#3a78c8'], [449, 'rear', '#e4e4f0'], [563, 'front', '#4a8a6a'], [589, 'front', '#2f4f8a'], [641, 'rear', '#b8b4c4'], [755, 'front', '#c8602c'], [842, 'rear', '#3a78c8']]) car(g, x, 151.5, c, { view, night: !day });
@@ -2981,27 +2982,34 @@ function yardDraw(g, day, lamps, o = {}) {
   bench(g, 440, 162, '#5a2424');
   slide(g, 200, 160); swing(g, 290, 160); sandbox(g, 520, 160, 30);
   // брусья (два синих параллельных перила) и лужа грязи
-  F(g, 322, 161, 30, 1.5, 'rgba(20,8,40,.35)');
-  for (const [x, y, c] of [[324, 135, '#2f5fc8'], [326, 139, '#4a86f0']]) obj(g, x - 2, y - 2, 28, 166 - y, s => { BV(s, x + 1, y, 2, 162 - y, c, -1); BV(s, x + 19, y, 2, 162 - y, c, -1); BV(s, x - 1, y, 24, 2.5, c); BV(s, x, 160, 4, 2, '#8a8498'); BV(s, x + 18, 160, 4, 2, '#8a8498'); });
+  yardBars(g);
   if (o.mud) { const M = '#6e4a2a'; obj(g, 310, 154, 54, 14, s => { for (let i = 0; i < 11; i += .5) { const w = 24 * Math.sin((i + 1) / 13 * Math.PI) + _hs(i * 2, 3) * 3; F(s, 337 - w, 155.5 + i, w * 2, .5, M, i < 2 ? 1 : i > 8 ? -2 : -1); } F(s, 324, 158, 14, .5, M, 3); F(s, 340, 161, 9, .5, M, 2); F(s, 330, 163, 6, .5, M, 1); circ(s, 348, 158, 1.4, M); circ(s, 326, 162, 1.2, M); }, '#2e1a14'); }
   bush(g, 143, 157, 7, BS); bush(g, 498, 156, 7, BS);
   garage(g, 65, 157, 70, { label: 'ТП 2887' }); // электрощитовая у 8-го подъезда, где живёт Настя
   bush(g, 726, 157, 9, BS); bush(g, 738, 156, 7, BS);
   bins(g, 818, 162);
-  for (const x of [140, 402, 560, 756, 930, 1168]) lamps.push(lamp(g, x, 162, LAMP_H));
-  bench(g, 1282 + SHOP_DX, 162, '#3a3a40');
+  for (const x of [140, 402, 560, 756, 930, 1090]) lamps.push(lamp(g, x, 162, LAMP_H));
+  // парковка перед магазином: асфальт, разметка, машины у левого крыла; асфальт идёт до самых стен
+  yardRoad(g, 1162, YARD_W - 1162, 139.5, 44, day); if (!yardSnow) { F(g, 1162, 148, 1.5, 32, '#b4aabc', day ? 0 : -1); F(g, 1163.5, 148, .5, 32, '#5e5a76', -2); }
+  pavement(g, 1163.5, YARD_W - 1163.5, 139.5, 12, day ? '#8a857d' : '#56526a', '#3a3842'); // тротуар у магазина, полтора метра: та же плитка, что у школы
+  F(g, 1163.5, 151.5, YARD_W, 1, '#b4aabc', yardSnow ? 3 : day ? 1 : -1); F(g, 1163.5, 152.5, YARD_W, .5, '#5e5a76', -2); // бордюр, дальше парковка
+  yardLines(g, 1194, 154, 3, 30, 0, 9);
+  obj(g, 1163, 116, 14, 47, s => { BV(s, 1169, 128, 2, 33, '#8a86a4'); BV(s, 1164.5, 118, 11, 11, '#2f62d0'); F(s, 1168, 120, 1.5, 7, '#ffffff'); F(s, 1169.5, 120, 2.5, 1.5, '#ffffff'); F(s, 1171.5, 121, 1.5, 2, '#ffffff'); F(s, 1169.5, 122.5, 2.5, 1.5, '#ffffff'); });
+  obj(g, 1362, 138, 34, 7, s => { BV(s, 1365, 139.5, 28, 3.5, '#9a94ac'); }); // порог у входа почти с правого края
+  for (const x of [1291, 1335]) bench(g, x, 150, '#8a4a2a'); // две лавочки на тротуаре, между ними метр
+  for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1256, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
 }
 const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 156, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
 const YARD_TREES = [319, 425, 533, 854]; // деревья по всему двору: шапка Феди летит на ближайшее к ребятам
 function sceneYard18(o = {}) {
   const lamps = [], day = !!o.day;
   const sc = makeScene({
-    w: YARD_W, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 13], clouds: day ? 4 : 0, things: [{ id: 'shop', x: 1197 + SHOP_DX, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
+    w: YARD_W, skyTop: o.skyTop ? o.skyTop : o.evening ? '#ff7a3a' : day ? '#5a9ce0' : '#090c26', skyBot: o.skyBot ? o.skyBot : o.evening ? '#ffd070' : day ? '#d6ecfa' : '#2b2552', cloudC: o.evening ? '#ffc090' : undefined, sun: o.evening ? [70, 120, '#fff2b0'] : undefined, stars: day ? 0 : 60, moon: day ? null : [250, 13], clouds: day ? 4 : 0, things: [{ id: 'shop', x: SHOP_X, h: 46 }, { id: 'bars', x: 335, h: 30, hidden: true }, { id: 'hattree', x: 836, h: 60, hidden: true }],
     far: (g, w) => farTowers(g, w, day ? { c: '#a9bfd6', base: 140, minH: 40, varH: 40, seed: 8 } : { c: '#151935', base: 140, minH: 50, varH: 50, win: '#c9a25a', lit: 0.12, seed: 8 }),
     dark: day ? 0 : 0.5,
     draw: g => yardDraw(g, day, lamps, o),
   });
-  sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: 1197 + SHOP_DX, y: 128, r: 60, glow: 'rgba(255,240,190,.25)' }, { x: 1197 + SHOP_DX, y: 90, r: 44 }, { x: 1298 + SHOP_DX, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
+  sc.lights = day ? [] : lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true })).concat([{ x: SHOP_X, y: 128, r: 50, glow: 'rgba(255,240,190,.25)' }, { x: 1197 + SHOP_DX, y: 90, r: 44 }, { x: 1298 + SHOP_DX, y: 120, r: 30, glow: 'rgba(255,90,80,.18)' }]);
   sc.spots = [{ id: 'tree', x: 425 }, { id: 'bench', x: 451 }, { id: 'slide', x: 214 }, { id: 'swing', x: 302 }, { id: 'tpbush', x: 140 }, { id: 'sandbox', x: 535 }, { id: 'bush', x: 731 }, { id: 'bins', x: 830 },
     { id: 'pod2', x: 54, door: true }, { id: 'pod1', x: 160, door: true }, ...[6, 5, 4, 3, 2, 1].map(n => ({ id: 'padik' + n, x: 54 + (8 - n) * 106, door: true }))];
   sc.weather = day ? null : makeWeather('fireflies');
@@ -4268,11 +4276,12 @@ function hdSprite(id, pose, dir) {
   _hdCache.set(key, c); return c;
 }
 const HD_K = 1.5; // 1 пиксель спрайта = 3 пикселя холста (персонажи крупнее и «чанкее» фона, как в референсе)
+const hdSnap = v => Math.round(v / HD_K) * HD_K; // герои, стулья и комната стоят на одной сетке
 function hdDraw(g, a, x, y) {
   const pose = poseOf(a), bob = (a.isMoving && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const s = hdSprite(a.id, typeof pxFaceOf === 'function' ? pxFaceOf(a, pose) : pose, a.dir), k = HD_K, q = v => Math.round(v * 2) / 2;
   g.fillStyle = 'rgba(20,0,10,.30)'; g.fillRect(q(x - 15), q(y - 1), 30, 2); g.fillRect(q(x - 11), q(y - 2), 22, 1);
-  g.drawImage(roomGrade(s), q(x - s.ax * k), q(y - s.fy * k + (bob + (a.lift || 0)) * k), s.width * k, s.height * k);
+  g.drawImage(roomGrade(s), hdSnap(x - s.ax * k), hdSnap(y - s.fy * k + (bob + (a.lift || 0)) * k), s.width * k, s.height * k);
 }
 
 </script>
@@ -4587,17 +4596,22 @@ function pixObj(g, paint, outline = true) {
   return c;
 }
 
+// белые обои: q — расстояние от красной подсветки (0 у стола, 1 и дальше — чистый белый), тон ложится ступенями
+function roomWall(x, y, q, side) {
+  const v = 1 - q + (((x ^ y) & 1) ? .025 : -.025), T0 = [[.74, '#f4607c'], [.58, '#f08296'], [.42, '#eca2ae'], [.27, '#e8bcc0'], [.13, '#e6cecc'], [-.05, '#e6dad2'], [-.3, '#d8ccc6'], [-9, '#c4b6b4']].find(e => v >= e[0])[1], n = _hs(x, y, 653);
+  return pixTone(T0, (side ? -1 : 0) + (n < .07 ? -1 : n > .95 ? 1 : 0));
+}
+
 function pixRoomBack() {
   const c = document.createElement('canvas'); c.width = PIX_W; c.height = PIX_H;
   const g = c.getContext('2d');
   const F = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const disc = (cx, cy, rx, ry, col) => { g.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
 
-  // стена: три ровных тона от света, потолочный карниз
-  const WALL = '#86203e';
-  F(0, 0, PIX_W, 93, pixTone(WALL, -3));
-  disc(104, 62, 108, 70, pixTone(WALL, -2)); disc(104, 66, 80, 52, pixTone(WALL, -1)); disc(104, 70, 54, 36, pixTone(WALL, 0));
-  F(0, 0, PIX_W, 4, pixTone(WALL, -4)); F(0, 4, PIX_W, 1, HD_OUT); F(0, 5, PIX_W, 1, pixTone(WALL, -1));
+  // стены: белые обои с мелким тиснением, снизу и от стола по ним расходится красный отсвет, у потолка светлая полоса
+  const WALL = '#e6dad2';
+  for (let y = 0; y < 93; y++) for (let x = 0; x < PIX_W; x++) F(x, y, 1, 1, roomWall(x, y, Math.hypot((x - 88) / 104, (y - 80) / 74)));
+  F(0, 0, PIX_W, 4, pixTone('#b4a0a4', 0)); F(0, 4, PIX_W, 1, HD_OUT); F(0, 5, PIX_W, 1, pixTone(WALL, 2)); F(0, 6, PIX_W, 1, pixTone(WALL, -2));
 
   // ---- балконная дверь и окно: они за столом и компом
   const night = (x, y, w, h, seed) => {
@@ -4606,7 +4620,7 @@ function pixRoomBack() {
     for (let i = 0; i < w * h / 55; i++) F(x + (r() * w | 0), y + (r() * h * 0.5 | 0), 1, 1, '#c8c4ff');
     for (let bx = x; bx < x + w - 4; bx += 7 + (r() * 4 | 0)) { const bh = 8 + (r() * 16 | 0); F(bx, y + h - bh, 6, bh, '#141030'); for (let wy = y + h - bh + 2; wy < y + h - 1; wy += 3) for (let wx = bx + 1; wx < bx + 5; wx += 2) if (r() < 0.3) F(wx, wy, 1, 1, '#ffc466'); }
   };
-  const FR = '#e4c2bc';
+  const FR = '#dccfcc';
   pixObj(g, (R, B) => { B(18, 16, 34, 77, FR); });
   F(22, 20, 26, 44, HD_OUT); night(23, 21, 24, 42, 5); F(23, 51, 24, 2, '#8a84a8'); for (let x = 25; x < 46; x += 5) F(x, 53, 2, 10, '#6a6488'); F(34, 21, 2, 42, pixTone(FR, 0)); F(23, 40, 24, 2, pixTone(FR, 0));
   pixObj(g, (R, B) => { B(22, 68, 26, 21, FR, -1); B(46, 56, 2, 9, '#b8b0c0'); });
@@ -4616,107 +4630,141 @@ function pixRoomBack() {
   pixObj(g, (R, B) => { B(55, 65, 68, 4, FR, 1); });
   pixObj(g, (R, B) => { B(62, 73, 54, 17, FR, -1); for (let x = 65; x < 114; x += 5) { R(x, 75, 2, 13, FR, 1); R(x + 2, 75, 1, 13, FR, -3); } });
 
-  // тюль до пола: складки ровными полосами и мелкие цветочки
-  for (let x = 8; x < 126; x++) { const f = (x - 8) % 9, a = f < 2 ? 0.34 : f < 5 ? 0.22 : f < 7 ? 0.13 : 0.07; F(x, 10, 1, 83, `rgba(255,176,196,${a})`); }
-  { const r = rng(77); for (let y = 18; y < 88; y += 14) for (let x = 12; x < 120; x += 17) { const fx = x + (r() * 9 | 0), fy = y + (r() * 8 | 0); F(fx - 1, fy, 3, 1, 'rgba(255,226,232,.34)'); F(fx, fy - 1, 1, 3, 'rgba(255,226,232,.34)'); F(fx + 2, fy + 3, 1, 1, 'rgba(255,226,232,.3)'); F(fx - 2, fy + 5, 1, 2, 'rgba(255,226,232,.24)'); } }
-  for (let x = 8; x < 126; x += 4) F(x, 92, 2, 1, 'rgba(255,226,232,.6)');
-  // тёмно-красная штора и карниз
-  const DR = '#8c1230';
-  pixObj(g, (R, B) => { R(124, 10, 14, 83, DR); for (const [x, w, k] of [[125, 2, 2], [128, 2, -2], [131, 3, 1], [135, 2, -2]]) R(x, 10, w, 83, DR, k); R(124, 56, 14, 3, DR, -3); });
-  pixObj(g, (R, B) => { B(5, 8, 136, 3, '#4a1420'); for (let x = 9; x < 138; x += 10) R(x, 10, 2, 2, '#e0a850'); });
+  // тюль до пола: сама ткань видна, серо-белая, полупрозрачная, частыми складками; сверху собрана на ленту, внизу волнистый край
+  for (let x = 15; x < 127; x++) { const w = x + Math.sin(x / 11) * 2.4, f = ((w % 7) + 7) % 7, a = [.74, .66, .54, .42, .34, .4, .56][Math.floor(f)], hem = 90 + Math.round(1.4 * Math.sin(x / 2.4)), C = f < 1 ? '250,244,246' : f < 3 ? '226,216,222' : f < 5 ? '186,174,188' : '204,192,202'; F(x, 11, 1, hem - 11, `rgba(${C},${a})`);
+    F(x, 11, 1, 3, x % 3 ? 'rgba(250,244,246,.75)' : 'rgba(120,104,124,.8)'); F(x, hem - 1, 1, 1, 'rgba(255,250,250,.9)'); if (x % 2) F(x, hem - 3, 1, 1, 'rgba(255,250,250,.6)');
+    for (let y = 58; y < hem; y++) { const v = (y - 58) / 34 * Math.max(0, 1 - Math.abs(x - 84) / 74); if (v > .12) F(x, y, 1, 1, `rgba(255,60,104,${(Math.round(v * 5) / 5 * .5).toFixed(2)})`); } }
+  { const LN = 'rgba(178,140,104,.72)', FLW = 'rgba(206,164,112,.95)', twig = (x, y, m, h) => { // вышивка: тонкие золотистые деревца, их немного
+      for (let i = 0; i < h; i++) F(x + Math.round(Math.sin(i / 4) * .8) * m, y - i, 1, 1, LN);
+      for (const [q, l, d] of [[.45, 3, 1], [.65, 3, -1], [1, 2, 1], [1, 2, -1]]) { const yy = y - Math.round(h * q), x0 = x + Math.round(Math.sin(h * q / 4) * .8) * m; for (let i = 1; i <= l; i++) F(x0 + i * d * m, yy - (i >> 1), 1, 1, LN); const X = x0 + (l + 1) * d * m, Y = yy - (l >> 1) - 1; F(X - 1, Y, 3, 1, FLW); F(X, Y - 1, 1, 1, FLW); } };
+    twig(24, 82, 1, 11); twig(38, 70, -1, 10); twig(28, 40, 1, 10); twig(54, 38, -1, 10); twig(78, 36, 1, 9); twig(104, 40, -1, 10); twig(119, 62, 1, 10); }
+  // серые плотные шторы по краям: блестящие овалы рядами, деревянный карниз с кольцами
+  const DR = '#98949e'; _tones.set(DR, ['#6e6a70', '#868288', '#9a979c', '#aca9ad', '#bcb9bc', '#cbc8ca', '#d9d7d8', '#e6e4e4', '#f2f0ef']); // ровный серый, без оттенка
+ 
+  pixObj(g, (R, B) => { for (const [X, W] of [[4, 13], [125, 15]]) { R(X, 11, W, 82, DR); for (let x = 0; x < W; x++) { const f = x % 5, k = f === 0 ? 2 : f === 1 ? 1 : f === 3 ? -1 : f === 4 ? -3 : 0; R(X + x, 11, 1, 82, DR, k); } for (let y = 15, r = 0; y < 88; y += 6, r++) for (let x = (r % 2) * 2 + 1; x < W - 2; x += 5) { R(X + x, y, 2, 4, DR, 3); R(X + x + 2, y + 1, 1, 2, DR, 1); } R(X, 92, W, 1, DR, -3); } });
+  pixObj(g, (R, B) => { B(1, 8, 143, 3, '#8a5a3a'); B(144, 7, 4, 5, '#8a5a3a', 1, 1); for (let x = 6; x < 142; x += 8) { R(x, 10, 2, 2, '#c89a5a', 1); } });
 
-  // ---- кондиционер и два бра-полукруга
+  // ---- кондиционер и бра-полукруг; второе бра висит на правой стене
   pixObj(g, (R, B) => { B(146, 10, 36, 14, '#ecd8da', 0, 3); R(149, 19, 30, 2, '#ecd8da', -3); R(170, 14, 6, 1, '#ecd8da', -4); R(177, 14, 1, 1, '#5adc8a'); });
-  for (const [x, y] of [[146, 36], [198, 34]]) {
-    disc(x, y + 3, 11, 10, 'rgba(255,160,110,.14)'); disc(x, y + 2, 7, 6, 'rgba(255,170,110,.18)');
-    pixObj(g, (R) => { R(x - 6, y, 13, 2, '#ffd8a0', 2); R(x - 5, y + 2, 11, 2, '#ffc884', 1); R(x - 4, y + 4, 9, 1, '#ffb070'); R(x - 2, y + 5, 5, 1, '#e8905a', -1); });
-  }
+  pixObj(g, (R) => { const S = '#c4c8d0', x = 164, y = 26; R(x, y + 7, 1, 4, '#8a7a7a'); for (let j = 0; j < 7; j++) { const w = [6, 6, 6, 5, 4, 3, 1][j]; R(x - w, y + j, w * 2 + 1, 1, S, j < 1 ? 3 : j < 3 ? 1 : j > 4 ? -2 : 0); R(x + w - 1, y + j, 2, 1, S, -2); } R(x - 7, y + 1, 1, 2, '#6a6470', 1); R(x + 7, y + 1, 1, 2, '#6a6470'); }); // матовый плафон-лодочка со шнурком
 
   // ---- бежевый стеллаж: банки, книги и плакат сверху
-  const BG = '#cfa585';
+  const BG = '#e6d6cc';
   g.save(); g.translate(8, 0);
-  pixObj(g, (R, B) => { B(147, 31, 9, 13, '#3a2430'); R(149, 33, 5, 9, '#e8d8be'); R(150, 36, 3, 5, '#c0302a'); R(151, 34, 1, 2, '#c0302a'); });
-  pixObj(g, (R, B) => { let x = 158; [['#2a4a9a', 9], ['#d8a840', 11], ['#8a2a3a', 8], ['#e8dcc0', 10], ['#3a7a50', 9], ['#e06a30', 12], ['#4a3a7a', 8]].forEach(([col, h]) => { B(x, 44 - h, 3, h, col); R(x, 46 - h, 3, 1, '#f4e4b0'); x += 3; }); });
+  pixObj(g, (R, B) => { B(146, 30, 11, 14, '#241e28'); R(149, 36, 5, 5, '#d8303c'); for (const [x, y, h] of [[148, 34, 4], [150, 32, 5], [152, 32, 5], [154, 34, 4]]) R(x, y, 1, h, '#d8303c', 1); R(150, 38, 3, 2, '#f4e8e8'); }); // чёрная картина с красной ладонью
+  pixObj(g, (R, B) => { let x = 158; [['#e8c83a', 9], ['#d8303c', 10], ['#e87a2c', 9], ['#e8e0d4', 10], ['#2a62c4', 10], ['#c82c3c', 9]].forEach(([col, h]) => { B(x, 44 - h, 2, h, col); R(x, 46 - h, 2, 1, '#f4e4b0'); x += 2; }); for (let i = 0; i < 14; i++) R(170 + (i >> 1), 43 - i, 5, 1, '#2a2a3c', i > 12 ? 3 : 0); for (let i = 3; i < 11; i++) R(172 + (i >> 1), 43 - i, 1, 1, '#c8b48a', 2); // книги стоят и одна прислонена
+    B(178, 39, 4, 5, '#c8a070', 0, 1); });
+  pixObj(g, (R) => { R(166, 42, 4, 2, '#ffd23a'); R(168, 40, 2, 2, '#ffd23a', 1); R(170, 41, 1, 1, '#ff8a2c'); R(161, 41, 3, 3, '#3ac0d8'); R(162, 42, 1, 1, '#f4f4ff'); }); // уточка и кубик
+  pixObj(g, (R, B) => { // белый шкаф с чёрными уголками: две полки с банками, широкий ящик и две дверцы с филёнкой, ручки чёрные
+    const BK = '#1c1a22'; B(144, 45, 38, 49, BG); R(143, 45, 40, 3, BG, 2); R(143, 47, 40, 1, BG, -2); for (const x of [143, 180]) { R(x, 45, 3, 3, BK); R(x, 45, 2, 1, BK, 3); }
+    const cans = ['#2c2c34', '#6a4ac8', '#e8a83a', '#e87aa0', '#d8661c', '#e8e4dc', '#7ac83a', '#2a62c4'], can = (x, y, col) => { R(x, y + 2, 3, 8, col); R(x, y + 2, 3, 1, '#c8c8d4', 2); R(x, y + 3, 1, 6, col, 2); R(x + 1, y + 5, 1, 3, col === '#2c2c34' ? '#7ae040' : '#f4eee2'); };
+    R(147, 49, 32, 10, '#4a2a3c', -2); cans.forEach((col, i) => can(148 + i * 4, 49, col)); R(146, 59, 34, 2, BG, 2);
+    R(147, 61, 32, 10, '#4a2a3c', -2); for (const [x, col] of [[148, '#3a9a6a'], [168, '#2c2c34'], [172, '#e8a83a'], [176, '#2c2c34']]) can(x, 61, col); R(152, 65, 3, 6, '#e8a0b8'); R(152, 65, 3, 1, '#f4e4f0', 2);
+    R(157, 64, 6, 5, '#ffd83a'); R(158, 65, 1, 2, '#ffffff'); R(161, 65, 1, 2, '#ffffff'); R(158, 68, 4, 1, '#c8402c'); R(157, 69, 6, 2, '#8a5a3a'); R(164, 63, 3, 8, '#a83248'); R(146, 71, 34, 2, BG, 2); for (const x of [145, 179]) R(x, 71, 2, 2, BK);
+    B(146, 74, 34, 7, BG, 0); R(160, 76, 6, 2, BK); R(161, 76, 4, 1, BK, 3); for (const x of [146, 164]) { B(x, 82, 16, 11, BG, 0); R(x + 2, 84, 12, 1, BG, -2); R(x + 2, 84, 1, 7, BG, -2); R(x + 2, 91, 12, 1, BG, 2); R(x + 6, 85, 5, 2, BK); R(x + 7, 85, 3, 1, BK, 3); }
+  });
+
+  g.restore();
+  // ---- бежевый ламинат: красный отсвет подсветки из-за стола гаснет к краям ступенями
+  const FL = '#d6bca0', RG = [[1, '#ff4a62'], [.72, '#f0606a'], [.5, '#e88a82'], [.3, '#e0a592'], [.12, FL], [0, '#c8aa90'], [-1, '#ac8c7c']];
+  for (let y = 93, row = 0, y1 = 96; y < PIX_H; y++) { if (y === y1) { row++; y1 += 4 + (row >> 1); } const seam = y === y1 - 1; for (let x = 0; x < PIX_W; x++) {
+    const v = 1.12 - Math.hypot((x - 82) / 92, (y - 96) / 25) + (((x ^ y) & 1) ? .035 : -.035), col = RG.find(q => v >= q[0]) || RG[6], plank = _hs(Math.floor((x + row * 31) / 47), row, 641), joint = (x + row * 31) % 47 === 0;
+    F(x, y, 1, 1, pixTone(col[1], seam || joint ? -2 : y === y1 - 2 - (3 + (row >> 1)) ? 1 : plank < .3 ? -1 : _hs(Math.floor(x / 5), y, 642) < .1 ? -1 : 0)); } }
+  // тёмно-красный ворсистый коврик под стульями
+  for (let y = 99; y < 116; y++) for (let x = 38; x < 128; x++) { const q = Math.hypot((x - 82) / 43, (y - 107) / 7.5) + (_hs(x, y, 643) - .5) * .12; if (q < 1) F(x, y, 1, 1, pixTone('#8a2440', _hs(x >> 1, y, 644) < .3 ? -2 : _hs(x, y >> 1, 645) < .35 ? 1 : q > .9 ? -2 : -1)); }
+  pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#dccac4'); });
+
+  // ---- мой стол: светлый, со скруглённым краем и чёрными уголками, справа тумба с ящиком и дверцей; за ним красная подсветка
+  for (const [rx, ry, a] of [[46, 22, .2], [36, 15, .26], [26, 9, .34]]) disc(86, 76, rx, ry, `rgba(255,50,96,${a})`);
+  const DK = '#ead8cc', BK = '#1c1a22';
+  F(42, 104, 102, 2, 'rgba(60,0,20,.4)');
+  F(48, 88, 67, 14, 'rgba(255,40,80,.34)'); F(50, 92, 63, 9, 'rgba(255,90,110,.3)'); // свет в проёме под столом
+  pixObj(g, (R, B) => { for (let i = 0; i < 4; i++) { R(48 + i, 88, 1, 15 - i, DK, -3); R(113 - i, 88, 1, 15 - i, DK, i > 2 ? -2 : -3); } R(52, 88, 58, 1, DK, -4); }); // внутренние стенки проёма уходят вглубь
+  pixObj(g, (R, B) => { B(42, 85, 6, 19, DK, -1); B(114, 85, 27, 19, DK, 0); R(48, 85, 66, 6, DK, -1); R(48, 90, 66, 1, DK, -3); R(50, 86, 62, 1, DK, 1); R(80, 88, 2, 1, BK); // боковина, длинный ящик
+    B(116, 87, 23, 6, DK, 1); R(117, 92, 21, 1, DK, -3); B(116, 94, 23, 9, DK, 0); R(118, 96, 19, 1, DK, -2); R(118, 96, 1, 5, DK, -2); R(118, 101, 19, 1, DK, 2);
+    for (const y of [89, 97]) { R(125, y, 6, 2, BK); R(126, y, 4, 1, BK, 3); } for (const [x, y] of [[116, 94], [137, 94]]) R(x, y, 2, 1, BK); });
+  pixObj(g, (R, B) => { for (let i = 0; i < 6; i++) R(46 - i, 75 + i, 92 + i * 2, 1, DK, i < 1 ? 0 : 1); R(40, 81, 104, 1, DK, 3); R(40, 82, 104, 2, DK, 1); R(41, 84, 102, 1, DK, -2); for (const x of [40, 141]) { R(x, 81, 3, 4, BK); R(x, 81, 2, 1, BK, 3); } }); // столешница видна сверху
+  for (let i = 0; i < 5; i++) F(61 - i, 76 + i, 53 + i * 2, 1, pixTone('#2a1c28', i % 2 ? 0 : -1)); for (let i = 0; i < 26; i++) F(58 + Math.floor(_hs(i, 1, 646) * 56), 76 + Math.floor(_hs(i, 2, 646) * 5), 1, 1, '#5a3444'); // чёрный коврик
+  pixObj(g, (R, B) => { B(62, 64, 6, 14, '#201c26', 0, 1); R(64, 67, 2, 2, '#201c26', 3); R(64, 72, 2, 3, '#201c26', 2); }); // колонка за монитором
+  pixObj(g, (R, B) => { B(108, 66, 5, 12, '#28222e'); R(109, 69, 1, 1, '#ff3a3a', 1); R(111, 69, 1, 1, '#ff3a3a', 1); R(109, 72, 3, 1, '#28222e', 3); }); // блок с красными цифрами
+  // монитор: большой, изогнутый, рамка тонкая; на экране эта самая игра и переписка сбоку
+  F(68, 74, 40, 3, 'rgba(255,120,150,.55)');
   pixObj(g, (R, B) => {
-    B(144, 45, 38, 49, BG);
-    const cans = ['#2c2c34', '#e8e4dc', '#d8661c', '#2c2c34', '#2a62c4', '#d89c1c', '#c8307a', '#2c2c34'];
-    for (const [y, k] of [[47, 0], [60, 3]]) {
-      R(147, y, 32, 11, '#5a2430', -2);
-      for (let i = 0; i < 8; i++) { const col = cans[(i + k) % 8], x = 148 + i * 4; R(x, y + 3, 3, 8, col); R(x, y + 3, 3, 1, '#c8c8d4', 2); R(x, y + 4, 1, 6, col, 2); R(x + 1, y + 6, 1, 3, col === '#2c2c34' ? '#7ae040' : '#f4eee2'); }
-      R(146, y + 11, 34, 2, BG, 2);
-    }
-    for (const x of [146, 164]) { B(x, 74, 16, 17, BG, 0); R(x === 146 ? 159 : 165, 80, 2, 4, BG, -3); }
+    B(85, 74, 5, 4, '#23202a', 1); R(80, 78, 15, 1, '#23202a', 3); R(78, 79, 19, 1, '#23202a', 0);
+    R(66, 47, 43, 26, '#23202a'); R(68, 46, 39, 1, '#23202a', 1); R(68, 73, 39, 1, '#23202a', -1); R(66, 47, 43, 1, '#23202a', 3);
+    R(67, 48, 41, 24, '#2c3460'); R(67, 48, 41, 1, '#4a5488', 1);
+    R(68, 50, 28, 20, '#8a2450'); R(68, 50, 28, 4, '#14122e'); R(69, 51, 26, 1, '#f4e8ff'); R(71, 52, 16, 1, '#a8a4d8'); // игра: окно диалога
+    R(69, 55, 7, 7, '#2a2058', 1); R(77, 55, 9, 6, '#2a2058', 1); R(69, 55, 17, 1, '#f0c8c8'); R(76, 55, 1, 7, '#f0c8c8'); R(80, 58, 1, 1, '#ff4d6d', 1); R(82, 58, 1, 1, '#ff4d6d', 1); R(80, 59, 3, 1, '#ff4d6d', 1); R(81, 60, 1, 1, '#ff4d6d', 1);
+    R(88, 57, 6, 7, '#e2c0a4'); R(89, 58, 4, 2, '#5a2430'); R(92, 63, 4, 4, '#2f9a5a'); R(68, 66, 28, 4, '#e09a8a'); R(75, 62, 4, 3, '#7a4a2a'); R(75, 65, 4, 3, '#22a8a0'); R(83, 62, 4, 3, '#e8782c'); R(83, 65, 4, 3, '#f4ecd8');
+    R(97, 49, 10, 21, '#383c50'); for (const [x, y, w] of [[100, 51, 6], [98, 55, 7], [98, 57, 5], [101, 60, 5], [98, 63, 7]]) R(x, y, w, 1, '#9aa4c8', 1); R(102, 53, 4, 1, '#e8a0b0'); R(98, 67, 8, 2, '#50566e');
+    R(67, 71, 41, 1, '#8a9ce0'); for (let x = 69; x < 88; x += 2) R(x, 71, 1, 1, '#f4f4ff');
+  });
+  // клавиатура с красной подсветкой, мышь с зелёным огоньком, стаканчик, микрофон на стойке
+  pixObj(g, (R, B) => { for (let i = 0; i < 3; i++) { R(73 - i, 78 + i, 28 + i, 1, '#1c1a22', i ? 0 : 1); for (let x = 74 - i; x < 100; x += 2) R(x, 78 + i, 1, 1, i % 2 ? '#ff7a3a' : '#ff2a40', 1); } });
+  pixObj(g, (R, B) => { B(105, 78, 4, 3, '#2a2630', 0, 1); R(106, 79, 1, 1, '#d8f04a', 2); });
+  pixObj(g, (R, B) => { R(54, 60, 1, 19, '#1c1a22', 2); R(55, 60, 1, 19, '#1c1a22'); R(51, 79, 8, 1, '#1c1a22', 2); B(50, 45, 9, 16, '#26222c', 0, 2); R(52, 47, 5, 1, '#26222c', 3); R(52, 50, 5, 1, '#26222c', 2); R(54, 53, 1, 1, '#4a9aff', 2); });
+  pixObj(g, (R, B) => { for (let y = 0; y < 9; y++) R(44 + (y > 5 ? 1 : 0), 72 + y, y > 5 ? 5 : 6, 1, '#ecd8d4', y ? 0 : 3); R(46, 74, 1, 4, '#b87a80'); R(48, 75, 1, 4, '#b87a80'); });
+  disc(127, 64, 19, 19, 'rgba(255,70,200,.13)');
+  pixObj(g, (R, B) => {                                                                     // системник: стекло сбоку и спереди, розовые вентиляторы, светящаяся трубка
+    B(114, 48, 27, 29, '#1e1a26'); R(116, 77, 4, 2, '#1e1a26', 1); R(135, 77, 4, 2, '#1e1a26', 1); R(116, 50, 11, 25, '#160f20'); R(127, 49, 1, 27, '#4a3a5a', 2); R(114, 48, 27, 1, '#1e1a26', 3);
+    const fan = (x, y) => { R(x + 2, y, 3, 1, '#ff4ad0', 1); R(x + 1, y + 1, 5, 1, '#ff4ad0'); R(x, y + 2, 7, 3, '#ff4ad0'); R(x + 1, y + 5, 5, 1, '#ff4ad0'); R(x + 2, y + 6, 3, 1, '#ff4ad0', -1); R(x + 2, y + 2, 3, 3, '#2a1a2e'); R(x + 3, y + 3, 1, 1, '#ff9ae8', 3); R(x + 1, y + 2, 1, 2, '#ff4ad0', 3); };
+    fan(117, 52); for (const y of [51, 59, 67]) fan(132, y); R(117, 64, 6, 1, '#4a2a5a', 1); R(117, 67, 5, 3, '#33203f'); R(117, 72, 7, 1, '#ff4ad0', -1);
+    B(127, 60, 4, 15, '#3a2a44', 0, 1); R(128, 62, 2, 8, '#ff9ae8', 2); R(128, 72, 2, 1, '#f4f4ff', 3); R(127, 51, 1, 8, '#ffd8f4', 2);
   });
 
-  g.restore();
-  // ---- пол из досок и плинтус
-  const FL = '#5c1c28';
-  F(0, 93, PIX_W, PIX_H - 93, pixTone(FL, 0));
-  for (let y = 96, row = 0; y < PIX_H; y += 4 + (row >> 1), row++) { F(0, y, PIX_W, 1, pixTone(FL, -2)); F(0, y + 1, PIX_W, 1, pixTone(FL, 1)); for (let x = (row * 31) % 47; x < PIX_W; x += 47) F(x, y - 3, 1, 3, pixTone(FL, -2)); }
-  disc(92, 108, 62, 9, 'rgba(255,60,110,.14)'); disc(92, 108, 40, 6, 'rgba(255,80,120,.14)');
-  pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#d8a8a8'); });
-
-  // ---- стол перед балконом: бежевый, чёрный изогнутый монитор
-  F(42, 101, 100, 2, 'rgba(16,0,12,.45)');
-  pixObj(g, (R, B) => { B(45, 85, 5, 17, BG, -1); B(132, 85, 5, 17, BG, -1); B(50, 85, 82, 7, BG, -2); });
-  pixObj(g, (R, B) => { B(42, 80, 98, 6, BG, 1); });
-  F(46, 86, 90, 1, '#ff2a5a'); F(46, 87, 90, 1, 'rgba(255,42,90,.35)');                    // красная подсветка
-  pixObj(g, (R, B) => {                                                                     // монитор
-    B(70, 56, 36, 21, '#23202a', -1); R(70, 56, 3, 1, '#23202a', -4);
-    R(72, 58, 32, 16, '#14122e'); R(72, 58, 32, 2, '#14122e', 1); for (const [x, y] of [[76, 62], [83, 69], [97, 61], [101, 70]]) R(x, y, 1, 1, '#c8c4ff');
-    R(85, 63, 2, 1, '#ff4d6d', 1); R(89, 63, 2, 1, '#ff4d6d', 1); R(84, 64, 8, 2, '#ff4d6d'); R(85, 66, 6, 1, '#ff4d6d'); R(86, 67, 4, 1, '#ff4d6d', -1); R(87, 68, 2, 1, '#ff4d6d', -1);
-    B(86, 77, 4, 3, '#23202a'); B(80, 79, 16, 1, '#23202a', 1);
-  });
-  pixObj(g, (R, B) => { B(74, 81, 28, 3, '#1c1a22'); for (let x = 76; x < 100; x += 3) { R(x, 82, 2, 1, '#ff2a40', 1); } });   // клавиатура
-  F(74, 84, 28, 1, 'rgba(255,42,64,.55)');
-  pixObj(g, (R, B) => { B(105, 81, 4, 3, '#1c1a22', 0, 1); });                               // мышь
-  pixObj(g, (R, B) => {                                                                     // микрофон на пантографе
-    B(46, 77, 5, 3, '#2a2630'); for (let i = 0; i < 12; i++) R(47 - (i >> 1), 76 - i, 2, 1, '#3a3440', 1);
-    for (let i = 0; i < 14; i++) R(42 + i, 65 - (i >> 1), 2, 1, '#3a3440', 1);
-    B(55, 54, 7, 13, '#26222c', 0, 2); R(56, 57, 5, 1, '#8a8294'); R(56, 60, 5, 1, '#8a8294'); R(58, 64, 1, 1, '#ff3a6a', 1);
-  });
-  disc(127, 66, 15, 17, 'rgba(255,70,200,.13)');
-  pixObj(g, (R, B) => {                                                                     // системник с розовыми вентиляторами
-    B(118, 52, 19, 28, '#1e1a26');
-    for (const [x, y] of [[121, 55], [129, 55], [129, 63], [129, 71]]) { R(x + 2, y, 3, 1, '#ff4ad0'); R(x + 1, y + 1, 5, 1, '#ff4ad0'); R(x, y + 2, 7, 3, '#ff4ad0'); R(x + 1, y + 5, 5, 1, '#ff4ad0'); R(x + 2, y + 6, 3, 1, '#ff4ad0'); R(x + 2, y + 2, 3, 3, '#2a1a2e'); R(x + 3, y + 3, 1, 1, '#ff9ae8', 3); R(x + 1, y + 2, 1, 2, '#ff4ad0', 3); }
-    B(121, 64, 5, 13, '#3a2a44'); R(123, 66, 1, 9, '#ff9ae8', 2);
-  });
-
-  // ---- чёрный диван под зелёным покрывалом в цветах
-  const SF = '#2a2630', GR = '#2f7a4a';
-  g.save(); g.translate(7, 0);
-  F(166, 108, 48, 3, 'rgba(16,0,12,.45)');
-  pixObj(g, (R, B) => { B(172, 61, 46, 30, SF, 0, 6); B(168, 88, 50, 18, SF, -1, 2); R(172, 106, 4, 3, SF, -3); R(207, 106, 4, 3, SF, -3); });   // спинка и основание
-  pixObj(g, (R) => {
-    // покрывало: по спинке, по сиденью и волной вниз
-    R(184, 63, 30, 2, GR, 2); R(181, 65, 33, 21, GR); R(179, 86, 35, 3, GR, -2); R(177, 89, 37, 3, GR, 2); R(175, 92, 39, 4, GR, 1);
-    for (let x = 175; x < 214; x++) { const h = 6 + Math.round(3 * Math.sin((x - 175) / 3.2)); R(x, 96, 1, h, GR, x % 9 < 3 ? -2 : x % 9 < 6 ? -1 : 0); R(x, 95 + h, 1, 1, GR, -3); if (x % 3 === 0) R(x, 96 + h, 1, 2, GR, 1); }
-    for (const x of [189, 200, 209]) { for (let y = 66; y < 86; y++) { const d = Math.round((y - 66) / 8); R(x - d, y, 2, 1, GR, -2); R(x - d + 2, y, 1, 1, GR, 2); } }
-    for (const [x, y, col] of [[185, 71, '#f4e8ec'], [203, 70, '#f08aa4'], [194, 78, '#f4e8ec'], [208, 82, '#f4e8ec'], [184, 92, '#f08aa4'], [197, 90, '#f4e8ec'], [210, 94, '#f08aa4'], [190, 99, '#f4e8ec'], [204, 100, '#f08aa4']]) { R(x, y - 1, 2, 1, col, 1); R(x - 1, y, 4, 2, col); R(x, y + 2, 2, 1, col, -1); R(x, y, 2, 2, '#f0b030'); }
-  });
-  pixObj(g, (R, B) => { B(163, 81, 14, 8, SF, 1, 3); B(165, 89, 11, 18, SF, 0, 1); R(167, 93, 1, 10, SF, -2); R(167, 107, 4, 2, SF, -3); });   // подлокотник
-  g.restore();
-
+  pixSideWall(g, F, WALL);
   // ---- тёмный стол в левом нижнем углу
   pixObj(g, (R, B) => { B(-2, 98, 36, 7, '#3c1822', 1); B(0, 105, 32, 17, '#2c1018', -1); });
   return c;
 }
 
+// правая стена под углом: вдоль неё от стеллажа к нам идёт диван боковиной к стеллажу, над ним бра.
+// Точка на полу и стенах задаётся координатами задней стены и масштабом s (1 — у задней стены, больше — ближе к нам), точка схода VX, VY
+function pixSideWall(g, F, WALL) {
+  const VX = 107, VY = 50, CX = 191, P = (x, y, s) => [VX + (x - VX) * s, VY + (y - VY) * s];
+  for (let x = CX; x < PIX_W; x++) { const s = (x + .5 - VX) / (CX - VX), c = Math.round(VY - 45 * s), b = Math.round(VY + 41 * s), f = Math.round(VY + 45 * s);
+    F(x, 0, 1, f, pixTone('#b4a0a4', -1)); if (c > 0) F(x, c - 1, 1, 1, HD_OUT); for (let y = Math.max(0, c); y < b; y++) F(x, y, 1, 1, roomWall(x, y, .42 + Math.max(0, (86 - y) / 80) + (x - CX) / 90, 1));
+    F(x, b - 1, 1, 1, HD_OUT); F(x, b, 1, f - b, pixTone('#dccac4', -1)); F(x, b, 1, 1, pixTone('#dccac4', 1)); F(x, f, 1, 1, HD_OUT); }
+  F(CX, 4, 1, 87, pixTone(WALL, -3));
+  // заломы на обоях: тонкие ветвящиеся складки сверху вниз, светлый гребень и тень рядом
+  for (const [x0, y0, n, d] of [[196, 6, 40, .06], [207, 2, 28, -.1], [210, 34, 30, .05], [199, 48, 16, -.08]]) for (let i = 0, x = x0; i < n; i++) { x += d + (_hs(i, x0, 651) - .5) * .9 * (i % 3 === 0); const X = Math.round(x); if (X <= CX || X >= PIX_W || y0 + i > 78) continue; F(X, y0 + i, 1, 1, 'rgba(255,250,246,.5)'); if (i % 4 !== 3) F(X + 1, y0 + i, 1, 1, 'rgba(120,80,104,.22)'); if (i % 13 === 9) for (let q = 1; q < 5; q++) F(X - Math.sign(d) * q, y0 + i + q, 1, 1, 'rgba(255,250,246,.6)'); }
+  // бра на этой стене: такой же матовый плафон, повёрнутый вместе со стеной
+  pixObj(g, (R) => { const S = '#c4c8d0', x = 203, y = 32; R(x, y + 7, 1, 13, '#8a7a7a'); for (let j = 0; j < 7; j++) { const w = [4, 4, 4, 3, 3, 2, 1][j]; R(x - w, y + j, w * 2 + 1, 1, S, j < 1 ? 3 : j < 3 ? 1 : j > 4 ? -2 : 0); R(x + w - 1, y + j, 2, 1, S, -2); } R(x - 5, y + 2, 1, 2, '#6a6470', 1); R(x + 5, y + 1, 1, 2, '#6a6470'); });
+  // диван
+  const GR = '#6cae3c', S = (a, b, t) => 1 / ((1 - t) / a + t / b), N = 260;
+  for (let t = 0; t <= 1; t += .01) { const [x, y] = P(164, 95, S(1.08, 1.7, t)); F(Math.round(x), Math.round(y), 8, 2, 'rgba(16,0,12,.14)'); }
+  pixObj(g, (R) => {
+    const top = (xa, xb, y, s0, s1, fn) => { for (let i = 0; i <= N; i++) { const t = i / N, s = S(s0, s1, t); for (let u = 0; u <= 1; u += .02) { const [X, Y] = P(xa + (xb - xa) * u, y, s), c = fn(u, t); R(Math.round(X), Math.round(Y), 1, 1, c[0], c[1]); } } };
+    const left = (x, ya, yb, s0, s1, fn) => { for (let i = 0; i <= N; i++) { const t = i / N, s = S(s0, s1, t); for (let u = 0; u <= 1; u += .02) { const [X, Y] = P(x, ya + (yb - ya) * u, s), c = fn(u, t); if (c) R(Math.round(X), Math.round(Y), 1, 1, c[0], c[1]); } } };
+    const near = (xa, xb, ya, yb, s, fn) => { const [x0, y0] = P(xa, ya, s), [x1, y1] = P(xb, yb, s); for (let y = Math.round(y0); y <= y1; y++) for (let x = Math.round(x0); x <= x1; x++) { const c = fn((x - x0) / (x1 - x0), (y - y0) / (y1 - y0)); R(x, y, 1, 1, c[0], c[1]); } };
+    // весь диван под зелёным покрывалом; подлокотник стоит у стеллажа, дальше спинки, спинка начинается уже за ним
+    const A = 1.04, B = 1.17, E = 1.75, fold = t => { const q = (t * 7) % 1; return q < .14 ? -2 : q < .28 ? 1 : 0; }, soft = (u, t) => _rv(u * 5, t * 14, 652) < .36 ? -1 : 0;
+    { const [x, y] = P(168, 95, 1.1); R(Math.round(x), Math.round(y), 2, 3, '#2a2630', -3); }
+    top(166, 191, 78, A, B, (u, t) => [GR, u < .06 || t < .12 ? 2 : 1 + soft(u, t)]); near(166, 191, 78, 95, B, (u, v) => [GR, v < .1 ? 2 : v > .3 && u < .1 ? 0 : -1 + soft(u, v)]); left(166, 78, 95, A, B, (u, t) => [GR, u < .08 ? 1 : u > .9 ? -3 : -1]); // подлокотник
+    left(182, 65, 86, B + .04, E, (u, t) => [GR, u < .07 ? 2 : u > .92 ? -3 : t < .03 ? 1 : fold(t) + soft(u, t)]); top(182, 191, 65, B + .04, E, (u) => [GR, u < .3 ? 3 : 2]); near(182, 191, 65, 78, B + .04, () => [GR, 0]); // спинка
+    top(166, 182, 85, B, E, (u, t) => [GR, u < .08 ? 3 : u > .92 ? -2 : 1 + soft(u, t)]); // сиденье
+    left(166, 85, 95, B, E, (u, t) => { const w = .84 + .08 * Math.sin(t * 34); return u < w ? [GR, u < .08 ? 1 : u > w - .1 ? -3 : fold(t + .04) - 1] : ['#2a2630', -3]; }); // покрывало свисает почти до пола
+    const DA = ['..WW.WW.', '.WWWWWWW', 'WWWOOWWW', '.WWOOWW.', 'WWWWWWWW', '.WW.WW..'], fl = (x, y, s, dx = 0) => { const [X, Y] = P(x, y, s).map(Math.round); DA.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') R(X - 4 + i + (dx ? Math.round((j - 3) * dx) : 0), Y - 3 + j, 1, 1, c === 'O' ? '#f0902c' : '#f8f4ec', c === 'O' ? 0 : j > 3 ? -1 : 1); })); }; // крупные ромашки
+    fl(182, 72, 1.25); fl(182, 80, 1.42); fl(174, 85, 1.29, -.5); fl(172, 85, 1.52, -.5); fl(178, 86, 1.17); fl(166, 91, 1.34); fl(170, 88, 1.17);
+  });
+}
 // стулья — на той же сетке, что и комната
-function pixChair(kind) {
+function pixChair(kind, front) { // front — герой сидит лицом к нам: спинка шире, чтобы за плечами не торчали обрывки
   const c = document.createElement('canvas'); c.width = PIX_W; c.height = PIX_H;
   const g = c.getContext('2d');
   pixObj(g, (R, B) => {
     const X = 40, Y = 100; // X — центр стула, Y — пол
     if (kind === 'office') {
       const C = '#b98d6c';
-      B(X - 5, Y - 31, 10, 4, C, 0, 1); B(X - 13, Y - 27, 26, 14, C, 0, 3); for (const y of [23, 18]) { R(X - 10, Y - y, 20, 1, C, -2); R(X - 10, Y - y + 1, 20, 1, C, 2); }
+      B(X - 5, Y - 31, 10, 4, C, 0, 1); B(X - (front ? 15 : 13), Y - (front ? 26 : 27), front ? 30 : 26, front ? 13 : 14, C, 0, front ? 2 : 3); for (const y of [23, 18]) { R(X - 10, Y - y, 20, 1, C, -2); R(X - 10, Y - y + 1, 20, 1, C, 2); }
       B(X - 17, Y - 14, 34, 5, C, 1, 1); B(X - 18, Y - 22, 4, 9, C, -1); B(X + 14, Y - 22, 4, 9, C, -1);
-      B(X - 2, Y - 9, 4, 6, '#3a3040'); B(X - 16, Y - 4, 32, 2, '#3a3040'); for (const dx of [-16, -2, 12]) B(X + dx, Y - 2, 4, 3, '#2a2430', 0, 1);
+      const CH = '#aeb6cc'; B(X - 2, Y - 9, 4, 6, CH); R(X - 1, Y - 9, 1, 6, CH, 4); R(X + 1, Y - 9, 1, 6, CH, -3); // хромированные стойка, лучи и колёсики
+      R(X - 16, Y - 4, 32, 2, CH); R(X - 16, Y - 4, 32, 1, CH, 3); R(X - 16, Y - 3, 32, 1, CH, -2); for (const dx of [-11, 5]) { R(X + dx, Y - 4, 5, 1, CH, 4); R(X + dx + 1, Y - 3, 3, 1, CH, 0); }
+      for (const dx of [-16, -2, 12]) { B(X + dx, Y - 2, 4, 3, CH, 0, 1); R(X + dx + 1, Y - 2, 1, 1, CH, 4); R(X + dx + 1, Y - 1, 2, 1, CH, -3); }
     } else {
-      const T = '#22a8a0', M = '#b8b0c4';
-      B(X - 10, Y - 27, 20, 12, T, 0, 2); R(X - 7, Y - 22, 14, 1, T, -2);
-      B(X - 12, Y - 15, 24, 5, T, 1); for (const dx of [-11, 8]) B(X + dx, Y - 10, 3, 11, M); for (const dx of [-6, 3]) B(X + dx, Y - 10, 3, 10, M, -2); R(X - 8, Y - 4, 16, 1, M, -1);
+      const T = '#22a8a0', M = '#aeb6cc';
+      B(X - (front ? 14 : 10), Y - 27, front ? 28 : 20, front ? 13 : 12, T, 0, 2); R(X - 7, Y - 22, 14, 1, T, -2);
+      B(X - 12, Y - 15, 24, 5, T, 1); for (const dx of [-6, 3]) { R(X + dx, Y - 10, 3, 10, M, -2); R(X + dx + 1, Y - 10, 1, 9, M, 1); } R(X - 8, Y - 4, 16, 1, M, 2); R(X - 8, Y - 3, 16, 1, M, -3); for (const dx of [-11, 8]) { R(X + dx, Y - 10, 3, 11, M); R(X + dx, Y - 10, 1, 11, M, 4); R(X + dx + 2, Y - 10, 1, 11, M, -3); R(X + dx, Y, 3, 1, '#3a3648'); } // хром: белый блик и тёмный край
     }
   });
   return c;
@@ -4736,9 +4784,9 @@ function roomGrade(src, room) {
   }
   g.putImageData(d, 0, 0); _roomG.set(src, c); return c;
 }
-function pixDrawChair(g, kind, x, y) {
-  if (!_pixChairs) _pixChairs = { office: pixChair('office'), teal: pixChair('teal') };
-  g.drawImage(roomGrade(_pixChairs[kind]), x - 40 * HD_K, y - 100 * HD_K, PIX_W * HD_K, PIX_H * HD_K);
+function pixDrawChair(g, kind, x, y, front) {
+  if (!_pixChairs) _pixChairs = { office: pixChair('office'), teal: pixChair('teal'), office1: pixChair('office', 1), teal1: pixChair('teal', 1) };
+  g.drawImage(roomGrade(_pixChairs[kind + (front ? 1 : '')]), hdSnap(x - 40 * HD_K), hdSnap(y - 100 * HD_K), PIX_W * HD_K, PIX_H * HD_K);
 }
 
 function sceneMyRoomPix() {
@@ -4961,6 +5009,7 @@ PX_BODY.cross = _slimArm(PX_BODY.cross); PX_BODY.phone = _slimArm(PX_BODY.phone)
 // вишу на ветке: тело без опущенных рук (руки вверх рисует pxHangArms), бока туловища закрыты обводкой
 PX_BODY.hang = HD_BODY.stand.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? r.replace(/oSSo/g, '....').replace('....ojj', '...oojj') : y === 12 ? '.......ouUUUUUUo........' : '........o' + r.slice(9, 17) + 'o......');
 // те же тела без опущенных рук для ходьбы: руки дорисовываются отдельно (толкать, бросать, ловить)
+PX_BODY.sitb = PX_BODY.sit.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? '........ojjjjjjjjjjjjo..' : '........' + r.slice(8).replace(/o[as][aAs]o\.*$/, 'o........').padEnd(16, '.').slice(0, 16)); // сижу и ем: руки рисуются отдельно
 const _noArms = b => b.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? r.replace(/oSSo/g, '....').replace('....ojj', '...oojj') : y === 12 ? '.......ouUUUUUUo........' : '........o' + r.slice(9, 17) + 'o......');
 PX_BODY.hangw1 = _noArms(HD_BODY.walk1); PX_BODY.hangw2 = _noArms(HD_BODY.walk2);
 // еду с горки на попе, вид спереди: руки в стороны у снега, ноги вытянуты вперёд, видны подошвы
@@ -5068,14 +5117,14 @@ function pxSprite(L, pose, dir) {
   if (dir < 0) { c = hdFlip(pxSprite(L, pose, 1)); _pxC.set(key, c); return c; }
   const [pz, fc, emo, bw] = pose.split('~'); // третья часть — настроение реплики, четвёртая (B) — идёт или стоит спиной к нам
   // «лицо» поверх позы: o — говорит, y — зевает, c — зажмурился, l — смеётся
-  const [p0, item, raise] = pz.split('+'); pose = p0; // например stand+can или walk1+cup+up
+  let [p0, item, raise] = pz.split('+'); pose = p0; const eat = /^eat/.test(item) ? +item[3] : -1; if (eat >= 0) item = 'plate'; const bare = item === 'eatb'; if (bare) item = null; // eat0…eat4 — ест: сколько лапши уже съедено; // например stand+can или walk1+cup+up
   const base = String(L.id).split('_')[0], fem = PX_FEM.includes(base), sty = base === 'brother' ? 'flat' : PX_HEAD[L.style] ? L.style : 'mop';
   const tex = L.style === 'long' || L.style === 'ponytail' ? HD_HAIRTEX.nastya : L.style === 'mop' ? HD_HAIRTEX.me : null;
   const bs = pose === 'sitback', back = bs || !!bw, down = pose === 'sitdown' || pose === 'sad', closed = down || pose === 'blink' || pose === 'kiss' || fc === 'y' || fc === 'c' || fc === 'l' || fc === 'b' || emo === 'laugh';
   const sit = pose === 'sit' || pose === 'sitdown';
   let bn = pose === 'head' ? 'none' : bs ? 'backsit' : sit ? 'sit' : pose === 'kiss' || pose === 'hug' ? 'hug' : pose === 'walk1' || pose === 'walk2' || pose === 'phone' || pose === 'cross' || pose === 'hang' || pose === 'hangw1' || pose === 'hangw2' || pose === 'slide' || pose === 'slide2' || PXA.test(pose) ? pose : 'stand';
   if (L.skirt && (bn === 'stand' || bn === 'walk1' || bn === 'walk2' || bn === 'cross')) bn = bn === 'walk1' ? 'skirtw' : 'skirt';
-  const anim = PXA.test(bn), gh = item && /^g/.test(bn) && anim ? pxaKey(bn.slice(1, -1), +bn[bn.length - 1])[1] : null, body = item && !gh ? _holdBody(anim ? pxaBody(bn, L.skirt, true) : PX_BODY[bn], !!raise, sit) : anim ? pxaBody(bn, L.skirt) : PX_BODY[bn], bo = body.pad || 0, WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length - bo + 2, dn = down ? 1 : 0;
+  const anim = PXA.test(bn), gh = item && /^g/.test(bn) && anim ? pxaKey(bn.slice(1, -1), +bn[bn.length - 1])[1] : null, body = bare ? PX_BODY[sit ? 'sitb' : 'hang'] : eat >= 0 ? _holdBody(PX_BODY[sit ? 'sit' : 'stand'], false, sit).map((r, y) => y > 6 && y < 14 ? r.replace(/^\.{5}o[aAsS]{2}o/, '........o') : r) : item && !gh ? _holdBody(anim ? pxaBody(bn, L.skirt, true) : PX_BODY[bn], !!raise, sit) : anim ? pxaBody(bn, L.skirt) : PX_BODY[bn], bo = body.pad || 0, WW = 38, OX = 2, HY = PX_TOP + 23, HH = HY + body.length - bo + 2, dn = down ? 1 : 0;
   const M = {
     hair: _lift(L.style === 'long' && base === 'nastya' ? HD_MAT.nastya.hair : base === 'me' ? HD_MAT.me.hair : base === 'ksyusha' ? '#ecd49a' : L.hair, base === 'brother' ? .11 : .2), skin: '#f4c8a6',
     top: _lift(base === 'nastya' && !L.winter && L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), pants: _lift(base === 'nastya' && L.id === 'nastya' ? HD_MAT.nastya.pants : L.pants, .19),
@@ -5209,8 +5258,8 @@ function pxSprite(L, pose, dir) {
     const box = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h);
     if (item === 'cup') { box(-1, -1, 9, 11, HD_OUT); box(0, 0, 7, 9, '#f0a828'); box(0, 0, 7, 2, '#fff6e4'); box(0, 4, 7, 2, '#e0343c'); box(6, 2, 1, 7, '#c07c10'); }
     else if (item === 'plate') { // белая глубокая тарелка с горячей лапшой
-      box(-4, 3, 15, 4, HD_OUT); box(-3, 6, 13, 2, HD_OUT); box(-1, 8, 9, 1, HD_OUT); box(-2, 0, 11, 3, HD_OUT); box(0, -1, 7, 1, HD_OUT);
-      box(-1, 1, 9, 3, '#f0b83c'); box(0, 0, 7, 1, '#ffd868'); for (const [a, b] of [[0, 2], [3, 1], [6, 2], [2, 3], [5, 3]]) box(a, b, 2, 1, '#ffe698'); box(2, 2, 1, 1, '#c8842a'); box(5, 1, 1, 1, '#5aa84a'); box(1, 1, 1, 1, '#e0543c');
+      const lv = Math.max(0, eat); box(-4, 3, 15, 4, HD_OUT); box(-3, 6, 13, 2, HD_OUT); box(-1, 8, 9, 1, HD_OUT); if (lv < 3) box(-2, lv, 11, 3, HD_OUT); if (lv < 2) box(0, lv - 1, 7, 1, HD_OUT);
+      if (lv < 4) box(-1, 1 + Math.min(2, lv), 9, 3 - Math.min(2, lv), '#f0b83c'); if (lv < 3) box(0, lv, 7, 1, '#ffd868'); for (const [a, b] of [[0, 2], [3, 1], [6, 2], [2, 3], [5, 3]]) if (b > lv && lv < 4) box(a, b, 2, 1, '#ffe698'); if (lv < 2) { box(2, 2, 1, 1, '#c8842a'); box(5, 1 + lv, 1, 1, '#5aa84a'); box(1, 1 + lv, 1, 1, '#e0543c'); } if (lv === 4) box(-1, 3, 9, 1, '#c8ccdc');
       box(-3, 4, 13, 1, '#ffffff'); box(-3, 5, 13, 1, '#eceef6'); box(-2, 6, 11, 1, '#d8dcea'); box(0, 7, 7, 1, '#b4bad0');
     }
     else if (item === 'note') { box(-1, 3, 8, 8, HD_OUT); box(0, 4, 6, 6, '#fff8e4'); box(1, 5, 4, 1, '#7a7aa8'); box(1, 7, 3, 1, '#7a7aa8'); }
@@ -5302,6 +5351,11 @@ function pxReach(g, x, sy, hx, hy, L, d, near) {
   if (hy > sy - 3.5 || (hx - x) * d < 1) return pxArm(g, x + (near ? -d : d) * 2.5, sy, hx, hy, L);
   const q = near ? 0 : 3.5; if (!near) hy += 1.5; const k = clamp((sy - 3.5 - hy) / 3, 0, 1), ex = x + d * (6.5 + 2 * k + q), ey = sy + 1 - k, X = x + d * Math.max(8 + 1.5 * k + q, Math.min(near ? 11 : 13, (hx - x) * d)); pxLimb(g, [[x + d * 3.5, sy], [ex, ey], [X, Math.max(hy, sy - 7.5)]], L);
 }
+// руки к мячу: обе тянутся вперёд от плеч под одним углом, локоть чуть согнут, лицо открыто
+function pxBallArm(g, x, sy, hx, hy, L, d, near) {
+  const sx = x + d * (near ? -1 : 3), len = near ? 8 : 6, u = Math.max(.5, (hx - sx) * d), v = sy - hy, a = clamp(Math.atan2(v, u), -.35, .85), r = Math.min(len, Math.max(5, Math.hypot(u, v)));
+  const X = sx + d * Math.cos(a) * r, Y = sy - Math.sin(a) * r - (near ? 0 : 1); pxLimb(g, [[sx, sy], [(sx + X) / 2 + d * .3, (sy + Y) / 2 + 1], [X, Y]], L);
+}
 drawActor = function (g, a, cx) {
   if (a.tube) pxDragTube(g, a, cx);
   const x = Math.round((a.x - cx) * 2) / 2;
@@ -5314,9 +5368,9 @@ drawActor = function (g, a, cx) {
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
-  if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
+  if (h.ball) pxBallArm(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); else if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
   drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
-  if (sitting) pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look); else pxReach(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true);
+  if (h.ball) pxBallArm(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true); else if (sitting) pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look); else pxReach(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true);
 };
 
 </script>
@@ -5440,12 +5494,16 @@ building = function (g, x, base, w, h, o = {}) {
     // парапет
     BV(s, x - 1.5, top - 3, w + 3, 3, roofC, snow ? 0 : nk); if (snow) { for (let xx = x - 1; xx < x + w; xx += 3) F(s, xx, top, 2, .5 + _hs(xx, 4) * 1.5, '#f4f8ff'); }
     // подъезд
-    if (o.door != null) { // тамбур подъезда: бетонный короб с козырьком, синяя металлическая дверь, рядом номер подъезда и домофон
-      const m = o.door2 ? -1 : 1, X0 = x + o.door - 12, top = base - 26, D = '#5a3a2a', W0 = '#c8b8b0', dx = x + o.door + (m > 0 ? -8 : -3), px = x + o.door + (m > 0 ? 4 : -11), dy = base - 15;
+    if (o.door != null) { // тамбур подъезда: бетонный короб с козырьком, тёмно-коричневая металлическая дверь, рядом номер подъезда и домофон
+      const m = o.door2 ? -1 : 1, X0 = x + o.door - 12, top = base - 26, W0 = '#c8b8b0', dx = x + o.door + (m > 0 ? -8 : -3), px = x + o.door + (m > 0 ? 4 : -11), dy = base - 15;
       F(s, X0 - .5, top - .5, 25, 26.5, HD_OUT); BV(s, X0, top, 24, 26, W0, nk); for (let i = 0; i < 26; i++) F(s, X0 + 1 + _hs(i, 1, 4) * 21, top + 3 + _hs(i, 2, 4) * 20, 1.5, .5, W0, nk + (_hs(i, 3, 4) < .5 ? 1 : -2)); BV(s, X0, base - 2.5, 24, 2.5, '#8a7c88', nk);
-      F(s, dx - .5, dy - .5, 12, 15.5, HD_OUT); BV(s, dx, dy, 11, 15, D, nk + .5);
-      for (const [Y, h] of [[1.5, 5.5], [8.5, 5]]) { F(s, dx + 1.5, dy + Y, 8, .5, D, nk - 2.5); F(s, dx + 1.5, dy + Y, .5, h, D, nk - 2.5); F(s, dx + 1.5, dy + Y + h - .5, 8, .5, D, nk + 3); F(s, dx + 9, dy + Y, .5, h, D, nk + 3); } // рёбра жёсткости
-      for (const Y of [.5, 7.5, 14]) for (const X of [.5, 10]) F(s, dx + X, dy + Y, .5, .5, D, nk + 4); F(s, dx + 7.5, dy + 7, 2.5, 1, HD_OUT); F(s, dx + 7.5, dy + 7, 2, .5, '#f0f4ff', nk); F(s, dx + 9, dy + 5, .5, 2, '#d8e0f4', nk);
+      // тёмно-коричневая металлическая дверь: стальная рама, гладкий лист с холодным отблеском, петли и ручка-скоба
+      F(s, dx - .5, dy - .5, 12, 15.5, HD_OUT); F(s, dx, dy, 11, 15, '#2c1e20', nk); F(s, dx, dy, 11, .5, '#7c6a6c', nk); F(s, dx, dy, .5, 15, '#5e4c4e', nk); F(s, dx + 10.5, dy, .5, 15, '#1c1218', nk);
+      for (let Y = 1; Y < 14.5; Y += .5) for (let X = 1; X < 10; X += .5) { const q = X + Y * .55, sh = q > 4.5 && q < 6 ? 2 : q > 7 && q < 7.5 ? 1 : 0; F(s, dx + X, dy + Y, .5, .5, ['#46302e', '#57403e', '#6e5856'][sh], nk + (Y > 11 ? -1 : 0)); }
+      F(s, dx + 1, dy + 1, 9, .5, '#1c1218', nk); F(s, dx + 1, dy + 1, .5, 13.5, '#1c1218', nk); F(s, dx + 1.5, dy + 14, 8.5, .5, '#6e5856', nk); F(s, dx + 9.5, dy + 1.5, .5, 12.5, '#6e5856', nk);
+      F(s, dx + 1.5, dy + 8, 8, .5, '#2c1e20', nk); F(s, dx + 1.5, dy + 8.5, 8, .5, '#6e5856', nk); // сварной шов поперёк листа
+      for (const Y of [2, 11]) { F(s, dx, dy + Y, 1, 1.5, '#8c8a9a', nk); F(s, dx, dy + Y, 1, .5, '#c4c2d0', nk); }
+      F(s, dx + 7.5, dy + 5.5, 1.5, 4, HD_OUT); F(s, dx + 8, dy + 5.5, .5, 4, '#d8dce8', nk); F(s, dx + 7.5, dy + 5.5, 1, .5, '#f4f6ff', nk); F(s, dx + 7.5, dy + 9, 1, .5, '#a8acbc', nk); F(s, dx + 8, dy + 10.5, .5, .5, '#c4c2d0', nk);
       F(s, dx + 1, base - 24.5, 9, 8, HD_OUT); BV(s, dx + 1.5, base - 24, 8, 7, '#3a78e0', nk); s._flat = 1; digit(s, o.num || 1, dx + 4, base - 23, '#ffffff', 1); s._flat = 0; // табличка с номером над дверью
      
       BV(s, px + 2, base - 10, 3, 4, '#d8d4e0', nk); F(s, px + 2.5, base - 9.5, 1.5, 1, '#5cc8e8'); F(s, px + 4, base - 7.5, .5, .5, '#e84a4a');
@@ -5938,11 +5996,8 @@ function pxCounter(g, x, w, o = {}) {
   obj(g, x - 3, 150, w + 6, 16, s => { BV(s, x, 155, w, 9.5, C, -1); for (let q = x + 2; q < x + w - 6; q += 16) { F(s, q, 157, 13, 5.5, C, -2); F(s, q, 157, 13, .5, C, -4); F(s, q, 162, 13, .5, C, 1); } BV(s, x - 2, 152, w + 4, 3.5, C, 1); });
 }
 // ---------- улица у типографии ----------
-sceneTypoStreet = function () {
-  const sc = makeScene({
-    w: 640, skyTop: '#4a8ce0', skyBot: '#d6ecfa', clouds: 4, far: (g, w) => farTowers(g, w, { c: '#a9bfd6', base: 140, minH: 40, varH: 40, seed: 9 }), things: [{ id: 'door', x: 360, h: 46 }],
-    draw: g => {
-      building(g, 0, 142, 150, 100, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', seed: 31, lit: .4, balc: 3 });
+// дом типографии с улицы
+let typoHouse = function (g) {
       obj(g, 486, 60, 24, 83, s => { // торец кирпичного дома: ряды и крыша сходятся к уровню глаз
         for (let i = -1; i < 16; i += .5) { const t = Math.max(0, i / 16), at = v => Q2(128 + (v - 128) * (1 - t * .12)), X = 490 + i; F(s, X, at(70), .5, at(142) - at(70), '#b05c44', -2); for (let y = 74; y < 136; y += 3) F(s, X, at(y - .5), .5, .5, '#b05c44', -4); for (let y = 72 + (Math.floor(i / 3) % 2 ? 3 : 0); y < 134 && (i * 2) % 6 === 0; y += 6) F(s, X, at(y), .5, 2.5, '#b05c44', -4); F(s, X, at(136), .5, at(142) - at(136), '#6a6080', -2); F(s, X, at(63), .5, 8, '#6a6480', -2); F(s, X, at(63), .5, .5, '#6a6480', 1); }
       });
@@ -5955,6 +6010,13 @@ sceneTypoStreet = function () {
         show(410, 60); BV(s, 414, 93, 22, 14, '#ffffff'); F(s, 416, 95, 17, 3, '#3a78e8'); F(s, 416, 100, 12, 1, '#8a86a0'); F(s, 416, 103, 15, 1, '#8a86a0'); BV(s, 446, 94, 20, 26, '#ffd23a'); circ(s, 455, 102, 4, '#e8404a'); F(s, 449, 111, 14, 1, '#7a4a2a'); F(s, 449, 114, 10, 1, '#7a4a2a');
         F(s, 338.5, 88.5, 43, 54, HD_OUT); BV(s, 339, 89, 42, 53, '#4a4660'); BV(s, 343, 94, 34, 48, '#3f78a8'); F(s, 347, 98, 26, 22, '#8ed0f4'); F(s, 347, 98, 26, 2, '#d8f4ff'); for (let i = 0; i < 16; i += .5) F(s, 362 - i * .5, 101 + i, 2.5, .5, '#d8f4ff'); BV(s, 372, 120, 2, 8, '#ffd86a'); BV(s, 350, 104, 14, 7, '#fff4d8'); F(s, 352, 106, 10, .5, '#3aa85a'); F(s, 352, 108, 8, .5, '#3aa85a'); F(s, 332.5, 83.5, 55, 6, HD_OUT); BV(s, 333, 84, 54, 5, '#2f58b8'); BV(s, 334, 140, 52, 2, '#a8a0b4'); BV(s, 386, 96, 4, 5, '#ffe9a0');
       });
+};
+sceneTypoStreet = function () {
+  const sc = makeScene({
+    w: 640, skyTop: '#4a8ce0', skyBot: '#d6ecfa', clouds: 4, far: (g, w) => farTowers(g, w, { c: '#a9bfd6', base: 140, minH: 40, varH: 40, seed: 9 }), things: [{ id: 'door', x: 360, h: 46 }],
+    draw: g => {
+      building(g, 0, 142, 150, 100, { bands: H18, fh: 10, ws: 8, roof: '#b9b3a8', seed: 31, lit: .4, balc: 3 });
+      typoHouse(g);
       otext(g, 'ТИПОГРАФИЯ', 330, 56, '#ffffff', 8);
       grass(g, 0, 640, 140, 8, '#4f9a3c'); pavement(g, 0, 640, 148, 32, '#8a857d', '#77726a'); obj(g, 332, 141, 57, 8, s => { BV(s, 334, 141, 53, 3, '#b0a8bc'); BV(s, 332, 144, 57, 4, '#b0a8bc', -1); });
       tree(g, 190, 145, 50, '#4f9a3c'); tree(g, 540, 145, 46, '#4a8a36'); bush(g, 516, 147, 8, '#3f8f3a'); bench(g, 584, 162);
@@ -6314,7 +6376,7 @@ sceneSummer = function (o = {}) {
     w: 1150, skyTop: ev ? '#7a5aa8' : '#3d8de0', skyBot: ev ? '#ffc070' : '#bfe2f7', cloudC: ev ? '#ffb48a' : undefined, clouds: 5, sun: ev ? [262, 84, '#fff0a8'] : [270, 28, '#fff1b0'], far: (g, w) => farTowers(g, w, { c: '#a9bfd6', base: 140, minH: 30, varH: 46, seed: 12 }),
     things: [{ id: 'net', x: 211, h: 40 }, { id: 'gazebo', x: 430, h: 40 }, { id: 'shop', x: 960, h: 48 }, { id: 'light', x: 676, h: 62 }],
     draw: g => {
-      building(g, 0, 140, 120, 96, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(g, 120, 140, 160, 76, { bands: [{ f: 1, c: '#e2cfae' }], seed: 32 }); building(g, 280, 140, 110, 112, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 }); building(g, 390, 140, 150, 90, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], seed: 34 }); building(g, 540, 140, 140, 70, { bands: [{ f: 1, c: '#d8cfbf' }], seed: 35 });
+      building(g, 0, 140, 120, 96, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(g, 120, 140, 160, 86, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#ece7de' }], seed: 32, balc: 2 }); building(g, 280, 140, 110, 112, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 }); building(g, 390, 140, 150, 90, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], seed: 34 }); building(g, 540, 140, 140, 78, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 35, balc: 3 });
       grass(g, 0, 1150, 138, 12, '#4f9a3c'); pavement(g, 0, 1150, 150, 30, '#8a857d', '#77726a');
       // площадка, а вокруг неё рассыпан песок: он заходит и на газон, и на дорожку
       pxSand(g, [136, 304, 150.5], [106, 290, 168], 0, 17);
@@ -6385,7 +6447,7 @@ sceneToHill = function () {
       building(g, 6, 142, 66, 124, NB([{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], { balc: 2, seed: 1 })); building(g, 72, 142, 54, 108, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 2 })); building(g, 126, 142, 92, 131, NB([{ f: .22, c: '#9e3f39' }, { f: .48, c: '#f0ebe2' }, { f: .3, c: '#dcb68c' }], { fh: 6.5, balc: 3, seed: 3 })); building(g, 218, 142, 62, 100, NB([{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], { seed: 4 }));
       F(g, 850, 152, 260, 28, '#1a1c48'); for (let k = 0; k < 46; k++) { const x = 862 + (k * 37) % 230, y = 154 + (k * 11) % 24; F(g, x, y, 2, 2, k % 3 ? '#ffc870' : '#8a9af0'); F(g, x, y, 2, .5, '#fff4c8'); } for (let k = 0; k < 9; k++) pine(g, 900 + k * 24, 180, 22, true);
       const [sn, sg] = mkHD(860, H); pxSnow(sg, 860, 141, 39); g.drawImage(sn, 0, 0, 860, H);
-      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162); for (let i = 0; i < 9; i += .5) { const ww = 25 - (i + 1) * 1.55; F(g, 360 - ww - .5 + (i > 6 ? _hs(i, 1) * 3 : 0), 162 - 30 - i, ww * 2 + 1, .5, '#f4f8ff', i < 1 ? -1 : 0); } bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 417, 147.5, 24);
+      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162, { snow: true }); bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 419.5, 144, 24);
       pxRoadV(g, 520, 100, 140, true);
       const zebraSign = (x, y, b) => obj(g, x - 9, y - 2, 20, b - y + 3, s => { BV(s, x, y + 12, 2.5, b - y - 12, '#8a86a4'); BV(s, x - 7, y, 16, 14, '#3a6fd6'); for (let i = 0; i < 10; i += .5) F(s, x + 1 - i * .55, y + 2 + i, i * 1.1 + .5, .5, '#ffffff'); F(s, x + .5, y + 5, 1.5, 2, HD_OUT); F(s, x - .5, y + 7, 2.5, 2.5, HD_OUT); F(s, x - 1.5, y + 9.5, 1.5, 2, HD_OUT); F(s, x + 1.5, y + 9.5, 1.5, 2, HD_OUT); });
       zebraSign(516, 98, 162);
@@ -6671,7 +6733,7 @@ function pxTable(s) {
 }
 // ---- пионербол ----
 function pxBallBg(s) {
-  building(s, 4, 140, 92, 74, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(s, 100, 140, 116, 58, { bands: [{ f: 1, c: '#e2cfae' }], seed: 32 }); building(s, 222, 140, 94, 84, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 });
+  building(s, 4, 140, 92, 74, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(s, 100, 140, 116, 64, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#ece7de' }], seed: 32, balc: 2 }); building(s, 222, 140, 94, 84, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 });
   grass(s, 0, W, 138, 12, '#4f9a3c'); tree(s, 40, 147, 50, '#4a9a3e'); tree(s, 290, 147, 56, '#449240'); bush(s, 104, 149, 6, '#4f9e44'); bush(s, 230, 149, 7, '#4a9a3e'); bench(s, 130, 149);
   F(s, 0, 150, W, 30, '#4f9a3c', -1); pxSand(s, [-6, 330, 152.5], [-40, 330, 181], 1);
   pxNet(s, [170, 155, 38], [153, 168, 47]);
@@ -6786,6 +6848,27 @@ function pxInside(g, s) {
   if (s.stage === 'lift') pxLiftIn(g, s); else pxTambur(g, s);
 }
 const TAMB = { x: 11, y: 39.5, w: 59.5, h: 120 };
+// вид из тамбура на лестничную клетку: бетонная площадка, зелёные стены с чёрной полосой, пролёт с серыми перилами и окно
+function pxHallOut(w, h) {
+  const [c, g] = mkHD(Math.ceil(w), Math.ceil(h)), x0 = 11, x1 = w - 11, y0 = 13, y1 = 92, GR = '#3f8a68', CN = '#a4a0aa', MT = '#b4b6c4', BL = '#24222e';
+  const n = (x, y, s) => _rv(x * s, y * s, 661);
+  for (let y = 0; y < h; y += .5) for (let x = 0; x < w; x += .5) { const l = x0 * Math.min(1, y / y0, (h - y) / (h - y1)), side = x < l || x >= w - l, top = !side && y < y0, bot = !side && y >= y1; let col = GR, k = 0;
+    if (top) { col = '#d8d4cc'; k = y / y0 * 1.5 - 1 + (n(x, y, .3) - .5); } else if (bot) { col = CN; const u = Math.hypot((x - w / 2) / 20, (y - 96) / 22); k = 1.3 - u + (n(x, y * 2, .22) - .5) * 1.6; }
+    else { const t = side ? 1 - Math.min(x, w - x) / x0 : 0, base = y1 + (h - y1) * t, strip = base - 9 - 4 * t; if (y > strip) { col = BL; k = y < strip + .5 ? 2 : 0; } else k = 1 - Math.hypot((x - w / 2) / 34, (y - 18) / 60) * 1.8 + (n(x, y, .16) - .5) * 1.8 - (side ? x < w / 2 ? .6 : 1.2 : 0) + (_hs(Math.floor(x), y * 2, 662) < .03 ? -1 : 0); }
+    F(g, x, y, .5, .5, col, Math.round(k)); }
+  for (const x of [x0, x1]) { F(g, x, y0, .5, y1 - y0, GR, -4); } F(g, x0, y0, x1 - x0, .5, GR, -3); F(g, x0, y1 - .5, x1 - x0, .5, HD_OUT);
+  for (let i = 0; i < 26; i++) F(g, Q2(16 + i * .9), Q2(103 + Math.sin(i * .9) * .8 + i * .18), 1, .5, CN, -3); for (let y = y1; y < h; y += .5) F(g, Q2(w * .56 + (y - y1) * .22), y, .5, .5, CN, -2); // трещина и шов плит
+  F(g, 21, 5, 18, 3, '#8a8698'); F(g, 21.5, 5.5, 17, 1.5, '#fffbe0'); F(g, 22, 7, 16, .5, '#ffe9a8'); // плафон
+  // окно на площадке между этажами: ночь, луна, дома напротив
+  obj(g, 11, 22, 18, 27, s => { BV(s, 12.5, 24, 14, 22, '#e8e6f0'); F(s, 14, 25.5, 11, 18.5, '#1c2452'); F(s, 14, 25.5, 11, 6, '#141a40'); circ(s, 22, 29, 1.5, '#fff6d8'); for (const [x, y, a, b] of [[14, 36, 4, 8], [18, 33, 3.5, 11], [21.5, 37, 3.5, 7]]) { F(s, x, y, a, b, '#2c2a5a'); F(s, x, y, a, .5, '#5a58a0'); for (let i = 0; i < 9; i++) if (_hs(i, x, 663) < .5) F(s, x + .5 + (i % 3), y + 1.5 + Math.floor(i / 3) * 2, .5, 1, '#ffcf6a'); } F(s, 19, 25.5, 1, 18.5, '#e8e6f0'); F(s, 14, 32, 11, 1, '#e8e6f0'); BV(s, 11.5, 46, 16, 1.5, '#c8c4d4', 1); });
+  // пролёт вверх: ступени с проступью и подступенком, под ними бетонная щека
+  const N = 9, sx = 17, tw = (x1 - sx) / N, sh = 5; obj(g, sx - 2, y1 - N * sh - 2, x1 - sx + 3, N * sh + 4, s => { for (let i = 0; i < N; i++) { const X = Q2(sx + i * tw), Y = y1 - (i + 1) * sh, W = x1 - X; F(s, X, Y, W, sh, '#8e8a96', -(i > 5)); F(s, X, Y, W, 1.5, '#cfccd6', 1); F(s, X, Y + 1.5, W, .5, '#55505f'); F(s, X, Y, .5, sh, '#6a6674', -1); for (let q = 0; q < 6; q++) F(s, X + _hs(i, q, 664) * W, Y + 2 + _hs(q, i, 665) * 2.5, 1, .5, '#8e8a96', q % 2 ? 1 : -2); } });
+  // перила: стойки на каждой второй ступени, поручень и столбик внизу
+  obj(g, sx - 5, y1 - N * sh - 24, x1 - sx + 6, N * sh + 25, s => { const top = x => y1 - (x - sx) / tw * sh - 20; for (let i = 0; i < N; i += 1.5) { const X = Q2(sx + 1 + i * tw), Y = y1 - (Math.floor(i) + 1) * sh; F(s, X, top(X), 1, Y - top(X) + .5, MT, -1); F(s, X, top(X), .5, Y - top(X) + .5, MT, 1); } for (let x = sx - 1; x < x1; x += .5) { const Y = Q2(top(x)); F(s, x, Y - .5, .5, 2, MT); F(s, x, Y - .5, .5, .5, MT, 3); F(s, x, Y + 7, .5, 1, MT, -1); } BV(s, sx - 3, y1 - 23, 2.5, 23, MT, 1); circ(s, sx - 1.5, y1 - 24, 1.5, MT); });
+  // свет лампы ложится пятном на пол
+  g.fillStyle = 'rgba(255,240,190,.10)'; for (const [a, b] of [[14, 6], [9, 3]]) g.fillRect(w / 2 - a, 97 - b, a * 2, b * 2);
+  return _richSprite(_richTex(c, RICH.mhall), RICH.mhall);
+}
 // тесный тамбур: коробки, лыжи, санки, велик и тусклая лампочка; мы сидим на коробках
 function pxTambur(g, s) {
   bgHD(g, 'tambur', 0, 0, W, H, z => {
@@ -6793,17 +6876,28 @@ function pxTambur(g, s) {
     pxTiles(z, 0, W, 162, 18, '#8a7468', '#76625a', 16);
     pxRoomDepth(z, W, { fy: 162, cy: 6, cw: 16, L: 0, m: .16 }); // угол тамбура справа
     pxBlackDoor(z, 1, 28, 1.65);
-    obj(z, 252, 36, 18, 126, q => { for (const [x, c] of [[254, '#d8404a'], [262, '#3a78c8']]) { BV(q, x, 40, 4, 122, c); BV(q, x, 38, 4, 6, c, 2); F(q, x, 100, 4, 3, HD_OUT); } });
-    obj(z, 270, 96, 50, 68, q => { circ(q, 296, 138, 22, '#2a2636'); circ(q, 296, 138, 18, '#8a7a72'); for (let i = 0; i < 8; i++) for (let k = 0; k < 18; k += .5) F(q, 296 + Math.cos(i * .785) * k, 138 + Math.sin(i * .785) * k, .5, .5, '#c8c4dc'); circ(q, 296, 138, 3, '#d8404a'); BV(q, 280, 108, 26, 3, '#d8404a'); });
+    obj(z, 230, 36, 18, 127, q => { for (const [x, c] of [[232, '#d8404a'], [239, '#3a78c8']]) { BV(q, x, 40, 4, 122, c); BV(q, x, 38, 4, 6, c, 2); F(q, x + 1, 46, .5, 50, c, 3); F(q, x, 100, 4, 3, HD_OUT); F(q, x, 101, 4, .5, '#c8c4dc'); } }); // лыжи
+    // велосипед целиком: стоит на обоих колёсах у стены
+    { const LN = (q, x0, y0, x1, y1, w, c, k = 0) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let i = 0; i <= n; i++) { const X = Q2(x0 + (x1 - x0) * i / n - w / 2), Y = Q2(y0 + (y1 - y0) * i / n - w / 2); F(q, X, Y, w, w, c, k); } for (let i = 0; i <= n; i++) F(q, Q2(x0 + (x1 - x0) * i / n - w / 2), Q2(y0 + (y1 - y0) * i / n - w / 2), .5, .5, c, k + 2); }, A = 261, Z = 291, Y = 150.5;
+      F(z, 250, 162.5, 53, 1.5, 'rgba(16,8,32,.5)'); F(z, 254, 164, 45, 1, 'rgba(16,8,32,.3)');
+      for (const x of [A, Z]) obj(z, x - 14, Y - 14, 28, 28, q => { for (let j = -12; j <= 12; j += .5) for (let i = -12; i <= 12; i += .5) { const r = Math.hypot(i, j); if (r <= 12 && r > 9.8) F(q, x + i, Y + j, .5, .5, '#34303f', i + j < -10 ? 2 : i + j > 8 ? -1 : 0); else if (r <= 9.8 && r > 8.8) F(q, x + i, Y + j, .5, .5, '#c8c4dc', i + j < 0 ? 1 : -1); } for (let i = 0; i < 10; i++) { const a = i * .628 + .2; for (let k = 1; k < 9; k += .5) F(q, Q2(x + Math.cos(a) * k), Q2(Y + Math.sin(a) * k), .5, .5, '#a8a4bc'); } circ(q, x, Y, 1.5, '#8a86a0'); });
+      obj(z, 252, 120, 50, 40, q => { const C = '#d8404a', M = '#a8a4bc'; LN(q, A, Y, 268, 134, 1.5, C); LN(q, A, Y, 274, 151, 1.5, C, -1); LN(q, 268, 134, 274, 151, 2, C); LN(q, 274, 151, 285, 136, 2, C); LN(q, 268.5, 136, 285, 134, 2, C); LN(q, 284.5, 131, 287, 138, 2, C); LN(q, 287, 138, Z, Y, 1.5, M);
+        LN(q, 267, 134, 266, 129, 1.5, M); BV(q, 261, 126.5, 10, 2.5, '#3a3448', 1); LN(q, 284.5, 131, 283.5, 126, 1.5, M); LN(q, 283.5, 126, 280, 125, 1.5, M); BV(q, 276.5, 124, 4, 2, '#3a3448', 1); // седло и руль
+        circ(q, 274, 151, 3, M); circ(q, 274, 151, 1.5, C); LN(q, 274, 151, 277, 156, 1.5, '#6a6480'); BV(q, 275.5, 156, 5, 1.5, '#3a3448', 1); LN(q, 262, 152.5, 273, 154, .5, '#4a4458'); }); }
     z.save(); z.translate(38, 0); obj(z, 62, 40, 40, 20, q => { BV(q, 64, 46, 36, 5, '#b8862a'); for (let i = 0; i < 4; i++) F(q, 66 + i * 9, 51, 2, 7, '#6a6480'); BV(q, 70, 40, 10, 6, '#c8c4dc'); BV(q, 84, 42, 8, 4, '#3a78c8'); }); z.restore();
-    for (const x of [96, 144, 192]) obj(z, x - 2, 138, 38, 26, q => { BV(q, x, 140, 34, 22, '#c8964a'); F(q, x + 14, 140, 6, 22, '#c8964a', 2); F(q, x, 146, 34, .5, '#c8964a', -3); });
+    // у стены высокие коробки, перед ними низкие ящики с крышкой: на них и сидим, спиной к коробкам
+    for (const x of [96, 144, 192]) { obj(z, x - 2, 138, 38, 26, q => { BV(q, x, 140, 34, 22, '#c8964a'); F(q, x + 14, 140, 6, 22, '#c8964a', 2); F(q, x, 146, 34, .5, '#c8964a', -3); });
+      F(z, x - 7, 166.5, 49, 2, 'rgba(16,8,32,.55)'); F(z, x - 4, 168.5, 43, 1, 'rgba(16,8,32,.3)');
+      obj(z, x - 8, 148, 50, 20, q => { const C = '#b88444'; for (let y = 0; y < 8; y += .5) { const e = Math.floor(y); F(q, x - 1 - e * .5, 151 + y, 36 + e, .5, C, 2); if (y === 3.5) F(q, x - 1 - e * .5, 151 + y, 36 + e, .5, C, 0); } F(q, x + 12, 151, 10, 8, '#dcc08c', 2); // верх с клейкой лентой, видна глубина
+        BV(q, x - 5, 159, 44, 7.5, C, -1); F(q, x - 5, 159, 44, .5, C, 3); F(q, x + 12, 159, 10, 4, '#dcc08c', 0); F(q, x - 5, 163, 44, .5, C, -3); for (const u of [0, 30]) { F(q, x + u, 160.5, 5, 1.5, HD_OUT); } });
+      F(z, x + 5, 157, 22, 1.5, 'rgba(40,16,24,.3)'); }
     F(z, 159.5, 0, 1, 20, HD_OUT); circ(z, 160, 24, 4.5, '#ffe9a0'); circ(z, 160, 24, 2.5, '#ffffff');
   });
   const shake = T - (s.knock || -9) < .15 ? 1.5 : 0;
   if (shake) { g.fillStyle = 'rgba(255,230,160,.25)'; g.fillRect(4 + shake, 33, 73, 126); }
   if (s.door) { // дверь открывается к нам в тамбур: в проёме площадка, входим по одному
     const D = TAMB; if (!pxTambur.leaf) { const [c, q] = mkHD(D.w, D.h); q.translate(-D.x, -D.y); pxBlackDoor(q, 1, 28, 1.65); pxTambur.leaf = _richSprite(_richTex(c, RICH.mbulb), RICH.mbulb); }
-    g.drawImage(pxDoorIn('padik', D.w, D.h), D.x, D.y, D.w, D.h); pxClip(g, D.x, D.y, D.w, D.h, () => pxPpl(g, s, true, 2)); pxLeafSwing(g, pxTambur.leaf, 0, 0, D.w * 2, D.h * 2, D.x, D.y, D.w, D.h, s.door); pxDoorSpill(g, D.x, D.y + D.h, D.w, s.door);
+    g.drawImage(pxTambur.out || (pxTambur.out = pxHallOut(D.w, D.h)), D.x, D.y, D.w, D.h); pxClip(g, D.x, D.y, D.w, D.h, () => pxPpl(g, s, true, 2)); pxLeafSwing(g, pxTambur.leaf, 0, 0, D.w * 2, D.h * 2, D.x, D.y, D.w, D.h, s.door); pxDoorSpill(g, D.x, D.y + D.h, D.w, s.door);
   }
   for (let i = 4; i > 0; i--) { g.fillStyle = 'rgba(255,220,140,.035)'; g.beginPath(); g.arc(160, 40, 20 + i * 24, 0, 7); g.fill(); }
   (s.who || []).forEach((w, i) => { if (!w) return; const [L, x, d, pose] = w, a = fakeActor(L, x, d); a.pose = pose || 'sit'; a.scale = 2; a.y = 162; drawActor(g, a, 0); if (s.emo && s.emo[i]) drawEmote(g, s.emo[i], x, 92 + Math.sin(T * 6 + i) * 1.5); });
@@ -7667,8 +7761,12 @@ const PROD = {
   jar(g, c, a) { vol(g, .5, 3, 7, 7.5, c); BV(g, 1, .5, 6, 2.5, a); F(g, 1.5, 5, 5, 3.5, '#fff0d4'); F(g, 2.5, 6, 3, .5, c, -2); F(g, 2.5, 7, 2, .5, c, -1); F(g, 1.5, 3.5, .5, 1.5, '#ffffff'); },
   cup(g, c, a) { for (let y = 0; y < 9; y += .5) { const d = y * .16; F(g, d, y + 1, 9 - d * 2, .5, HD_OUT); for (let x = d + .5; x < 8.5 - d; x += .5) { const u = x / 9; F(g, x, y + 1, .5, .5, y > 2 && y < 6 ? c : '#f4e6c8', u < .24 ? 1 : u > .82 ? -2 : u > .66 ? -1 : 0); } } F(g, 0, 0, 9, 1.5, HD_OUT); F(g, .5, .5, 8, .5, a, 1); F(g, 2.5, 4, 3.5, 1, '#fff4dc'); },
   bread(g) { for (let y = 0; y < 6; y += .5) { const d = y < 3 ? 2.5 * Math.pow(1 - y / 3, 2) : y > 5 ? .5 : 0; F(g, d, y, 12 - d * 2, .5, HD_OUT); if (y > 0 && y < 5.5) for (let x = d + .5; x < 11.5 - d; x += .5) F(g, x, y, .5, .5, '#c8853e', y < 1.5 ? 2 : y > 4 ? -2 : x > 9 ? -1 : 0); } for (const x of [3, 6, 9]) for (let i = 0; i < 2; i += .5) F(g, x + i * .5, 1 + i, 1, .5, '#f0c888'); },
+  // шоколадное яйцо: белая фольга, снизу оранжевая волна, красная полоска названия
+  egg(g) { for (let y = 0; y < 10; y += .5) { const v = (y + .25) / 10, w = Math.sqrt(Math.max(0, 1 - Math.pow((v - .58) / (v < .58 ? .6 : .45), 2))) * 3.6; F(g, 4 - Q2(w) - .5, y, Q2(w) * 2 + 1, .5, HD_OUT); for (let x = -Q2(w); x < Q2(w); x += .5) { const u = x / 3.6, low = y > 6.2 + Math.sin(x * 1.3) * .6; if (y > 0 && y < 9.5) F(g, 4 + x, y, .5, .5, low ? '#f07a20' : '#f8f4f0', u < -.55 ? 0 : u < 0 ? 1 : u > .6 ? -2 : u > .3 ? -1 : 0); } } F(g, 2, 4, 4, 1.5, '#d82a34'); F(g, 2.5, 4.5, 3, .5, '#ffffff'); F(g, 2.5, 2, 1, 1, '#ffffff'); },
+  // пачка молочных шоколадок: белый верх, оранжевый низ, стакан молока и долька
+  kind(g) { F(g, 0, 0, 11, 11, HD_OUT); F(g, .5, .5, 10, 10, '#f8f4f0'); for (let x = 0; x < 10; x += .5) { const y = Q2(6 + Math.sin(x * .7) * .8); F(g, .5 + x, y, .5, 10.5 - y, '#f07a20', x > 8 ? -2 : 0); } F(g, .5, .5, 10, .5, '#ffffff'); F(g, 9.5, 1, 1, 5, '#d8d0dc'); F(g, 1.5, 2, 7, 2, '#d82a34'); F(g, 2.5, 2.5, 5, .5, '#ffffff'); F(g, 2, 6.5, 2.5, 3, '#ffffff'); F(g, 2, 6.5, 2.5, .5, '#c8dcf4'); F(g, 5.5, 7.5, 3.5, 2, '#7a4428'); F(g, 5.5, 7.5, 3.5, .5, '#b87848'); F(g, 7, 7.5, .5, 2, '#4a2818'); },
 };
-const PSZ = { bag: [10, 14], bottle: [6, 16], can: [6, 10], carton: [7, 16], box: [11, 9], tall: [9, 14], bar: [10, 4], jar: [8, 11], cup: [9, 11], bread: [12, 6] };
+const PSZ = { egg: [8, 10], kind: [11, 11], bag: [10, 14], bottle: [6, 16], can: [6, 10], carton: [7, 16], box: [11, 9], tall: [9, 14], bar: [10, 4], jar: [8, 11], cup: [9, 11], bread: [12, 6] };
 const _prC = new Map();
 function prod(g, k, c, a, x, base) { const [w, h] = PSZ[k], key = k + c + a; let q = _prC.get(key); if (!q) { const [cv, s] = mkHD(w + 1, h + 1); s.translate(.5, .5); PROD[k](s, c, a); _prC.set(key, q = cv); } g.drawImage(q, Q2(x - .5), Q2(base - h), w + 1, h + 1); return w; }
 // полка: тёплая подсветка сверху, второй ряд в тени, впереди товары группами, как в настоящем магазине
@@ -7710,7 +7808,8 @@ const _shopIn0 = (o = {}) => {
       for (let y = 0; y < 5; y += .5) F(g, 6 - y * .6, 142 + y, 34 + y * 1.2, .5, '#6a4a6a', y < .5 ? 2 : (y * 2) % 3 ? 0 : -1);
       if (eu) { shopRack(g, 62, 74, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag'], ['bag', 'can']], 5); shopRack(g, 138, 74, 'ДОШИКИ', C, [['cup'], ['cup', 'box'], ['cup', 'jar'], ['cup']], 9); }
       else shopRack(g, 62, 150, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag', 'jar'], ['bag', 'box']], 5);
-      shopRack(g, 216, 76, 'СЛАДОСТИ', C, [['tall', 'box'], ['bar', 'jar'], ['box', 'bar'], ['jar', 'box', 'bread']], 21);
+      shopRack(g, 216, 76, 'СЛАДОСТИ', C, [['tall', 'box'], ['bar', 'jar'], ['box', 'bar'], ['kind', 'egg', 'egg']], 21);
+      { const t = 'КИНДЕР', w = textW(t), x = 216 + 76 / 2 - w / 2; obj(g, x - 4, 116, w + 8, 10, s => { BV(s, x - 2.5, 117.5, w + 5, 7, '#f8f4f0', 1); }); text(g, t, x, 124, '#d82a34', 8); } // своя полка Киндера
       // ларь с мороженым: стекло, иней, рожки на вывеске
       for (let i = 0; i < 4; i += .5) F(g, 314 - i, 140 + i * .5, 74 + i * 2, .5, 'rgba(50,20,60,.18)');
       obj(g, 312, 100, 78, 41, s => { BV(s, 317, 112, 68, 27, '#4a7cae'); F(s, 317, 112, 68, 1, '#4a7cae', 3); for (let y = 114; y < 132; y += .5) F(s, 318, y, 66, .5, '#4a7cae', y < 118 ? 1 : y > 128 ? -1 : 0); F(s, 317, 132, 68, 6, '#2e4a78'); for (let x = 322; x < 382; x += 4) F(s, x, 134, 2, 2.5, '#1e2c50'); BV(s, 314, 104, 74, 8.5, '#d8d4e4'); F(s, 317, 105.5, 68, 5, '#243c5c'); for (let i = 0; i < 11; i++) { const c = ['#e8a0ac', '#f0dcb4', '#8a5a3c', '#a8d0b0', '#e0a850'][i % 5]; F(s, 318.5 + i * 6, 107 + (i % 2) * .5, 5, 3.5, c); F(s, 318.5 + i * 6, 107 + (i % 2) * .5, 5, .5, c, 2); F(s, 320 + i * 6, 108.5, 2, .5, '#ffffff'); } });
@@ -8561,13 +8660,30 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   let pile = [deck.pop()];
   let turn = 0, sel = 0, aiT = 1.0, winner = null, endT = 0, msg = '', msgT = 0, lastPlay = null;
   const places = []; let loser = null;
+  // раздача: карты по одной вылетают из колоды и ложатся игрокам, потом первая карта открывается на стол
+  const GAP = .068, DEAL = 7 * P.length; let deal = { t: -.25, n: 0 }, flips = null; P.forEach(p => { p.vis = 0; });
+  const fly = []; // карты в воздухе: { p, kind, t, d, c }
+  const endDeal = () => { P.forEach(p => { p.vis = 7; }); fly.length = 0; deal = null; flips = null; objective('Цвет или число как на столе. Играем до последнего'); };
+  // места за столом: где стоит игрок, где подпись и карты
+  const SEATS = [[16, 104, 1], [16, 60, 1], [70, 10, 1], [130, 10, 1], [190, 10, 1], [250, 10, 1], [304, 60, -1], [304, 104, -1]], no = P.length - 1;
+  const seats = no === 1 ? [SEATS[3]] : no === 2 ? [SEATS[1], SEATS[6]] : Array.from({ length: no }, (_, i) => SEATS[Math.round(i * 7 / Math.max(1, no - 1))]);
+  const label = i => { const [x, y, d] = seats[i], up = y < 40; return [up ? x - 12 : d > 0 ? x + 14 : x - 52, up ? y + 26 : y - 2]; };
+  const cardW = n => Math.max(2, Math.min(5, Math.floor(40 / Math.max(1, n))));
+  // где лежит k-я карта игрока: [x, y, ширина, высота]
+  const spot = (p, k, n) => { const i = P.indexOf(p); if (!i) return [handX(n) + k * STEP(n), 142, 20, 30]; const [lx, ly] = label(i - 1), cw = cardW(n); return [lx + k * cw, ly + 3, cw + 1, 8]; };
+  const DECK = [196, 74, 20, 30], PILE = [140, 74, 20, 30];
+  function drawFly(g, f) {
+    if (f.t < 0) return; const u = Math.min(1, f.t / f.d), k = 1 - (1 - u) * (1 - u), q = (a, b) => a + (b - a) * k, A = f.from, B = f.to, w = Q2(q(A[2], B[2])), h = Q2(q(A[3], B[3])), x = Q2(q(A[0] + A[2] / 2, B[0] + B[2] / 2) - w / 2), y = Q2(q(A[1], B[1]) - Math.sin(u * Math.PI) * 9);
+    if (w > 18) { g.fillStyle = 'rgba(20,8,40,.3)'; g.fillRect(x + 2, y + 4 + Math.sin(u * Math.PI) * 6, w, h); return card(g, x, y, f.c || null, !!f.c); }
+    F(g, x + 1, y + 2, w, h, 'rgba(20,8,40,.3)'); F(g, x, y, w, h, HD_OUT); F(g, x + .5, y + .5, w - 1, h - 1, '#f8f4ff'); F(g, x + 1, y + 1, Math.max(.5, w - 2), h - 2, f.c ? COLS[f.c.c] : '#d8303a'); F(g, x + 1, y + h * .4, Math.max(.5, w - 2), Math.max(1, h * .2), '#ffd23a');
+  }
   const ORD = ['Первое', 'Второе', 'Третье'];
   const top = () => pile[pile.length - 1];
   const ok = c => c.c === top().c || c.n === top().n;
-  const draw1 = p => { sfx('card', { r: .85, v: .8 }); if (!deck.length) { const t = pile.pop(); deck = pile.sort(() => Math.random() - 0.5); pile = [t]; } if (deck.length) p.hand.push(deck.pop()); };
+  const draw1 = p => { sfx('card', { r: .85, v: .8 }); if (!deck.length) { const t = pile.pop(); deck = pile.sort(() => Math.random() - 0.5); pile = [t]; } if (deck.length) { p.hand.push(deck.pop()); const n = p.hand.length; fly.push({ p, kind: 'take', t: 0, d: .24, from: DECK, to: spot(p, n - 1, n) }); } };
   const say = (s, t = 1.4) => { msg = s; msgT = t; };
   function play(p, i) {
-    const c = p.hand.splice(i, 1)[0]; pile.push(c); sfx('card'); lastPlay = { p: P.indexOf(p), t: 0.3 };
+    const n0 = p.hand.length, from = spot(p, Math.min(i, n0 - 1), n0), c = p.hand.splice(i, 1)[0]; for (let q = fly.length; q--;) if (fly[q].p === p) fly.splice(q, 1); fly.push({ p, kind: 'put', t: 0, d: .24, from, to: PILE, c }); pile.push(c); sfx('card'); lastPlay = { p: P.indexOf(p), t: 0.3 };
     if (p.hand.length === 1) say(`${p.name}: УНО!`);
     if (!p.hand.length) {
       places.push(p); p.out = places.length;
@@ -8584,8 +8700,16 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   const ctext = (g, s, cx, y, c, sz = 8) => otext(g, s, Math.round(cx - textW(s, sz) / 2), y, c, sz);
   const m = {
     rk: 'mtable', pad: 'a', snd: 'summer',
-    start() { for (let i = 0; i < 9; i++) sfx('card', { d: .15 + i * .11, v: .7 }); objective('Цвет или число как на столе. Играем до последнего'); hud('Уно в беседке'); music('day'); },
+    start() { objective('Раздаём по семь карт'); hud('Уно в беседке'); music('day'); },
     update(dt) {
+      for (let i = fly.length; i--;) { const f = fly[i]; f.t += dt; if (f.t >= f.d) { fly.splice(i, 1); if (f.kind === 'deal') f.p.vis++; } }
+      if (deal) {
+        if (deal.t > .1 && (hit('a') || taps.length)) { endDeal(); return; } // не хочется ждать: карты сразу на руках
+        deal.t += dt;
+        while (deal.n < DEAL && deal.t >= deal.n * GAP) { const p = P[(deal.n + 1) % P.length], k = Math.floor(deal.n / P.length), to = spot(p, k, 7); fly.push({ p, kind: 'deal', t: deal.t - deal.n * GAP, d: .3, from: DECK, to }); sfx('card', { v: p === P[0] ? .7 : .4, r: .94 + (deal.n % 5) * .03, p: (to[0] - 160) / 200 }); deal.n++; }
+        if (deal.n >= DEAL && !fly.length) { if (!flips) { flips = { t: 0 }; sfx('card', { d: .2, v: .9 }); } else if ((flips.t += dt) > .75) endDeal(); }
+        return;
+      }
       if (msgT > 0) msgT -= dt;
       if (lastPlay && (lastPlay.t -= dt) <= 0) lastPlay = null;
       if (winner) { if ((endT -= dt) <= 0) { objective(null); window.UNO_LAST = loser.id; m.done(winner.id); } return; }
@@ -8620,25 +8744,28 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
     draw(g) {
       bgHD(g, 'uno', 0, 0, W, H, pxTable);
       // соперники: имя и сколько карт осталось
-      const SEATS = [[16, 104, 1], [16, 60, 1], [70, 10, 1], [130, 10, 1], [190, 10, 1], [250, 10, 1], [304, 60, -1], [304, 104, -1]];
-      const no = P.length - 1, pick = Array.from({ length: no }, (_, i) => Math.round(i * 7 / Math.max(1, no - 1)));
-      const seats = no === 1 ? [SEATS[3]] : no === 2 ? [SEATS[1], SEATS[6]] : pick.map(k => SEATS[k]);
+      const air = p => fly.filter(f => f.p === p && f.kind === 'take').length, have = p => deal ? p.vis : p.hand.length - air(p);
       seats.forEach(([x, y, d], i) => {
-        const p = P[i + 1], act = turn === i + 1 && !winner;
+        const p = P[i + 1], act = !deal && turn === i + 1 && !winner, cnt = have(p);
         drawMan(g, LOOKS[p.id], (T + i * .7) % 3.1 < .13 ? 'blink' : 'stand', d, x - 8, y - 8);
-        const top = y < 40, lx = top ? x - 12 : d > 0 ? x + 14 : x - 52, ly = top ? y + 26 : y - 2;
-        otext(g, p.out ? `${p.name}: ${p.out} м.` : `${p.name}: ${p.hand.length}`, lx, ly, p.out ? '#8fe39b' : act ? '#ffd35c' : '#f4ecd8', 10);
-        const cw = Math.max(2, Math.min(5, Math.floor(40 / Math.max(1, p.hand.length))));
-        for (let k = 0; k < p.hand.length; k++) { const cx = lx + k * cw, cy = ly + 3; F(g, cx, cy, cw + 1, 8, HD_OUT); F(g, cx + .5, cy + .5, cw, 7, '#f8f4ff'); F(g, cx + 1, cy + 1, Math.max(.5, cw - 1), 6, '#d8303a'); F(g, cx + 1, cy + 3, Math.max(.5, cw - 1), 1.5, '#ffd23a'); }
+        const [lx, ly] = label(i);
+        otext(g, p.out ? `${p.name}: ${p.out} м.` : `${p.name}: ${cnt}`, lx, ly, p.out ? '#8fe39b' : act ? '#ffd35c' : '#f4ecd8', 10);
+        const cw = cardW(deal ? 7 : p.hand.length);
+        for (let k = 0; k < cnt; k++) { const cx = lx + k * cw, cy = ly + 3; F(g, cx, cy, cw + 1, 8, HD_OUT); F(g, cx + .5, cy + .5, cw, 7, '#f8f4ff'); F(g, cx + 1, cy + 1, Math.max(.5, cw - 1), 6, '#d8303a'); F(g, cx + 1, cy + 3, Math.max(.5, cw - 1), 1.5, '#ffd23a'); }
         if (act) drawEmote(g, '…', x, y - 22);
       });
       ctext(g, 'на столе', 150, 68, '#f4ecd8');
-      card(g, 140, 74, top(), true);
-      card(g, 196, 74, null, false, turn === 0 && sel === P[0].hand.length);
+      if (deal) { // первая карта переезжает из колоды и переворачивается лицом вверх
+        if (flips) { const u = Math.min(1, flips.t / .5), k = u * u * (3 - 2 * u), x = Q2(196 - 56 * k), y = Q2(74 - Math.sin(u * Math.PI) * 10), s = Math.max(.08, Math.abs(Math.cos(u * Math.PI))); g.save(); g.translate(x + 10, 0); g.scale(s, 1); g.translate(-10, 0); card(g, 0, y, u > .5 ? top() : null, u > .5); g.restore(); }
+      } else { const puts = fly.filter(f => f.kind === 'put').length, under = pile[pile.length - 1 - puts]; if (under) card(g, 140, 74, under, true); }
+      if (deal) for (const o of [3, 1.5]) card(g, 196 + o * .5, 74 + o, null, false); // колода толстая, пока не раздали
+      card(g, 196, 74, null, false, !deal && turn === 0 && sel === P[0].hand.length);
       ctext(g, 'взять', 206, 68, '#f4ecd8');
-      const n = P[0].hand.length, xs = handX(n);
-      for (let i = 0; i < n; i++) { const up = turn === 0 && sel === i, can = turn === 0 && ok(P[0].hand[i]); card(g, xs + i * STEP(n), up ? 134 : can ? 139 : 142, P[0].hand[i], true, up, turn === 0 && !can); }
-      if (!winner) {
+      const n = P[0].hand.length, xs = handX(n), mine = have(P[0]);
+      for (let i = 0; i < mine; i++) { const my = !deal && turn === 0, up = my && sel === i, can = my && ok(P[0].hand[i]); card(g, xs + i * STEP(n), up ? 134 : can ? 139 : 142, P[0].hand[i], true, up, my && !can); }
+      for (const f of fly) drawFly(g, f);
+      if (deal) ctext(g, flips ? 'Первая карта на стол' : 'Раздаём карты…', 160, 118, '#ffd35c');
+      else if (!winner) {
         const line = P[0].out ? `Я вышел (${P[0].out} место). Ходит ${P[turn].name}…` : turn === 0 ? (sel === n ? 'Пробел — взять карту из колоды' : ok(P[0].hand[sel]) ? 'Пробел — положить эту карту' : 'Эта не подходит, выбери другую') : `Ходит ${P[turn].name}…`;
         ctext(g, turn === 0 ? 'ТВОЙ ХОД' : line, 160, 118, '#ffd35c');
         if (turn === 0) ctext(g, touchText(line), 160, 129, '#ffffff');
@@ -8668,8 +8795,8 @@ function ballGame(full = false) {
   const helpers = ours.filter(p => p !== me);
   let ball = null, wait_ = 1.2, sOur = 0, sTheir = 0, myCatch = 0, msgT = 0, msg = '', serve = theirs[1], endT = 0, done = false, hold = null, drop = null;
   const face_ = p => p.side < 0 ? 1 : -1; // лицом к сетке
-  // где руки и мяч, пока игрок держит мяч: прижал к груди -> занёс за голову -> вынес вперёд
-  const HOLD = .72, holdAt = (p, t) => { const d = face_(p), K = [[0, 6, -10], [.26, 6, -10], [.52, -5, -23], [.62, -2, -25], [HOLD, 9, -21]]; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const [t0, x0, y0] = K[i - 1], [t1, x1, y1] = K[i], q = clamp((t - t0) / (t1 - t0), 0, 1); return [p.x + d * (x0 + (x1 - x0) * q), GROUND + y0 + (y1 - y0) * q]; };
+  // где руки и мяч, пока игрок держит мяч: прижал к груди -> поднял перед собой -> вытолкнул вперёд
+  const HOLD = .72, holdAt = (p, t) => { const d = face_(p), K = [[0, 8, -9], [.26, 7, -8], [.52, 7, -14], [.62, 7, -14], [HOLD, 11, -16]]; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const [t0, x0, y0] = K[i - 1], [t1, x1, y1] = K[i], q = clamp((t - t0) / (t1 - t0), 0, 1); return [p.x + d * (x0 + (x1 - x0) * q), GROUND + y0 + (y1 - y0) * q]; };
   const take = p => { hold = { p, t: 0 }; p.dir = face_(p); };
   const WIN = 7;
   const say = (s, t = 0.9) => toast(s, t);
@@ -8757,9 +8884,9 @@ function ballGame(full = false) {
       for (const p of all) {
         const y = GROUND - (p.jump > 0 ? Math.round(Math.sin(p.jump / 0.3 * Math.PI) * 4) : 0), d = face_(p);
         let gest = null;
-        if (hold && hold.p === p) { const [hx, hy] = holdAt(p, hold.t); gest = { near: [hx - d, hy + 1], far: [hx + d * 2, hy - 1] }; }
-        else if (p.follow > 0) gest = { near: [p.x + d * 11, y - 17], far: [p.x + d * 10, y - 19] }; // рука провожает мяч
-        else if (ball && ball.catcher === p && bt > .55 && Math.abs(p.x - ball.tx) < 18) gest = { near: [bx - d * 2, by + 2], far: [bx + d * 2, by + 1] }; // тянет обе руки навстречу
+        if (hold && hold.p === p) { const [hx, hy] = holdAt(p, hold.t); gest = { ball: 1, near: [hx - d, hy + 1], far: [hx, hy] }; }
+        else if (p.follow > 0) gest = { ball: 1, near: [p.x + d * 11, y - 17], far: [p.x + d * 10, y - 19] }; // рука провожает мяч
+        else if (ball && ball.catcher === p && bt > .55 && Math.abs(p.x - ball.tx) < 18) gest = { ball: 1, near: [bx - d * 2, by + 2], far: [bx + d * 2, by + 1] }; // тянет обе руки навстречу
         drawActor(g, Object.assign({}, p, { y, gest, dir: gest ? d : p.dir }), 0);
       }
       if (hold) { const [hx, hy] = holdAt(hold.p, hold.t); pxBall(g, hx + face_(hold.p) * 1.5, hy - 2.5); }
@@ -9615,6 +9742,287 @@ farTowers = function (g, w, o) {
 
 </script>
 <script>
+// ===== Фасады крупным планом: школа, Виталюр и типография — кирпич, штукатурка, живое стекло, тени =====
+let _facNight = false; // двор сейчас рисуется ночью: в окнах горит свет
+yardDraw = (old => function (g, day, ...a) { _facNight = !day; try { return old(g, day, ...a); } finally { _facNight = false; } })(yardDraw);
+const FAC = {
+  brick: _ch('34102a 541a32 7c2438 a63a3e c65440 de7650 f2a070 ffd0a0'), cream: _ch('5c4070 8a6690 b8929a dcb8a0 f2dab4 fdf0d2 fffdf0'), white: _ch('3e3f72 6068a8 8e9ccc b8c6e6 dce6f6 f4f8ff ffffff'),
+  metal: _ch('121026 1e1c38 2e2c4e 444268 60608c 8488b4 b4bce0'), stone: _ch('3a3054 5a4c74 7e6e92 a494ae c6b8c6 e4dadc fbf4ee'), red: _ch('4a0c2c 7c1434 b02238 d83a40 f26450 ff9a78 ffd4b4'),
+  wood: _ch('2c1220 4c2028 74342e 9c5036 c07444 e09c5c f8c888'), sky: _ch('16264e 1e3c78 2c5ca4 4384cc 68acec 9cd2fa d4f0ff ffffff'), dark: _ch('0a0c26 121838 1c2652 2a3a74 4458a0 7488c8 b8c8f0 ffffff'), litd: _ch('8a5a5c b88468 dcae7c f0cc94 fbe2b0 fff0cc fffae8 ffffff'), lit: _ch('5a2430 8c4030 c0702c e8a03c ffc85c ffe28c fff4c4 ffffff'), leaf: _ch('16301e 224628 326034 4a7e3a 6c9c42 94b850 c0d470'),
+};
+// тень от козырька: список [x0, x1, y0, глубина], край косой, как у вечернего солнца слева сверху
+const facSh = (L, x, y) => { let k = 0; for (const [a, b, t, d] of L) { const v = y - t, o = v * .45; if (v >= 0 && v < d && x > a + o && x < b + o) k = Math.max(k, v < d - 1 ? 1.7 : 1); } return k; };
+function facBrick(s, x0, y0, w, h, R, o = {}) {
+  const bw = o.bw || 6, bh = o.bh || 2.5, sd = o.seed || 1, sh = o.sh || [], k0 = o.k ?? 3.6;
+  paintRuns(s, x0, y0, w, h, (x, y) => {
+    const v = y - y0, u0 = x - x0, j = Math.floor(v / bh), u = u0 + (j % 2) * bw / 2, i = Math.floor(u / bw), fu = u - i * bw, fv = v - j * bh, n = _hs(i, j, sd); let k = k0 + (n - .5) * 1.7 + (_rv(x / 16, y / 9, sd + 1) - .5) * 1.5 + (1 - v / h) * .7 - u0 / w * .5;
+    if (fv >= bh - .5) k -= 1.7; else if (fu < .5) k -= 1.3; else if (fv < .5) k += .75; if (n > .965) k += 1.2;
+    const st = _rv(x / 2.4, y / 26, sd + 2); if (st > .72) k -= (st - .72) * 4; if (v > h - 5) k -= (v - h + 5) * .16; return _rt(R, k - facSh(sh, x, y) + _bay(x * 2, y * 2) * .35); });
+}
+function facWall(s, x0, y0, w, h, R, o = {}) { // штукатурка или панели
+  const sh = o.sh || [], sd = o.seed || 1, k0 = o.k ?? 4.3, pw = o.pw || 0, ph = o.ph || 0;
+  paintRuns(s, x0, y0, w, h, (x, y) => { const u = x - x0, v = y - y0; let k = k0 + (_rv(x / 22, y / 14, sd) - .5) * 1.3 + (1 - v / h) * .7 - u / w * .6 + (_hs(x * 2, y * 2, sd) > .94 ? -.6 : 0); if (pw && u % pw < .5) k -= 1.3; else if (pw && u % pw < 1) k += .6; if (ph && v % ph < .5) k -= 1.3; else if (ph && v % ph < 1) k += .6; const st = _rv(x / 2, y / 30, sd + 3); if (st > .7) k -= (st - .7) * 4; if (v > h - 6) k -= (v - h + 6) * .15; return _rt(R, k - facSh(sh, x, y) + _bay(x * 2, y * 2) * .5); });
+}
+const facBar = (s, x, y, w, h, R, k = 4) => { F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, _rt(R, k)); F(s, x, y, w, .5, _rt(R, k + 2)); if (h > 1.5) { F(s, x, y + h - .5, w, .5, _rt(R, k - 2)); F(s, x, y + h - 1, w, .5, _rt(R, k - 1)); } F(s, x, y, .5, h, _rt(R, k + 1)); F(s, x + w - .5, y, .5, h, _rt(R, k - 1.5)); };
+// стекло: днём в нём небо, облака и крыши напротив, ночью тёплая комната или тёмная глубина
+function facGlass(s, x0, y0, w, h, o = {}) {
+  const nt = o.night, lit = o.lit, sd = Math.round(o.seed ?? x0 * 3 + y0), R = lit ? (nt ? FAC.lit : FAC.litd) : nt ? FAC.dark : FAC.sky, lx = x0 + w * (.3 + _hs(sd, 1, 501) * .4);
+  paintRuns(s, x0, y0, w, h, (x, y) => { const u = (x - x0) / w, v = (y - y0) / h, d = _bay(x * 2, y * 2) * .7; let k;
+    if (lit) k = 5.6 - Math.hypot((x - lx) / w * 1.5, v * 1.05) * 3.4; else { k = nt ? 2.6 - v * 2 : 5.4 - v * 3.2; const c = _rv(x / 9 + sd, y / 3.4, 502); if (c > .56 && v < .62) k += nt ? .8 : 1.2; const roof = .66 + (_hs(Math.floor((x + sd) / 4.5), 3, 503) - .5) * .26; if (v > roof) k = (nt ? .5 : 1.7) + (v - roof) * .8; }
+    const g1 = (x - x0) + (y - y0) * .7, p = g1 - w * .5; if (!lit && p > 0 && p < Math.max(1.5, w * .13)) k += 1.6; else if (!lit && p > w * .2 && p < w * .2 + 1) k += 1.2; if (!lit && !nt) k = Math.min(k, 6); if (y - y0 < 1) k -= 1.5; if (x - x0 < .5) k -= 1; return _rt(R, k + d); });
+}
+// окно с рамой, откосом, подоконником, шторой или цветком
+function facWin(s, x, y, w, h, o = {}) {
+  const n = o.n || 2, sd = Math.round(x * 7 + y * 3), lit = o.night && _hs(sd, 2, 504) < (o.lit ?? .4), FR = o.fr || FAC.white, k = o.night ? 3.4 : 5;
+  F(s, x - 1, y - 1, w + 2, h + 2, HD_OUT); F(s, x - .5, y - .5, w + 1, h + 1, _rt(FR, k)); F(s, x - .5, y - .5, w + 1, .5, _rt(FR, k - 2)); facGlass(s, x + .5, y + .5, w - 1, h - 1, { night: o.night, lit, seed: sd });
+  const c = _hs(sd, 3, 504), X = x + .5, Y = y + .5, W0 = w - 1, H0 = h - 1; if (c < .3) { for (let q = 0; q < H0; q += .5) { const t = 1.5 + Math.sin(q / H0 * 2.4) * .9; F(s, X, Y + q, t, .5, lit ? '#e88848' : '#e8dcec'); F(s, X + t - .5, Y + q, .5, .5, lit ? '#b85838' : '#a8a0c8'); F(s, X + W0 - t, Y + q, t, .5, lit ? '#e88848' : '#cfc4de'); } } else if (c < .5) { const b = H0 * (.25 + c * .4); for (let q = 0; q < b; q += 1) F(s, X, Y + q, W0, .5, lit ? '#ffe0a0' : '#dfe6f6'); } else if (c < .72 && h > 7) { const px = X + W0 * .68; F(s, px, Y + H0 - 1.5, 2, 1.5, '#b8583c'); for (let q = 0; q < 5; q++) F(s, px - .5 + (q % 3), Y + H0 - 2.5 - q * .5, 1, 1, FAC.leaf[3 + q % 3]); }
+  for (let i = 1; i < n; i++) { const X1 = Q2(x + w * i / n - .5); F(s, X1, y, 1, h, _rt(FR, k)); F(s, X1 + .5, y, .5, h, _rt(FR, k - 2)); } if (o.t) { const Y1 = Q2(y + h * o.t); F(s, x, Y1, w, 1, _rt(FR, k)); F(s, x, Y1 + .5, w, .5, _rt(FR, k - 2)); }
+  F(s, x - 1.5, y + h + .5, w + 3, 1.5, HD_OUT); F(s, x - 1, y + h + .5, w + 2, 1, _rt(FR, k)); F(s, x - 1, y + h + 1, w + 2, .5, _rt(FR, k - 2)); if (o.snow) F(s, x - 1, y + h, w + 2, 1, '#f4f8ff');
+}
+const facSnow = (s, x, y, w) => { for (let i = 0; i < w; i += .5) { const t = 1.5 + _rv((x + i) / 5, 1, 505) * 1.6; F(s, x + i, y - t, .5, t, '#f4f8ff'); F(s, x + i, y - .5, .5, .5, '#b4c2ec'); if (_hs(Math.floor(x + i), 2, 506) < .08) F(s, x + i, y, .5, 1 + _hs(x + i, 3, 506) * 2, '#d8e6ff'); } };
+function facPipe(s, x, y0, y1) { F(s, x - .5, y0, 2.5, y1 - y0, HD_OUT); F(s, x, y0, 1.5, y1 - y0, FAC.metal[4]); F(s, x, y0, .5, y1 - y0, FAC.metal[6]); F(s, x + 1, y0, .5, y1 - y0, FAC.metal[3]); for (let y = y0 + 4; y < y1 - 3; y += 12) F(s, x - .5, y, 2.5, 1, FAC.metal[3]); F(s, x - 2.5, y1 - 2, 3, 1.5, HD_OUT); F(s, x - 2, y1 - 2, 2.5, 1, FAC.metal[4]); }
+function facBed(s, x0, x1, y, seed) { for (let x = x0; x < x1; x += 1.5) { const h = 2 + _hs(x * 2, 1, seed) * 2.5; F(s, x - .5, y - h, 2.5, h, FAC.leaf[1]); F(s, x, y - h, 1.5, 1, FAC.leaf[4]); if (_hs(x * 2, 2, seed) < .45) { const c = ['#ff5a6a', '#ffd84a', '#ffffff', '#ff9ad0', '#b48aff'][Math.floor(_hs(x * 2, 3, seed) * 5)]; F(s, x, y - h - 1, 1.5, 1.5, c); F(s, x + .5, y - h - .5, .5, .5, '#fff2a0'); } } }
+function facLamp(s, x, y, nt) { F(s, x - 1, y - 1, 3, 3.5, HD_OUT); F(s, x - .5, y - .5, 2, 2.5, nt ? '#fff0b0' : '#ffe6b0'); F(s, x - .5, y - .5, 2, .5, FAC.metal[4]); if (nt) softGlow(s, x + .5, y + 1, 9, '#ffc870', .5); }
+
+// ---------- школа ----------
+const _schoolOld = school;
+school = function (g, x, base, w, o = {}) {
+  const sn = o.snow || yardSnow, nt = _facNight || sn, h = 64, top = base - h, ww = 44, mx = x + ww, mw = w - ww * 2, wt = top + 8;
+  // торец правого крыла
+  obj(g, x + w - 3, top, 15, h + 2, s => { for (let i = -1; i < 11; i += .5) { const t = Math.max(0, i / 11), at = v => Q2(base - 14 + (v - base + 14) * (1 - t * .11)), X = x + w + i; for (let v = wt; v < base; v += .5) { const y = at(v); const band = (v - wt - 4) % 12 < 5 && v > wt + 4, j = Math.floor((v - wt) / 2.5), ln = (v - wt) % 2.5 >= 2 || (Math.floor(i * 2) + (j % 2) * 3) % 6 === 0; F(s, X, y, .5, .5, _rt(band ? FAC.brick : FAC.cream, (band ? 2.1 : 2.5) - (ln ? 1 : 0) + (_hs(Math.floor(i / 3), j, 511) - .5) * .8)); } F(s, X, at(base - 4), .5, at(base) - at(base - 4), FAC.stone[1]); F(s, X, at(wt - 3.5), .5, 3.5, sn ? '#c4d0f2' : FAC.brick[1]); } });
+  obj(g, x - 4, top - 12, w + 8, h + 13, s => {
+    for (const wx of [x, x + w - ww]) { // крылья: полосатый кирпич
+      const sh = [[wx - 5, wx + ww + 2, wt, 3.5]]; if (wx > x) sh.push([wx - 8, wx + 1, wt - 6, 90]);
+      facBrick(s, wx, wt, ww, h - 8, FAC.cream, { seed: 512 + wx, sh, k: 4.1 }); for (let y = wt + 4; y < base - 8; y += 12) { facBrick(s, wx, y, ww, 5, FAC.brick, { seed: 520 + y, sh, k: 3.8 }); F(s, wx, y + 5, ww, .5, FAC.cream[2]); F(s, wx, y - .5, ww, .5, FAC.cream[6]); }
+      for (const y of [top + 20, base - 20]) for (let i = 0; i < 3; i++) facWin(s, wx + 4.5 + i * 13, y, 9.5, 12, { night: nt, n: 2, t: .3, lit: .45, snow: sn });
+      facBar(s, wx - 1.5, wt - 3, ww + 3, 3, FAC.brick, 3); for (let q = wx; q < wx + ww; q += 3) F(s, q, wt + .5, 1.5, 1, FAC.cream[3]); facBar(s, wx, base - 4, ww, 4, FAC.stone, 2.6); for (let q = wx + 7; q < wx + ww; q += 9) F(s, q, base - 4, .5, 4, FAC.stone[1]);
+      facPipe(s, wx > x ? wx + ww - 3 : wx + 1, wt + .5, base - 1); if (sn) facSnow(s, wx - 1.5, wt - 3, ww + 3); }
+    // главный корпус: светлая штукатурка, пилястры, карниз с зубчиками
+    const C = mx + mw / 2, n = 5, st = 22, ox = C - n * st / 2 + 3; facWall(s, mx, top, mw, h, FAC.cream, { seed: 531, k: 4.7, sh: [[mx - 5, mx + mw + 4, top, 4]] });
+    for (let i = 0; i <= n; i++) { const px = C - n * st / 2 - 2.5 + i * st; F(s, px, top + 1, 5, 34, FAC.cream[5]); F(s, px, top + 1, .5, 34, FAC.cream[6]); F(s, px + 4.5, top + 1, .5, 34, FAC.cream[2]); F(s, px + 5, top + 4, 1, 31, 'rgba(90,50,100,.28)'); F(s, px + 1.5, top + 6, 2, .5, FAC.cream[3]); F(s, px - .5, top + 2, 6, 1, FAC.cream[6]); }
+    for (let i = 0; i < n; i++) facWin(s, ox + i * st, top + 8, 16, 16, { night: nt, n: 3, t: .3, lit: .5, snow: sn });
+    for (let q = mx; q < mx + mw; q += 3) F(s, q, top + .5, 1.5, 1.5, FAC.cream[3]); facBar(s, mx - 2.5, top - 3.5, mw + 5, 3.5, FAC.stone, 4); facBar(s, C - 26, top - 8, 52, 4.5, FAC.cream, 4.4); // парапет
+    if (sn) { facSnow(s, mx - 2.5, top - 3.5, mw / 2 - 24); facSnow(s, C + 26, top - 3.5, mw / 2 - 24); facSnow(s, C - 26, top - 8, 52); }
+    const sy = base - 30; facBrick(s, mx, sy, mw, 30, FAC.brick, { seed: 541, k: 3.7, sh: [[mx - 4, mx + mw, sy + 1, 2]] }); facBar(s, mx - .5, sy - .5, mw + 1, 1.5, FAC.stone, 4.4);
+    for (let i = 0; i < n; i++) facWin(s, ox + 1 + i * st, sy + 4, 14, 6, { night: nt, n: 3, lit: .3 });
+    // первый этаж: высокие витражи между кирпичными столбами
+    for (let i = 0; i < 6; i++) { const px = i < 3 ? mx + 3 + i * 14 : C + 21 + (i - 3) * 14; F(s, px - 1, base - 16, 12, 16, HD_OUT); F(s, px - .5, base - 15.5, 11, 15.5, FAC.white[nt ? 3 : 5]); const lit = nt && _hs(i, 4, 542) < .6; facGlass(s, px, base - 15, 10, 15, { night: nt, lit, seed: i * 17 }); F(s, px + 4.5, base - 15, 1, 15, FAC.white[nt ? 3 : 5]); F(s, px, base - 11, 10, .5, FAC.white[nt ? 3 : 5]); }
+    // вход: козырёк на колоннах, двойные двери, ступени
+    F(s, C - 19, base - 18, 38, 18, HD_OUT); facGlass(s, C - 18.5, base - 14, 37, 14, { night: nt, lit: nt, seed: 77 });
+    for (const dx of [-14, 1]) for (const q of [0, 6.5]) { const X = C + dx + q; F(s, X - .5, base - 13, 7, 13, HD_OUT); F(s, X, base - 12.5, 6, 12.5, FAC.wood[4]); F(s, X, base - 12.5, .5, 12.5, FAC.wood[6]); F(s, X + 5.5, base - 12.5, .5, 12.5, FAC.wood[2]); facGlass(s, X + 1, base - 11.5, 4, 5.5, { night: nt, lit: nt, seed: X }); F(s, X + 1, base - 4.5, 4, 3, FAC.wood[3]); F(s, X + 1, base - 4.5, 4, .5, FAC.wood[2]); F(s, q ? X + .5 : X + 5, base - 6, .5, 2, '#ffe28a'); }
+    for (const X of [C - 18, C - 1, C + 15.5]) { F(s, X - .5, base - 14, 3.5, 14, HD_OUT); F(s, X, base - 14, 2.5, 14, FAC.stone[5]); F(s, X, base - 14, .5, 14, FAC.stone[6]); F(s, X + 1.5, base - 14, 1, 14, FAC.stone[3]); }
+    facBar(s, C - 21, base - 20.5, 42, 6, FAC.white, 5); F(s, C - 20, base - 14, 40, 1.5, 'rgba(40,14,70,.4)'); if (sn) facSnow(s, C - 21, base - 20.5, 42); facBar(s, C - 20, base - 1.5, 40, 1.5, FAC.stone, 4.6);
+    if (!sn) { facBed(s, mx + 1, C - 22, base, 551); facBed(s, C + 22, mx + mw - 1, base, 552); }
+    // часы по центру
+    const cy = sy - 5.5; circ(s, C, cy, 5.5, HD_OUT); circ(s, C, cy, 5, FAC.metal[4]); circ(s, C - .5, cy - .5, 4.5, FAC.metal[6]); circ(s, C, cy, 4, nt ? '#fff0b8' : '#fffdf0'); for (let i = 0; i < 12; i++) F(s, C - .25 + Math.sin(i * .5236) * 3.3, cy - .25 - Math.cos(i * .5236) * 3.3, .5, .5, i % 3 ? '#a090b0' : '#3a2434'); F(s, C, cy - 2.5, .5, 3, '#2a1a34'); F(s, C, cy, 2, .5, '#2a1a34'); F(s, C, cy, .5, .5, '#e04050');
+    // флагшток на земле
+    const fx = mx + Math.round(mw * .33); F(s, fx - .5, top - 11, 2, h + 10, HD_OUT); F(s, fx, top - 11, 1, h + 10, '#d8d4e4'); F(s, fx, top - 11, .5, h + 10, '#ffffff'); F(s, fx - .5, top - 12, 2, 1.5, '#ffd86a'); for (let i = 0; i < 14; i += .5) { const d = Q2(Math.sin(i * .55) * .8), k = Math.cos(i * .55) > .3 ? 1 : Math.cos(i * .55) < -.4 ? -1 : 0; F(s, fx + 1.5 + i, top - 10.5 + d, .5, 5, '#d8303a', k); F(s, fx + 1.5 + i, top - 5.5 + d, .5, 2.5, '#36a85a', k); } for (let v = 0; v < 7; v += 1) F(s, fx + 1.5 + (v % 2) * .5, top - 10.5 + v, .5, .5, '#ffffff'); facBar(s, fx - 1.5, base - 4, 4, 4, FAC.stone, 4);
+  });
+};
+
+// ---------- Виталюр ----------
+const _vitalurOld = vitalur;
+vitalur = function (g, dx, dy) {
+  const nt = _facNight || yardSnow, sn = yardSnow, B = 140; g.save(); g.translate(dx, dy);
+  obj(g, 1329, 74, 14, 67, s => { for (let i = -1; i < 8; i += .5) { const t = Math.max(0, i / 8), at = v => Q2(126 + (v - 126) * (1 - t * .1)), X = 1332 + i; for (let v = 80; v < B; v += .5) F(s, X, at(v), .5, 1, _rt(v > 112 ? FAC.metal : FAC.white, (v > 112 ? 1 : 1.6) - (v % 5 < .5 ? 1 : 0))); F(s, X, at(77.5), .5, 3, sn ? '#c4d0f2' : FAC.metal[2]); } });
+  obj(g, 1096, 56, 240, 85, s => {
+    const pan = (x0, x1, t) => { facWall(s, x0, t, x1 - x0, 116 - t, FAC.white, { seed: x0, k: 4.7, sh: [[x0 - 4, x1, t, 3.5]] }); for (let y = t + 4; y < 114; y += 5) { F(s, x0, y, x1 - x0, 2.5, FAC.sky[3]); F(s, x0, y, x1 - x0, .5, FAC.sky[5]); F(s, x0, y + 2, x1 - x0, .5, FAC.sky[2]); F(s, x0, y + 2.5, x1 - x0, .5, 'rgba(60,60,120,.35)'); for (let q = x0 + 3; q < x1; q += 11) F(s, q + _hs(q, y, 561) * 5, y + .5, 4, .5, FAC.sky[4]); } facBar(s, x0 - 1.5, t - 3, x1 - x0 + 3, 3, FAC.metal, 3.2); if (sn) facSnow(s, x0 - 1.5, t - 3, x1 - x0 + 3); };
+    // крыша: вентиляция и кондиционеры
+    for (const [x, y, w] of [[1110, 76, 12], [1140, 77, 8], [1276, 72, 14], [1306, 73, 9]]) { facBar(s, x, y, w, 6, FAC.metal, 4); for (let q = 1.5; q < w - 1; q += 1.5) F(s, x + q, y + 1.5, .5, 3, FAC.metal[2]); if (sn) facSnow(s, x, y, w); }
+    pan(1100, 1166, 84); pan(1240, 1332, 80);
+    // левое крыло: витрины с товаром, над ними тёмная балка с подсветкой
+    facBar(s, 1100, 114, 66, 26, FAC.metal, 1.6); F(s, 1101, 116, 64, .5, nt ? '#ffe6a0' : FAC.metal[5]);
+    for (let i = 0; i < 4; i++) { const x = 1103 + i * 15.5; F(s, x - .5, 117.5, 15, 20, HD_OUT); facGlass(s, x, 118, 14, 19, { night: nt, lit: nt, seed: i * 31 }); // внутри полки с пакетами и бутылками
+      for (const [r, y] of [[0, 127.5], [1, 134.5]]) { for (let q = 0; q < 6; q++) { const c = ['#ff5a4a', '#ffd23a', '#5ac86a', '#4a9af0', '#ff9a3a', '#f4f0ff'][Math.floor(_hs(i * 9 + q, r, 562) * 6)], hh = 2.5 + _hs(q, i + r * 5, 563) * 2; F(s, x + 1 + q * 2.1, y - hh, 1.5, hh, c); F(s, x + 1 + q * 2.1, y - hh, .5, hh, c, 2); F(s, x + 2 + q * 2.1, y - hh, .5, hh, c, -2); } F(s, x + .5, y, 13, 1, FAC.stone[4]); F(s, x + .5, y + .5, 13, .5, FAC.stone[1]); }
+      for (let q = 0; q < 17; q += .5) F(s, x + 11 - q * .45, 118.5 + q, 1, .5, 'rgba(255,255,255,.5)'); F(s, x + 6.75, 118, .5, 19, FAC.metal[3]); }
+    // дополнительный вход: стеклянная дверь в левом крыле, над ней зелёная табличка
+    F(s, 1111, 115, 16, 25, HD_OUT); facBar(s, 1111.5, 115.5, 15, 24.5, FAC.metal, 3); facGlass(s, 1113.5, 119, 11, 18, { lit: true, night: nt, seed: 21 }); F(s, 1118.5, 119, 1, 20, FAC.metal[4]); F(s, 1118.5, 119, .5, 20, FAC.metal[6]); F(s, 1113.5, 129, 11, .5, '#e84a50'); for (const x of [1117, 1120.5]) F(s, x, 126, .5, 5, HD_OUT); F(s, 1113.5, 137, 11, 2, FAC.metal[3]); F(s, 1114, 116.5, 10, 2, '#3ac870'); F(s, 1116, 117, 6, 1, '#eafff0');
+    facBar(s, 1109, 138.5, 20, 1.5, FAC.stone, 4);
+    for (const x of [1100, 1130.5, 1161]) { F(s, x - .5, 84, 5.5, 56, HD_OUT); F(s, x, 84, 4.5, 56, FAC.metal[2]); F(s, x, 84, .5, 56, FAC.metal[5]); F(s, x + .5, 84, .5, 56, FAC.metal[4]); F(s, x + 4, 84, .5, 56, FAC.metal[1]); }
+    // центральный блок с вывеской
+    facWall(s, 1166, 71, 62, 69, FAC.white, { seed: 571, k: 5.1, pw: 15.5, ph: 9.5, sh: [[1160, 1232, 71, 4]] }); for (const x of [1166, 1225]) { F(s, x, 71, 3, 69, FAC.sky[3]); F(s, x, 71, .5, 69, FAC.sky[5]); F(s, x + 2.5, 71, .5, 69, FAC.sky[1]); } facBar(s, 1163.5, 67, 67, 4, FAC.metal, 3.2); if (sn) facSnow(s, 1163.5, 67, 67);
+    F(s, 1189.5, 77.5, 19, 19, 'rgba(50,40,100,.35)'); F(s, 1187, 74, 20, 20, HD_OUT); for (let y = 0; y < 19; y += .5) for (let x = 0; x < 19; x += .5) { const k = 1 - (x + y) / 19 + _bay(x * 2, y * 2) * .6; F(s, 1187.5 + x, 74.5 + y, .5, .5, y < 6.5 ? _rt(FAC.sky, 2.4 + k) : _rt(FAC.red, 3.2 + k)); } F(s, 1187.5, 74.5, 19, .5, '#b8dcff'); circ(s, 1196.5, 85, 5.5, '#ffffff'); circ(s, 1196.5, 85, 3.5, '#2c5ca4'); circ(s, 1196, 84.5, 2.5, '#4384cc'); F(s, 1194.5, 83, 1.5, 1, '#d4f0ff'); if (nt) softGlow(s, 1196.5, 85, 22, '#ffd8d0', .28);
+    // центр: витраж, витрина с товаром
+    F(s, 1170, 109, 54, 31, HD_OUT); facBar(s, 1170.5, 110, 53, 30, FAC.metal, 2); for (const x of [1172, 1180, 1207, 1215]) { facGlass(s, x, 114, 7, 25, { night: nt, lit: true, seed: x }); for (const [q, c] of [[0, '#ff5a4a'], [1, '#4aa8f0']]) { F(s, x + 1, 123 + q * 6, 5, 4.5, HD_OUT); F(s, x + 1.5, 123.5 + q * 6, 4, 3.5, c); F(s, x + 1.5, 123.5 + q * 6, 4, .5, c, 2); F(s, x + 2, 125 + q * 6, 3, .5, '#ffffff'); } F(s, x, 113.5, 7, .5, '#ffffff'); }
+    F(s, 1187.5, 113.5, 19, 26, HD_OUT); facGlass(s, 1188, 114, 18, 25, { lit: true, night: nt, seed: 5 }); for (const [r, y] of [[0, 125], [1, 134]]) { for (let q = 0; q < 7; q++) { const c = ['#ff5a4a', '#ffd23a', '#5ac86a', '#4a9af0', '#ff9a3a'][Math.floor(_hs(q, r, 572) * 5)], hh = 3 + _hs(q, r, 573) * 2.5; F(s, 1189.5 + q * 2.3, y - hh, 1.5, hh, c); F(s, 1189.5 + q * 2.3, y - hh, .5, hh, c, 2); } F(s, 1188.5, y, 17, 1, FAC.stone[4]); F(s, 1188.5, y + .5, 17, .5, FAC.stone[1]); }
+    facBar(s, 1169, 108, 56, 2, FAC.metal, 3.2); if (sn) facSnow(s, 1169, 108, 56);
+    // тёмный пилон с подсветкой
+    facWall(s, 1228, 68, 12, 72, FAC.metal, { seed: 581, k: 2.2, ph: 9 }); F(s, 1228, 68, .5, 72, FAC.metal[5]); F(s, 1239.5, 68, .5, 72, FAC.metal[0]); F(s, 1233.5, 72, 1, 60, nt ? '#ff8a70' : '#d83a40'); F(s, 1233.5, 72, .5, 60, nt ? '#ffe0c0' : '#ff9a78'); if (sn) facSnow(s, 1228, 68, 12);
+    // правое крыло: кафе и баннер с акциями
+    facBar(s, 1240, 111, 92, 29, FAC.metal, 1.6); for (let i = 0; i < 3; i++) { const x = 1243 + i * 9; F(s, x - .5, 114.5, 8.5, 23, HD_OUT); facGlass(s, x, 115, 7.5, 22, { lit: true, night: nt, seed: i * 7 }); F(s, x + 3, 115, .5, 4, '#5a3040'); F(s, x + 2, 119, 2.5, 1.5, '#ff8a4a'); F(s, x + 1, 130, 5, .5, FAC.wood[2]); F(s, x + 3, 130.5, .5, 6, FAC.wood[2]); F(s, x + 4.5, 128.5, 1, 1.5, '#ffffff'); }
+    for (let i = 0; i < 3; i++) { const x = 1272 + i * 10.5; F(s, x - .5, 114.5, 10, 23, HD_OUT); facGlass(s, x, 115, 9, 22, { night: nt, lit: nt, seed: i * 13 }); F(s, x + 1, 128, 7, 6, ['#ffd23a', '#e8404a', '#5ac86a'][i]); F(s, x + 1, 128, 7, .5, '#ffffff'); F(s, x + 2, 130, 5, .5, '#ffffff'); F(s, x + 2, 131.5, 3.5, .5, '#ffffff'); }
+    for (const x of [1267, 1299, 1328]) { F(s, x - .5, 80, 4.5, 33, HD_OUT); F(s, x, 80, 3.5, 33, FAC.metal[2]); F(s, x, 80, .5, 33, FAC.metal[5]); F(s, x + 3, 80, .5, 33, FAC.metal[1]); }
+    facBar(s, 1270.5, 95, 59, 13, FAC.red, 3.2); F(s, 1272, 96.5, 56, .5, FAC.red[5]); for (let i = 0; i < 5; i++) { const x = 1274 + i * 11, c = ['#ffd23a', '#fff6e8', '#6ac850', '#fff6e8', '#ff9a3a'][i]; F(s, x - .5, 98.5, 9, 7.5, HD_OUT); F(s, x, 99, 8, 6.5, c); F(s, x, 99, 8, .5, c, 3); F(s, x, 105, 8, .5, c, -2); if (i === 0) { circ(s, x + 3.5, 102, 2, '#e8404a'); F(s, x + 3.5, 99.5, 1.5, 1, '#3a8a40'); } if (i === 1) { F(s, x + 2.5, 100.5, 3, 4, '#4a9af0'); F(s, x + 3, 99.5, 2, 1, '#e8f4ff'); } if (i === 2) { F(s, x + 1.5, 101, 5, 3, '#e8b060'); F(s, x + 1.5, 101, 5, .5, '#fff0b0'); } if (i === 3) { circ(s, x + 2.5, 102.5, 1.5, '#8a5ac8'); circ(s, x + 5, 102, 1.5, '#a87ae0'); } if (i === 4) { F(s, x + 2, 100.5, 4, 3.5, '#a83a34'); F(s, x + 2, 101.5, 4, .5, '#ffd0a0'); } }
+    // рабочий вход: раздвижные стеклянные двери почти с правого края
+    F(s, 1303.5, 113, 23, 27, HD_OUT); facBar(s, 1304, 113.5, 22, 26.5, FAC.metal, 3); F(s, 1305.5, 117.5, 19, 22.5, HD_OUT); for (const x of [1306, 1315]) { facGlass(s, x, 118, 9, 22, { lit: true, night: nt, seed: 5 }); F(s, x, 118, 9, 1, FAC.metal[5]); F(s, x, 118, .5, 22, FAC.metal[5]); F(s, x + 8.5, 118, .5, 22, FAC.metal[3]); F(s, x, 138.5, 9, 1.5, FAC.metal[3]); for (let q = 0; q < 14; q += .5) F(s, x + 6.5 - q * .35, 120 + q, .5, .5, '#ffffff'); F(s, x + 1.5, 129, 6, .5, '#e84a50'); } F(s, 1313, 126, .5, 5, HD_OUT); F(s, 1316, 126, .5, 5, HD_OUT); F(s, 1307.5, 114.5, 15, 2, '#3ac870'); F(s, 1312, 115, 6, 1, '#eafff0');
+    for (const [y, l] of [[86, 14], [95, 9]]) { F(s, 1247.5, y + 1.5, 18, 7, 'rgba(50,40,100,.35)'); facBar(s, 1246, y, 18, 7, FAC.red, 3.4); F(s, 1248, y + 2, l, 1, '#ffffff'); F(s, 1248, y + 4, l - 3, 1, '#ffd8c8'); }
+    { for (const x of [1181, 1210]) { F(s, x - .5, 134.5, 5, 5.5, HD_OUT); F(s, x, 135, 4, 5, FAC.stone[3]); F(s, x, 135, 4, .5, FAC.stone[5]); for (let q = 0; q < 22; q++) { const a = _hs(q, x, 592) * 6.28, r = _hs(q, x + 1, 592) * 3.2; F(s, x + 1.5 + Math.cos(a) * r, 131 + Math.sin(a) * r, 1, 1, FAC.leaf[2 + q % 4]); } } }
+  });
+  text(g, 'ВИТАЛЮР', 1179, 104, '#d01c34', 8); g.restore();
+};
+
+// ---------- типография ----------
+typoHouse = function (g) {
+  const B = 142;
+  obj(g, 486, 58, 24, 85, s => { for (let i = -1; i < 16; i += .5) { const t = Math.max(0, i / 16), at = v => Q2(128 + (v - 128) * (1 - t * .12)), X = 490 + i; for (let v = 70; v < B; v += .5) { const j = Math.floor((v - 70) / 2.5), fv = (v - 70) % 2.5, q = i + (j % 2) * 2; F(s, X, at(v), .5, .5, v > 135 ? _rt(FAC.stone, 1.6 - (v % 3 < .5 ? .8 : 0)) : _rt(FAC.brick, 2.1 + (_hs(Math.floor(q / 4), j, 601) - .5) * 1.4 - (fv >= 2 || q % 4 < .5 && q >= 0 ? 1.1 : 0) - (v < 76 ? 1 : 0))); } F(s, X, at(62.5), .5, 8, FAC.metal[2]); F(s, X, at(62.5), .5, .5, FAC.metal[5]); } });
+  obj(g, 208, 28, 294, 115, s => {
+    const sh = [[212, 500, 71, 5]]; for (const x of [262, 410]) sh.push([x - 5, x + (x > 300 ? 64 : 54), 86, 5]); sh.push([332, 388, 88, 6]);
+    facBrick(s, 220, 70, 270, 66, FAC.brick, { seed: 602, sh, k: 3.9, bw: 7 });
+    // фигурная кладка: полоса на ребро под крышей, рустованные углы
+    for (let x = 220; x < 490; x += 2) { const n = _hs(x, 1, 603); F(s, x, 73, 1.5, 4, _rt(FAC.brick, 2.6 + n * 1.4)); F(s, x + 1.5, 73, .5, 4, FAC.brick[1]); } F(s, 220, 77, 270, .5, FAC.brick[6]); F(s, 220, 77.5, 270, .5, FAC.brick[1]);
+    for (const x of [220, 480]) for (let y = 78, i = 0; y < 134; y += 7, i++) { const w = i % 2 ? 7 : 10, X = x > 300 ? 490 - w : x; facBar(s, X, y, w, 6, FAC.stone, 4.2 - i * .12); }
+    facWall(s, 218, 135, 274, 7, FAC.stone, { seed: 604, k: 3.2, pw: 18 }); F(s, 218, 135, 274, .5, FAC.stone[5]); for (let i = 0; i < 26; i++) F(s, 220 + _hs(i, 1, 605) * 266, 139 + _hs(i, 2, 605) * 2, 3, 1, FAC.leaf[1 + i % 3]);
+    // крыша: металл с фальцами, трубы, спутниковая тарелка
+    for (const [x, h] of [[234, 9], [474, 11]]) { facBrick(s, x, 63 - h, 8, h, FAC.brick, { seed: x, k: 3.6, bw: 4 }); F(s, x - .5, 62.5 - h, 9, .5, HD_OUT); facBar(s, x - 1, 61 - h, 10, 2, FAC.stone, 4); }
+    facBar(s, 212, 62, 286, 8, FAC.metal, 3.4); for (let x = 216; x < 496; x += 8) { F(s, x, 62.5, .5, 6, FAC.metal[2]); F(s, x + .5, 62.5, .5, 6, FAC.metal[5]); } F(s, 212, 69, 286, 1, FAC.metal[1]);
+    // щит с названием: подсветка софитами, болты, огоньки по краю
+    for (const x of [262, 330, 398, 446]) { F(s, x - .5, 56, 3, 7, HD_OUT); F(s, x, 56, 2, 7, FAC.metal[3]); F(s, x, 56, .5, 7, FAC.metal[5]); } F(s, 249, 38, 212, 24, HD_OUT); paintRuns(s, 249.5, 38.5, 211, 23, (x, y) => { const u = (x - 249.5) / 211, v = (y - 38.5) / 23; let k = 2.9 - v * 1.3 + (_rv(x / 20, y / 9, 606) - .5) * .8; for (const q of [.16, .5, .84]) k += Math.max(0, 1 - Math.hypot((u - q) * 5.2, v * 1.1)) * 1.6; return _rt(FAC.sky, k + _bay(x * 2, y * 2) * .6); }); for (const y of [40, 59.5]) F(s, 251.5, y, 207, .5, '#ffe28a'); for (const x of [251.5, 458]) F(s, x, 40, .5, 20, '#ffe28a');
+    for (let x = 256; x < 456; x += 8) if (x < 296 || x > 412) { const c = ['#ff5a5a', '#ffd23a', '#5ad87a'][(x / 8 | 0) % 3]; circ(s, x, 50, 2, HD_OUT); circ(s, x, 50, 1.5, c); F(s, x - 1, 49, 1, .5, '#ffffff'); } for (const x of [283, 355, 427]) { F(s, x - .5, 33, 1, 5.5, FAC.metal[1]); F(s, x - 3, 31.5, 6, 3, HD_OUT); F(s, x - 2.5, 32, 5, 2, FAC.metal[4]); F(s, x - 2, 34, 4, .5, '#fff2b0'); }
+    // витрины с работами
+    const show = (x, w) => { F(s, x - 3, 83, w + 6, 47, HD_OUT); facBar(s, x - 2.5, 83.5, w + 5, 45.5, FAC.white, 4.6); facGlass(s, x, 86, w, 40, { seed: x }); F(s, x, 86, w, 1, FAC.sky[1]); F(s, x + w / 2 - .5, 86, 1.5, 40, FAC.white[5]); F(s, x + w / 2 + .5, 86, .5, 40, FAC.white[2]); facBar(s, x - 5, 128, w + 10, 3, FAC.stone, 4.6); };
+    const paper = (x, y, w, h, c) => { F(s, x + 1, y + 1, w, h, 'rgba(20,20,70,.4)'); F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, c); F(s, x, y, w, .5, c, 3); F(s, x + w - .5, y, .5, h, c, -2); };
+    show(262, 50); paper(265, 92, 17, 13, '#e8404a'); F(s, 267, 94, 8, 1.5, '#ffffff'); F(s, 267, 97, 12, .5, '#ffd0c8'); F(s, 267, 99, 10, .5, '#ffd0c8'); circ(s, 277.5, 101.5, 1.5, '#ffd23a'); paper(265, 109, 17, 15, '#fff4d8'); for (let i = 0; i < 6; i += .5) F(s, 267 + i, 120 - i, 12 - i * 2, .5, '#ff9a5a', i > 4 ? 2 : 0); circ(s, 278.5, 112.5, 1.5, '#ffd23a'); F(s, 267, 121.5, 12, .5, '#8a7a9a');
+    paper(290, 92, 18, 13, '#3a78e8'); F(s, 292, 94, 11, 1.5, '#ffffff'); for (let q = 0; q < 3; q++) F(s, 292, 98 + q * 2, 13 - q * 3, .5, '#cfe4ff'); paper(290, 109, 18, 15, '#eafff0'); for (let q = 0; q < 4; q++) { F(s, 292 + q * 3.5, 120 - [4, 7, 5, 8][q], 2.5, [4, 7, 5, 8][q], ['#6ac860', '#ffb03a', '#5ab0f0', '#e85a8a'][q]); } F(s, 292, 120.5, 14, .5, '#5a5a7a');
+    show(410, 60); paper(413, 92, 24, 16, '#ffffff'); F(s, 415, 94, 18, 3, '#3a78e8'); F(s, 415, 99, 13, 1, '#8a86a0'); F(s, 415, 102, 17, 1, '#8a86a0'); F(s, 415, 105, 9, .5, '#e8404a'); for (let q = 0; q < 5; q++) { const c = ['#e8404a', '#ffd23a', '#5ac86a', '#4a9af0', '#b47ae8'][q]; F(s, 414 + q * 4.4, 114, 4, 10.5, HD_OUT); F(s, 414.5 + q * 4.4, 114.5, 3, 9.5, c); F(s, 414.5 + q * 4.4, 114.5, .5, 9.5, c, 2); F(s, 415 + q * 4.4, 117, 2, .5, '#ffffff'); }
+    paper(444, 92, 23, 31, '#ffd23a'); for (let a = 0; a < 12; a++) for (let q = 5; q < 9; q += .5) F(s, 455.5 + Math.cos(a * .5236) * q, 103 + Math.sin(a * .5236) * q, .5, .5, '#fff2a0'); circ(s, 455.5, 103, 4.5, '#b02238'); circ(s, 455, 102.5, 4, '#e8404a'); F(s, 453, 100, 1.5, 1, '#ffc0b0'); F(s, 448, 114, 15, 1.5, '#7a3a2a'); F(s, 450, 117, 11, 1, '#a8603a'); F(s, 452, 119.5, 7, .5, '#a8603a');
+    // полосатые маркизы с фестонами
+    for (const [x, w] of [[258, 58], [406, 68]]) { for (let i = 0; i < w; i += .5) { const c = Math.floor(i / 5) % 2, f = i % 5, d = f > .5 && f < 4 ? 1.5 : f < 4.5 ? .5 : 0; for (let y = 0; y < 8 + d; y += .5) F(s, x + i, 79 + y, .5, .5, c ? _rt(FAC.white, 5.6 - y * .36) : _rt(FAC.red, 4.4 - y * .3)); F(s, x + i, 79 + 8 + d, .5, .5, HD_OUT); } F(s, x, 78.5, w, .5, HD_OUT); }
+    // дверь на прежнем месте, фонари, коробка со свёртками, урна
+    F(s, 337, 87, 46, 55, HD_OUT); facBar(s, 337.5, 87.5, 45, 54.5, FAC.stone, 3.6); F(s, 342, 93, 36, 49, HD_OUT); paintRuns(s, 343, 94, 34, 48, (x, y) => _rt(FAC.sky, 2.9 - (y - 94) / 48 * .9 - (x > 375.5 ? 1 : 0) + (x < 344 ? 1.4 : 0) + _bay(x * 2, y * 2) * .4)); F(s, 346, 97, 28, 24, HD_OUT); facGlass(s, 346.5, 97.5, 27, 23, { seed: 9 }); for (const x of [347, 361]) { F(s, x - .5, 125.5, 12, 12, FAC.sky[1]); F(s, x, 126, 11, 11, FAC.sky[2]); F(s, x, 126, 11, .5, FAC.sky[1]); F(s, x, 136.5, 11, .5, FAC.sky[4]); } facBar(s, 372.5, 119, 2, 9, _ch('6a3a1a 9a6020 d0902c f0c04a ffe28a fff6c8 ffffff'), 3); paper(350, 104, 15, 8, '#fff4d8'); F(s, 352, 106, 11, 1, '#3aa85a'); F(s, 352, 108.5, 8, .5, '#3aa85a'); F(s, 353, 98, .5, 6, '#c8b8d8'); F(s, 361, 98, .5, 6, '#c8b8d8');
+    for (let i = 0; i < 56; i += .5) for (let y = 0; y < 4 + (i > 1 && i < 54.5 ? 1 : 0); y += .5) F(s, 332 + i, 83 + y, .5, .5, _rt(FAC.sky, 3.8 - y * .45 + (i % 7 < .5 ? -1 : 0))); F(s, 331.5, 82.5, 57, .5, HD_OUT); F(s, 332, 88, 56, .5, HD_OUT); facLamp(s, 326, 96); facLamp(s, 392, 96);
+    for (const x of [228, 398]) facPipe(s, x, 78, 140); facBar(s, 238, 88, 13, 10, FAC.metal, 4.4); circ(s, 243, 93, 3.5, FAC.metal[2]); for (let a = 0; a < 4; a++) F(s, 243 + Math.cos(a * 1.57) * 1.5, 92.5 + Math.sin(a * 1.57) * 1.5, 1, 1, FAC.metal[5]); F(s, 248, 90, 2, .5, FAC.metal[2]); F(s, 248, 92, 2, .5, FAC.metal[2]); // кондиционер
+    facBed(s, 254, 320, 142, 609); facBed(s, 402, 478, 142, 610);
+  });
+};
+
+</script>
+<script>
+// ---------- уличные предметы в перспективе: взгляд чуть сверху и слева, глубина уходит вправо и вверх ----------
+const PDX = .5, PDY = .4; // сдвиг на экране за единицу глубины
+// брусок: u вправо, z вглубь, h вверх от земли; w, d, t — ширина, глубина, высота; видны верх, правый бок и перед
+function px3(s, X, B, u, z, h, w, d, t, c, k = 0) {
+  const x = X + u + z * PDX, y = B - z * PDY - h - t;
+  for (let q = d; q > 0; q -= .5) { F(s, x + w + q * PDX - .5, y - q * PDY, .5, t, c, k - 2); F(s, x + q * PDX, y - q * PDY, w, .5, c, k + (q > d - 1 ? 1 : 2)); }
+  BV(s, x, y, w, t, c, k);
+}
+// тонкая труба между двумя точками (u, z, h)
+function px3line(s, X, B, a, b, w, c, k = 0) {
+  const p = v => [X + v[0] + v[1] * PDX, B - v[1] * PDY - v[2]], [x0, y0] = p(a), [x1, y1] = p(b), n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2));
+  for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; F(s, x, y, w, 1, c, k); F(s, x, y, .5, 1, c, k + 2); F(s, x + w - .5, y, .5, 1, c, k - 2); }
+}
+// мягкая тень на земле под предметом
+function px3shade(g, x, base, w, d) { for (let z = -1; z < d; z += 1) F(g, x + z * PDX, base - z * PDY - .5, w + 3, .5, 'rgba(20,8,40,.32)'); }
+
+sandbox = function (g, x, base, w = 30) {
+  const D = 20, G = '#3aa85a', Y = '#ffc83a', S = yardSnow ? '#e4ecfa' : '#eccb80'; x -= 3; w += 2; px3shade(g, x - 1, base, w + 2, D);
+  obj(g, x - 3, base - 20, w + D * PDX + 7, 21, s => {
+    px3(s, x, base, 0, D - 2, 0, w, 2, 4.5, G, -1); px3(s, x, base, 0, 0, 0, 2, D, 4.5, G); // дальняя и левая доски
+    const hs = (u, z) => 2.6 + Math.exp(-(((u - w * .38) / 6.5) ** 2 + ((z - 11) / 5.5) ** 2)) * 5 + Math.exp(-(((u - w * .76) / 4.5) ** 2 + ((z - 13) / 4) ** 2)) * 2.6 + _rv(u / 2.4, z / 2.4, 611) * .7;
+    for (let z = D - 2; z >= 2; z -= .5) for (let u = 2; u < w - 1.5; u += .5) { const h = hs(u, z), sl = (hs(u + 1, z) - h) * 1.5 + (h - hs(u, z - 1)) * -.7, n = _hs(u * 2, z * 2, 612), k = Math.round(sl * .9 + .7 + (n < .05 ? -1 : n > .95 ? 1 : 0)); F(s, x + u + z * PDX, base - z * PDY - h, .5, h > 3.4 ? 1.5 : 1, S, Math.max(-1, Math.min(3, k))); }
+    if (!yardSnow) { // ведёрко, совок и формочка стоят в песке
+    { const bx = x + w * .66 + 4, by = base - 8; for (let i = 0; i < 4.5; i += .5) F(s, bx + i * .12, by - 4.5 + i, 5 - i * .24, .5, '#e8404a', i < .5 ? 1 : 0); F(s, bx + 4, by - 4, .5, 4, '#e8404a', -2); F(s, bx + .5, by - 5, 4, 1, '#8a2434'); F(s, bx, by - 5.5, 5, .5, '#ff8a90'); F(s, bx + .5, by - 7.5, 4, .5, '#f4f0ff'); F(s, bx, by - 7, .5, 1.5, '#f4f0ff'); F(s, bx + 4.5, by - 7, .5, 1.5, '#f4f0ff'); }
+    { const sx = x + 8, sy = base - 7; for (let i = 0; i < 7; i += .5) F(s, sx + i * .5, sy - i, 1.5, .5, '#3a7ad8', i > 5.5 ? 2 : 0); BV(s, sx - 2, sy, 4, 2.5, '#3a7ad8'); } }
+    px3(s, x, base, w - 2, 0, 0, 2, D, 4.5, G); px3(s, x, base, 0, 0, 0, w, 2, 4.5, G); F(s, x + 1, base - 2.5, w - 2, .5, G, -2); F(s, x + 1, base - 2, w - 2, .5, G, 1); // правая и передняя доски
+    for (const [u, z] of [[-.5, D - 4.5], [w - 5, D - 4.5], [-.5, -.5], [w - 5, -.5]]) px3(s, x, base, u, z, 4.2, 5.5, 5, 1.2, Y); // сиденья по углам
+  });
+};
+slide = function (g, x, base) {
+  const D = 10, P = '#2f9a5a', R0 = '#e8404a', Y = '#ffc83a', B0 = '#3a7ad8'; px3shade(g, x - 1, base, 11, D); px3shade(g, x + 26, base, 9, D);
+  obj(g, x - 5, base - 47, 52, 48, s => {
+    for (const u of [-.5, 8]) px3(s, x, base, u, D, 0, 2, 2, 31, P, -2); // дальние стойки
+    // жёлоб: дно, дальний и ближний борта
+    const N = 22; for (let i = 0; i < N; i += .5) { const h = 22.5 - Math.min(i, 21) * 1; for (let z = D; z >= 0; z -= .5) F(s, x + 11 + i + z * PDX, base - z * PDY - h - .5, 1, 1, z > D - 1 || z < 1 ? Y : R0, z > D - 1 ? 0 : z < 1 ? 2 : z > D - 3 ? -1 : z < 3 ? 1 : 0); F(s, x + 11 + i + D * PDX, base - D * PDY - h - 2, .5, 2, Y, -1); F(s, x + 11 + i, base - h - 2, .5, 3.5, Y, 0); F(s, x + 11 + i, base - h - 2, .5, .5, Y, 2); F(s, x + 11 + i, base - h + 1, .5, .5, Y, -3); }
+    for (let i = 0; i < 9; i += .5) F(s, x + 16 + i, base - 20 + i, .5, .5, '#ffc0b0');
+    px3(s, x, base, 32, 0, 0, 3.5, D, 2, R0, 1);
+    for (let y = base - 19; y < base - 1; y += 3) px3(s, x, base, 1, 0, base - y - 1.5, 8, 1.5, 1.2, '#c8c4d4'); // ступеньки
+    px3(s, x, base, -2, -.5, 22, 13.5, D + 2.5, 2, Y); // площадка
+    px3line(s, x, base, [0, D, 27], [9.5, D, 27], 1, B0, -1); px3line(s, x, base, [0, 1, 27.5], [0, D, 27.5], 1, B0);
+    for (const u of [-.5, 8]) { px3(s, x, base, u, 0, 0, 2, 2, 22, P); px3(s, x, base, u, 0, 24, 2, 2, 7, B0); }
+    px3(s, x, base, 1, 0, 27, 7.5, .5, 1, B0, 1); for (const u of [2.5, 4.5, 6.5]) F(s, x + u, base - 27, .5, 3, B0, 1);
+    // крыша-пирамидка: передний и правый скаты
+    const ax = x + 4.8 + D * PDX / 2, ay = base - 43, fl = [x - 2.5, base - 31], fr = [x + 12, base - 31], br = [x + 12.5 + (D + 1) * PDX, base - 31 - (D + 1) * PDY];
+    for (let y = ay; y < base - 30.5; y += .5) { const t = (y - ay) / (base - 31 - ay), l = ax + (fl[0] - ax) * t, r = ax + (fr[0] - ax) * t; const t2 = Math.min(1, (y - ay) / (br[1] - ay)), e = y < br[1] ? ax + (br[0] - ax) * t2 : br[0] + (fr[0] - br[0]) * Math.min(1, (y - br[1]) / (fr[1] - br[1])); if (e > r) F(s, r, y, e - r, .5, R0, -2); F(s, l, y, r - l, .5, R0, Math.floor((y - ay) / 2) % 2 ? 0 : 1); F(s, r - .5, y, .5, .5, R0, 3); }
+    F(s, fl[0], base - 30.5, fr[0] - fl[0], .5, R0, -3); F(s, ax - .5, ay - 2, 1, 2.5, Y);
+  });
+};
+swing = function (g, x, base) {
+  const D = 14, C = '#3a72d0', Y = '#ffc83a'; px3shade(g, x - 1, base, 24, D);
+  obj(g, x - 6, base - 37, 42, 38, s => {
+    for (const u of [0, 22]) px3line(s, x, base, [u, D, 0], [u, D / 2, 28], 1.5, C, -1);
+    for (const u of [6.5, 15.5]) for (let q = 0; q < 18; q += 1) F(s, x + u + D / 2 * PDX + (q % 2 ? .5 : 0), base - D / 2 * PDY - 28 + q, .5, 1, '#c8c4d8');
+    px3(s, x, base, 4.5, D / 2 - 3, 8.5, 13.5, 6, 1.5, Y); // сиденье доской, видно сверху
+    for (const u of [0, 22]) { px3line(s, x, base, [u, 0, 0], [u, D / 2, 28], 2, C); px3line(s, x, base, [u + .5, 3, 11], [u + .5, D - 3, 11], 1, C); px3(s, x, base, u - .5, -.5, 0, 3, 2, 1.5, '#8a8498'); }
+    px3(s, x, base, -2, D / 2 - 1.5, 27, 27.5, 3, 2.2, C); for (const u of [-2.5, 24]) px3(s, x, base, u, D / 2 - 2, 26.5, 2.2, 4, 3.2, Y);
+  });
+};
+// брусья: ближний и дальний рельсы разнесены в глубину, видны все четыре столба
+function yardBars(g) {
+  const X = 325, B = 163, D = 12, near = '#4a86f0', far = '#2f5fc8'; px3shade(g, X, B, 26, D);
+  obj(g, X - 3, B - 34, 44, 35, s => { for (const [z, c, k] of [[D, far, -1], [0, near, 0]]) { for (const u of [2, 19.5]) { px3(s, X, B, u - 1, z - 1, 0, 4, 3, 1.5, '#8a8498', k); px3(s, X, B, u, z, 1, 2, 2, 21, c, k - 1); } px3(s, X, B, 0, z, 21.5, 24, 2, 2.5, c, k); } });
+}
+bench = function (g, x, base, c = '#6a2a2a') {
+  c = _lift(shade(c, 22), .3); const M = '#4a4458', W = 24, D = 7, X = x - 4; px3shade(g, X, base, W, D);
+  obj(g, X - 2, base - 19, W + 9, 20, s => {
+    for (const u of [2.5, W - 4.5]) { px3line(s, X, base, [u, D, 0], [u, D + .5, 14], 1.5, M, -1); px3(s, X, base, u, 0, 6, 1.5, D, 1, M); }
+    for (const [h, t] of [[12.2, 2.4], [8.9, 2.4]]) { px3(s, X, base, 0, D, h - .6, W, 1, t, c); for (let i = 0; i < 5; i++) F(s, X + 3 + i * 4.6 + _hs(i, h) * 2 + D * PDX, base - D * PDY - h - .5, 2.5, .5, c, -1); } // спинка
+    for (const [z, k] of [[4.8, 0], [2.4, 0], [0, 1]]) px3(s, X, base, 0, z, 6.2, W, 2, 1, c, k); // сиденье из трёх досок
+    F(s, X + .5, base - 6.2, W - 1, .5, c, -3); if (yardSnow) { F(s, X, base - 8.5, W, 1, '#f4f8ff'); F(s, X + D * PDX, base - D * PDY - 15.2, W, 1.2, '#f4f8ff'); }
+    for (const u of [2.5, W - 4.5]) { px3(s, X, base, u, .5, 0, 1.5, 1.5, 6, M); px3(s, X, base, u - .5, 0, 0, 3, 2, .8, M); px3(s, X, base, u, .5, 7, 1.2, 1, 3, M, 1); px3(s, X, base, u - .2, 0, 10, 1.6, D - .5, .9, M, 1); } // ножки и подлокотники
+  });
+};
+bins = function (g, x, base) {
+  px3shade(g, x - 1, base, 25, 9);
+  obj(g, x - 3, base - 24, 38, 25, s => { for (let i = 0; i < 2; i++) { const X = x + i * 14, C = i ? '#3f8ac8' : '#3f9a58', D = 9;
+    for (const u of [.5, 8]) circ(s, X + u + 1, base - 1, 1.2, '#241e2c'); circ(s, X + 13, base - 3.5, 1.1, '#241e2c');
+    px3(s, X, base - 1, .5, 0, 0, 10, D, 12, C); for (const u of [2, 5, 8]) { F(s, X + u + .5, base - 12, 1, 10, C, -1); F(s, X + u + .5, base - 12, .5, 10, C, 1); }
+    px3(s, X, base, -.5, -.5, 13, 12, D + 1, 1.5, C, 1); F(s, X + 4, base - 17, 5.5, .5, C, -2); F(s, X + 4, base - 16.5, 5.5, .5, C, 3); F(s, X + 3, base - 12.5, 5, .5, C, -3); if (yardSnow) for (let q = 0; q < D; q += .5) F(s, X + .5 + q * PDX, base - 14.5 - q * PDY, 11, .5, '#f4f8ff', q < 1 ? -1 : 0); // крышка сверху с ручкой
+    F(s, X + 3.5, base - 9, 4, 3.5, '#f4f0ff'); F(s, X + 4.5, base - 8.5, 2, 2, C, -1); } });
+};
+garage = function (g, x, base, w, o = {}) { // будка: перед, правая стена и плоская крыша, видная сверху
+  const D = 18, W0 = '#c4c2d0', RF = '#c85a34'; px3shade(g, x - 1, base, w + 1, D);
+  obj(g, x - 5, base - 42, w + D * PDX + 12, 43, s => {
+    for (let q = D; q > 0; q -= .5) { const X = x + w - .5 + q * PDX, y = base - q * PDY; F(s, X, y - 23, .5, 23, W0, -2); for (let h = 3; h < 22; h += 3) { F(s, X, y - h, .5, .5, W0, -3); } } for (let h = 0, r = 0; h < 21; h += 3, r++) for (let q = r % 2 ? 3 : 6; q < D; q += 6) F(s, x + w + q * PDX, base - q * PDY - h - 2.5, .5, 2.5, W0, -3);
+    { const vx = x + w + 6 * PDX; for (let q = 0; q < 6; q += .5) F(s, vx + q * PDX, base - (6 + q) * PDY - 17, .5, 5, '#4a4458', Math.floor(q) % 2 ? 1 : 0); }
+    BV(s, x, base - 23, w, 23, W0); for (let y = base - 20; y < base; y += 3) for (let xx = x + ((y - base) % 2 ? 0 : 3); xx < x + w; xx += 6) { F(s, xx, y, .5, 2.5, W0, -1); F(s, xx, y + 2.5, Math.min(6, x + w - xx), .5, W0, -1); }
+    px3(s, x, base, -2, -2, 23, w + 4, D + 4, 3.5, RF); for (let xx = x - 1; xx < x + w; xx += 4) F(s, xx, base - 25, .5, 3, RF, -2); // край крыши
+    const ry = q => base - 25.7 - q * PDY; for (let q = 1; q < D + 1; q += .5) for (let u = 0; u < w + 1; u += .5) { const n = _rv((u + q) / 7, q / 3, 621), h = _hs(u * 2, q * 2, 622); F(s, x + u + q * PDX - 1, ry(q), .5, .5, yardSnow ? '#e4ecfa' : '#8a7a86', n > .62 ? 1 : n < .36 ? -1 : h < .03 ? -2 : 0); }
+    px3(s, x, base, 5, 7, 26, 7, 6, 3, '#8a8498'); px3(s, x, base, w - 18, 8, 26, 4, 4, 4, '#8a8498');
+    for (let i = 0; i < Math.floor(w / 22); i++) { const X = x + 2.5 + i * 22; F(s, X - .5, base - 18.5, 19, 18.5, HD_OUT); BV(s, X, base - 18, 9, 18, '#7e92b4'); BV(s, X + 9, base - 18, 9, 18, '#7e92b4'); for (let y = base - 16; y < base - 1; y += 2.5) for (const q of [1.5, 10.5]) { F(s, X + q, y, 6, .5, '#7e92b4', -2); F(s, X + q, y + .5, 6, .5, '#7e92b4', 1); }
+      F(s, X + 5, base - 15, 8, 5.5, HD_OUT); F(s, X + 5.5, base - 14.5, 7, 4.5, '#ffd83a'); F(s, X + 8.5, base - 14, 1.5, 2, '#2a1c2a'); F(s, X + 8, base - 12, 1.5, 1.5, '#2a1c2a'); F(s, X + 8, base - 8, .5, 2, '#f4f0ff'); F(s, X + 9.5, base - 8, .5, 2, '#f4f0ff'); }
+    if (o.label) { BV(s, x + w - 35, base - 23, 34, 8, '#f4ecd8'); }
+  });
+  if (o.label) text(g, o.label, x + w - 32, base - 16, '#8a2434');
+};
+gazebo = function (g, x, base, o = {}) { // квадратная беседка: четыре столба, пол, шатровая крыша с двумя видимыми скатами
+  if (yardSnow) o = { snow: true }; const WD = '#9a5c36', RF = '#b0402e', D = 22, SN = '#f4f8ff'; px3shade(g, x - 1, base, 41, D);
+  obj(g, x - 9, base - 56, 72, 57, s => {
+    for (let q = D; q > 0; q -= .5) for (let u = 0; u < 40; u += .5) F(s, x + u + q * PDX, base - q * PDY - .5, .5, .5, o.snow ? '#a8b4d8' : WD, Math.floor(q / 3) % 2 ? -2 : -1); // настил
+    for (const u of [0, 37]) px3(s, x, base, u, D - 2, 0, 2.5, 2, 28, WD, -2);
+    for (let u = 3; u < 37; u += 3) F(s, x + u + D * PDX, base - D * PDY - 13, .5, 9, WD, -2); for (const h of [13, 8.5]) F(s, x + 1 + D * PDX, base - D * PDY - h, 38, 1, WD, -1);
+    for (const u of [.5, 38.5]) { for (let q = 3; q < D - 2; q += 3) F(s, x + u + q * PDX, base - q * PDY - 13, .5, 9, WD, -2); for (const h of [13, 8.5]) px3line(s, x, base, [u, 1, h], [u, D, h], .5, WD, -1); } // боковые перила
+    for (const u of [2, 29.5]) { for (const z of [2, D - 6]) px3(s, x, base, u + 3.5, z, 0, 1.5, 1.5, 4.5, WD, -1); px3(s, x, base, u, 1, 4.5, 8, D - 5, 1.5, WD); } // лавки уходят вглубь
+    for (const u of [13, 25]) for (const z of [12, 4]) px3(s, x, base, u, z, 0, 1.5, 1.5, 8, WD, -1); px3(s, x, base, 11, 3, 8, 17, 12, 1.8, WD, 1); // стол
+    for (const u of [-.5, 37.5]) { px3(s, x, base, u, 0, 0, 3, 2, 28.5, WD); for (let y = base - 26; y < base - 2; y += 5) F(s, x + u + 1, y, .5, 2, WD, -1); px3(s, x, base, u - .5, -.5, 0, 4, 3, 2, '#8a8498'); const d = u < 5 ? 1 : -1; for (let i = 0; i < 6; i += .5) F(s, x + u + 1 + d * (1 + i), base - 22 - i, 1.5, 1, WD, -1); }
+    // крыша
+    const ax = x + 20 + D * PDX / 2, ay = base - 49, ly = base - 29, fl = x - 6, fr = x + 45, bx = x + 45.5 + (D + 3) * PDX, by = ly - (D + 3) * PDY, H = ly - ay;
+    for (let y = ay; y < ly; y += .5) { const t = (y - ay) / H, l = ax + (fl - ax) * t, r = ax + (fr - ax) * t, row = Math.floor((y - ay) / 2), e = y < by ? ax + (bx - ax) * (y - ay) / (by - ay) : bx + (fr - bx) * (y - by) / (ly - by), sh = (y - ay) % 2 < .5;
+      const sn = o.snow && t < .72 + _hs(Math.round(y * 2), 3) * .06; if (e > r) { F(s, r, y, e - r, .5, sn ? '#b4c2ea' : RF, sn ? 0 : sh ? -3 : -2); if (!sn) for (let q = r + (row % 2 ? 1 : 2); q < e; q += 2.5) F(s, q, y, .5, .5, RF, -3); }
+      F(s, l, y, r - l, .5, sn ? SN : RF, sn ? 0 : sh ? -1 : row % 2 ? 0 : 1); if (!sn) for (let q = l + (row % 2 ? 1.5 : 0); q < r; q += 3) F(s, q, y, .5, .5, RF, -2); F(s, r - .5, y, 1, .5, sn ? '#ffffff' : RF, sn ? 0 : 2); }
+    for (let i = 0; i <= bx - fr; i += .5) F(s, fr + i, ly - i / (bx - fr) * (ly - by), .5, 2, '#7a3a2a', -1); BV(s, fl, ly, fr - fl, 2, '#7a3a2a'); // карниз
+    BV(s, ax - 2.5, ay - 1, 5, 2, '#ffc83a'); F(s, ax - .5, ay - 3, 1, 2, '#ffc83a');
+  });
+};
+streetBin = function (g, x, base) {
+  const C = '#8e8c9c', D = 10; px3shade(g, x - 7, base, 14, D);
+  obj(g, x - 10, base - 26, 26, 27, s => {
+    px3(s, x, base, -7, 0, 0, 13, D, 16, C); for (let i = 0; i < 60; i++) F(s, x - 6.5 + _hs(i, 1, 57) * 12, base - 15 + _hs(i, 2, 57) * 14, .5, .5, C, _hs(i, 3, 57) < .5 ? 2 : -2); F(s, x - 5, base - 13, 9, .5, C, -2); F(s, x - 5, base - 3.5, 9, .5, C, 2); F(s, x - 5, base - 13, .5, 10, C, -2); F(s, x + 3.5, base - 13, .5, 10, C, 2); F(s, x - 7, base - 1.5, 13, 1.5, C, -3);
+    px3(s, x, base, -8, -1, 16, 15, D + 2, 2.5, C, 1); // крышка с круглым проёмом
+    for (let j = -1.5; j <= 1.5; j += .5) { const w = 4.5 * Math.sqrt(1 - (j / 2) ** 2), cx = x + 2.2 - j * .6; F(s, cx - w, base - 20.7 + j, w * 2, .5, '#1c1628'); if (j === 1.5) F(s, cx - w, base - 20.2 + j, w * 2, .5, C, 3); }
+  });
+};
+
+</script>
+<script>
 // ===== Движение: плавный шаг и бег, прыжок, дыхание, жесты в разговоре, отклик двора =====
 // тела для кадров строятся в той же сетке, что и остальные позы: ноги и руки рисуются кистью с общей обводкой
 const PXA = /^(?:[wsrnjy]\d|g[a-zA-Z]+\d)$/;
@@ -9975,7 +10383,7 @@ const PXC = {
   'Зима с Егором': { ic: 'snow', sc: () => rich(sceneWinter(), 'snow'), wt: 'snow', x: 420, cast: ['me', 'egor'], winter: true },
   'Весна': { ic: 'flower', sc: () => rich(sceneYard18({ day: true, mud: true }), 'day'), x: 480, cast: ['me', 'nastya', 'dasha', 'egor'], gap: 24 },
   'Дошик': { ic: 'cup', sc: () => rich(sceneHerHouse(), 'sunset'), x: 150, cast: ['nastya', 'dasha', 'me'] },
-  'Сейчас': { ic: 'heart', sc: () => rich(sceneTitle(), 'title'), x: 120, cast: [] },
+  'Сейчас': { ic: 'heart', sc: () => rich(sceneHomeWinter(), 'snow'), wt: 'snow', x: 300, cast: [] },
 };
 function pxcIcon(k) {
   const c = document.createElement('canvas'), M = PXC_ICON[k], C = PXC_COL[k]; c.width = c.height = 13; const g = c.getContext('2d'), P = { o: '#1a1024', a: C[0], b: C[1], c: C[2], y: k === 'heart' ? '#ffd0dc' : k === 'pipe' ? '#ffd35c' : k === 'cup' ? '#ffffff' : '#ffd35c', g: '#5aa84a' };
@@ -10839,10 +11247,6 @@ function pxKissBg(g) { // фон тем же крупным пикселем, ч
     for (let i = 0; i < p.length; i += 4) { let [R, G, B] = [p[i], p[i + 1], p[i + 2]]; const l = (R * .3 + G * .59 + B * .11) / 255, s = 1.34, w = clamp((l - .34) * 1.7, 0, 1), c2 = (l - .5) * 26; R = l * 255 + (R - l * 255) * s; G = l * 255 + (G - l * 255) * s; B = l * 255 + (B - l * 255) * s; p[i] = clamp(R + 40 * w + c2 + 6, 0, 255); p[i + 1] = clamp(G + 8 * w + c2 - 4, 0, 255); p[i + 2] = clamp(B - 16 * w + c2 + 26 * (1 - w), 0, 255); }
     for (let i = 0; i < p.length; i += 4) { const n = i / 4, x = n % 128, y = Math.floor(n / 128); if (grey0[i] === grey1[i] && grey0[i + 1] === grey1[i + 1] && grey0[i + 2] === grey1[i + 2]) continue; const l = p[i] * .33 + p[i + 1] * .5 + p[i + 2] * .17; p[i] += (l * 1.01 - p[i]) * .8; p[i + 1] += (l - p[i + 1]) * .8; p[i + 2] += (l * 1.04 - p[i + 2]) * .8; }
     c.putImageData(d, 0, 0);
-    // две белые тарелки из-под Дошика стопкой, с вилкой: мы только что доели. Рисуются после света, поэтому остаются белыми
-    R_(86, 57, 11, 1, '#241c34');
-    for (const y of [54, 51]) { R_(85, y - 1, 12, 3, HD_OUT); R_(86, y + 2, 10, 1, HD_OUT); R_(86, y, 10, 1, '#f8f6fa'); R_(87, y + 1, 8, 1, '#c8c8da'); R_(88, y + 2, 6, 1, '#8c8aa8'); }
-    R_(86, 49, 10, 1, HD_OUT); R_(86, 50, 10, 1, '#dcdae8'); R_(88, 50, 3, 1, '#e8b048'); R_(91, 48, 1, 2, '#b4b6cc'); R_(92, 46, 1, 2, '#e4e4f0');
   }
   g.save(); g.imageSmoothingEnabled = false; g.drawImage(_kissBg, 0, 0, 320, 180); g.restore();
 }
@@ -10925,11 +11329,14 @@ function pxKissPair(g, k, kissed, t, hug = 0) {
   pxPair(_kissC, k, kissed, t, null, 1, hug); pxKissLight(_kissC.getContext('2d'));
   g.save(); g.imageSmoothingEnabled = false; pxKissShadow(g); g.fillStyle = 'rgba(24,8,44,.5)'; g.fillRect(137, 125, 65, 2.5); g.fillRect(142, 140, 90, 2.5); g.drawImage(_kissC, 0, 0, 320, 180); g.restore();
 }
-// сердечки в том же мелком пикселе: блик, объём и обводка
+// сердечки той же рукой, что значки над головами: ровный контур, плоский цвет, блик и тень уступом. r — размер, a < 1 — сердечко тает и становится меньше
+const CN_HEART = ['.XX...XX.', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....'];
 const _cnHt = new Map();
 function cnHeart(g, x, y, r, a = 1) {
-  let c = _cnHt.get(r); if (!c) { const L = cnNew(r * 4 + 8, r * 4 + 8), m = r * 2 + 4, R0 = _ch('5a1040 8c1c48 c02c50 e84060 ff5c74 ff8a90 ffb8b0 ffe0d4 ffffff'); for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) { const u = (i + .5 - m) / r / 1.25, v = (m - j - .5) / r / 1.25 + .15, q = u * u + v * v - 1; if (q * q * q - u * u * v * v * v > 0) continue; let k = -u * .9 + v * 1.3; if (Math.hypot(u + .5, v - .55) < .24) k = 4; cnPut(L, i, j, _pvAt(R0, clamp(k, -2.5, 4))); } cnOutline(L); _cnHt.set(r, c = cnCanvas(L)); }
-  g.globalAlpha = a; g.drawImage(c, Q2(x) - c.width / 4, Q2(y) - c.height / 4, c.width / 2, c.height / 2); g.globalAlpha = 1;
+  if (a < .12) return; const z = r < 5 ? .5 : r < 7 ? 1 : 1.5, k = a < .4 ? Math.max(.5, z - .5) : z;
+  let c = _cnHt.get(k); if (!c) { const [q, s] = mkHD(9 * k + 2, 8 * k + 2), C = '#ff4d6d'; s.translate(1, 1); CN_HEART.forEach((row, j) => { for (let i = 0; i < 9; i++) if (row[i] === 'X') F(s, i * k, j * k, k, k, C, j === 0 ? 1 : row[i + 1] !== 'X' && i > 4 || j > 5 || (j > 3 && i > 5) ? -1 : 0); });
+    F(s, k, k, k, k, '#ffe4ea'); F(s, 2 * k, k, k, k, '#ffb8c6'); F(s, k, 2 * k, k, k, '#ffb8c6'); outlineHD(q, null, '#6a1034'); _cnHt.set(k, c = q); }
+  g.drawImage(c, Q2(x) - Q2(c.width / 4), Q2(y) - Q2(c.height / 4), c.width / 2, c.height / 2);
 }
 // Настя сидит у меня на коленях лицом ко мне: та же пара, что потом крупно, только в размере игры
 let _lapC = null;
@@ -10942,9 +11349,10 @@ function pxLap(g, a, cx) {
 async function sitOnLap(n, m) {
   const at = () => { m.draw = () => { }; m.tall = 33; m.noShadow = true; n.tall = 35; n.lap = true; n.z = 1; n.noShadow = true; n.x = m.x + 9; n.y = m.y - 1; n.draw = g => pxLap(g, n, cam); };
   if (skipTo != null) { at(); return; }
-  await settle(n, m.x + 17, m.y + 5, .4); n.pose = 'stand'; n.dir = -1; n.z = 1; await wait(.5); // встала рядом, лицом ко мне
-  n.pose = 'j2'; sfx('cloth'); const x0 = n.x, y0 = n.y; await wait(.12);
-  await animT(.36, k => { const q = k * k * (3 - 2 * k); n.x = x0 + (m.x + 10 - x0) * q; n.y = y0 + (m.y - y0) * q; n.lift = -Math.round(Math.sin(k * Math.PI) * 5); }); // приподнялась и мягко опустилась мне на колени
+  n.pose = 'stand'; n.dir = -1; n.z = 1; await wait(.35); // уже стоит рядом, лицом ко мне: садится прямо с этого места
+  const x0 = n.x, y0 = n.y; let st = -1; // один спокойный шаг на ступеньку ко мне
+  await animT(.62, k => { const q = k * k * (3 - 2 * k), f = Math.min(7, Math.floor(k * 8)); n.x = x0 + (m.x + 11 - x0) * q; n.y = y0 + (m.y + 1 - y0) * q; n.pose = 's' + f; if ((f >> 2) !== st) { st = f >> 2; sndStep(surfAt(n.x, n.y), { p: panAt(n.x), v: .7 }); } });
+  n.pose = 'stand'; await wait(.22); n.pose = 'j2'; sfx('cloth'); await wait(.2); // опускается мне на колени
   n.lift = 0; at(); await wait(.35); n.lapBlink = true; await wait(.12); n.lapBlink = false;
 }
 
@@ -11082,6 +11490,59 @@ function pxSeat(kind, dir, back, part) {
   };
 }
 const BKD = '#3a3450';
+
+</script>
+<script>
+// ===== Едим Дошик: вилка ныряет в тарелку, поднимает лапшу, лапша уходит в рот, потом жуём =====
+const EAT_T = 2.9; // один укус, секунды
+function eatStart(a, off = 0) { a.eat = { t: -off, n: 0, was: -1 }; a.hold = 'eat0'; a.gest = null; a.idle = false; }
+function eatStop(a) { a.eat = null; if (/^eat/.test(a.hold || '')) a.hold = 'eat4'; }
+frameHooks.add(dt => {
+  if (!scene || mode === 'mini') return;
+  for (const a of actors) { const e = a.eat; if (!e || a.hidden) continue;
+    if (dlg.speaker === pxId(a) && dlg.on && dlg.shown < dlg.full.length && (e.t % EAT_T) < .1) continue; // пока говорю, вилка ждёт над тарелкой
+    e.t += dt; if (e.t < 0) continue; const k = (e.t % EAT_T) / EAT_T, ph = k < .12 ? 0 : k < .3 ? 1 : k < .42 ? 2 : k < .62 ? 3 : 4;
+    if (ph !== e.was) { e.was = ph; if (ph === 1) sfx('tick', { v: .5, p: panAt(a.x) * .5 }); if (ph === 3) { sfx('noodles', { v: .55, p: panAt(a.x) * .5 }); e.n++; } if (ph === 4) a.hold = 'eat' + Math.min(3, Math.floor(e.n / 3)); } }
+});
+const _eatDraw = drawActor;
+drawActor = function (g, a, cx) {
+  if (!/^eat/.test(a.hold || '') || !a.eat || a.draw || a.isMoving || !/^(stand|sit|blink)$/.test(a.pose)) return _eatDraw(g, a, cx);
+  const x = Math.round((a.x - cx) * 2) / 2, d = a.dir, sit = a.pose === 'sit', y = Math.round(a.y), up = sit ? 3 : 0, Y = y + up, e = a.eat, S = k => k * k * (3 - 2 * k), L = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  if (!a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
+  const k = e ? Math.max(0, e.t % EAT_T) / EAT_T : 0, talk = pxTalking(a), lv = +a.hold[3];
+  // ключевые точки от середины героя: кисть и зубцы вилки. Рука короткая, как в обычной стойке: кисть не уходит дальше края тарелки
+  const HOV = [[4, -10.5], [6.5, -10]], DIP = [[4.2, -10], [6.5, -8.5 + Math.min(2, lv) * .5]], UP = [[4, -10.5], [6, -12.5]], MTH = [[4.5, -9.5], [3.2, -12.5]];
+  let A, B, q, face = '', str = 0, slurp = 0;
+  if (!e || e.t < 0) { A = B = HOV; q = 0; } else if (k < .12) { A = HOV; B = DIP; q = S(k / .12); } else if (k < .2) { A = B = DIP; q = 0; } // накрутили
+  else if (k < .32) { A = DIP; B = UP; q = S((k - .2) / .12); str = 1; } else if (k < .42) { A = UP; B = MTH; q = S((k - .32) / .1); str = 1; face = 'o'; }
+  else if (k < .62) { A = B = MTH; q = 0; str = 1; slurp = (k - .42) / .2; face = 'o'; } // втягиваю лапшу
+  else { A = MTH; B = HOV; q = S(Math.min(1, (k - .62) / .1)); face = Math.floor((k - .62) * EAT_T * 5) % 2 ? 'c' : ''; } // жую
+  if (talk) face = Math.floor(T * 9) % 2 === 0 ? 'o' : '';
+  const emo = pxEmo(a), blink = !face && (T + pxId(a).length) % 3.6 < .14 ? 'b' : '', f = face || blink;
+  drawMan(g, a.look, (sit ? 'sit' : 'stand') + '+eatb' + (f || emo ? '~' + f + (emo && !(face === 'o' && !talk) ? '~' + emo : '') : ''), d, x - 9, Y - 27, 1);
+  // дальняя рука согнута в локте и держит тарелку снизу, тарелка у груди
+  const PX = x + d * 6.5, PY = Y - 8; pxLimb(g, [[x + d * 2, Y - 8.5], [x + d * 3, Y - 6.5], [x + d * 5, Y - 5.5]], a.look); eatPlate(g, PX, PY, lv);
+  const [hx, hy] = L(A[0], B[0], q), [tx, ty] = L(A[1], B[1], q), H = [x + d * hx, Y + hy], Z = [x + d * tx, Y + ty];
+  if (str && lv < 4) { // лапша свисает с вилки волнистыми нитями и укорачивается, когда её втягивают
+    const len = (k < .32 ? Math.min(4.5, 1 + q * 4.5) : 4.5) * (1 - slurp); for (const o of [1, 0]) for (const i of [-1, 0, 1]) for (let v = 0; v < len - Math.abs(i) * .5; v += .5) { const X = Z[0] + i + Math.sin(v * 1.8 + T * 9 + i * 2) * .4, V = Z[1] + v; if (o) F(g, X - .5, V, 1.5, 1, '#b87a2c'); else F(g, X, V, .5, .5, i ? '#ffd868' : '#ffeeb0'); } }
+  // вилка
+  for (const o of [1, 0]) for (let i = 0; i <= 10; i++) { const u = i / 10, X = Q2(H[0] + (Z[0] - H[0]) * u), V = Q2(H[1] + (Z[1] - H[1]) * u); if (o) F(g, X - .5, V - .5, 1.5, 1.5, HD_OUT); else F(g, X, V, .5, .5, u > .7 ? '#ffffff' : '#c8d0e4'); }
+  // ближняя рука: плечо, согнутый локоть у бока, кисть держит вилку
+  pxLimb(g, [[x - d * 2.5, Y - 8.5], [x + d * (hx - 2.5) * .5 - d * .5, Y + (hy - 8.5) / 2 + 2], H], a.look);
+};
+// белая глубокая тарелка с лапшой: середина и верхний край, lv — сколько уже съедено
+function eatPlate(g, cx, top, lv) {
+  const R = (a, b, w, h, c) => F(g, cx + a / 2, top + b / 2, w / 2, h / 2, c), o = HD_OUT;
+  R(-7, -1, 14, 4, o); R(-6, 2, 12, 2, o); R(-4, 4, 8, 1, o); if (lv < 3) R(-5, -4 + lv, 10, 4, o);
+  if (lv < 4) R(-4, -3 + Math.min(2, lv), 8, 3 - Math.min(2, lv), '#f0b83c'); if (lv < 3) R(-3, -3 + lv, 6, 1, '#ffd868'); for (const [a, b] of [[-3, -2], [0, -2], [2, -1], [-1, -1]]) if (b >= lv - 3 && lv < 3) R(a, b, 2, 1, '#ffe698'); if (lv < 2) { R(-2, -2 + lv, 1, 1, '#5aa84a'); R(2, -2 + lv, 1, 1, '#e0543c'); } if (lv === 4) R(-5, -1, 10, 1, '#c8ccdc');
+  R(-6, 0, 12, 1, '#ffffff'); R(-6, 1, 12, 1, '#eceef6'); R(-5, 2, 10, 1, '#d8dcea'); R(-3, 3, 6, 1, '#b4bad0');
+}
+// пар над горячей тарелкой
+function eatSteam(g, cx) { for (const a of actors) { if (a.hidden || !(a.hold === 'plate' || /^eat[012]$/.test(a.hold || ''))) continue; const x = a.x - cx + a.dir * 6.5, y = a.y - 10 + (a.pose === 'sit' ? 3 : 0); for (let i = 0; i < 3; i++) { const u = (T * .45 + i / 3 + a.x * .13) % 1; g.fillStyle = `rgba(255,250,240,${(.42 * Math.sin(u * Math.PI)).toFixed(2)})`; g.fillRect(Q2(x + (i - 1) * 2 + Math.sin(u * 6 + i) * 1.2), Q2(y - u * 9), 1, 1.5); } } }
+// доел: подходит и отдаёт пустую тарелку, хозяйка ставит её под свою
+async function eatGive(a, to) { eatStop(a); if (Math.abs(a.x - to.x) > 24) await walkTo(a, to.x + (a.x < to.x ? -20 : 20), 46); face(a, to); await wait(.2); a.hold = null; sfx('clunk', { v: .6, p: panAt(to.x) * .5 }); await wait(.25); }
+// крупный план: та же картинка вдвое крупнее, ровными пикселями. z.k — от 0 до 1
+function eatZoom(z) { return g => { if (z.k <= 0) return; const c = g.canvas, q = c.width / W, s = 1 + z.k, w = W / s, h = H / s, x = clamp((z.x - w / 2) * z.k, 0, W - w), y = clamp(z.y * z.k, 0, H - h), e = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; if (!z.c) z.c = document.createElement('canvas'); if (z.c.width !== c.width) { z.c.width = c.width; z.c.height = c.height; } z.c.getContext('2d').drawImage(c, 0, 0); g.drawImage(z.c, Q2(x) * q, Q2(y) * q, w * q, h * q, 0, 0, W, H); g.imageSmoothingEnabled = e; }; }
 
 </script>
 <script>
@@ -11517,7 +11978,7 @@ async function ch2() {
     const row = ['nastya', 'dasha', 'fedya', 'ksyusha', 'tema', 'vlad'].map(A).filter(Boolean), X = Math.min(1000, Math.max(...row.map(a => a.x)));
     row.forEach((a, i) => { a.x = X - i * 19; a.y = GROUND + (i ? 0 : 2); a.follow = null; a.tx = null; a.moving = false; a.hidden = false; a.dir = 1; });
   }
-  me.x = 1200 + SHOP_DX; danik.x = 1184 + SHOP_DX; me.dir = -1; danik.follow = 'me'; danik.gap = 18; me.alpha = danik.alpha = null; if (scene.doors) scene.doors = {};
+  me.x = SHOP_X - 8; danik.x = SHOP_X - 24; me.dir = -1; danik.follow = 'me'; danik.gap = 18; me.alpha = danik.alpha = null; if (scene.doors) scene.doors = {};
   await fade(0, false, 0.4);
   await talk([['Даник', 'Холодная хоть?'], ['Я', 'Ледяная.', 'happy']]);
   objective('Возвращайся к компании ←');
@@ -11575,7 +12036,13 @@ async function ch2() {
         toast('Шух!', 0.3);
       }
       objective(null);
-      hat.tree = false; leafFall(8); await fly(HX + 6, HAT_Y + 2, fed.x, fed.y - 27, 0.6, 6); sfx('cloth');
+      // шапка падает, я ловлю её обеими руками, несу Феде и отдаю из рук в руки
+      hat.tree = false; hat.tilt = 0; leafFall(8); me.act = null; me.dir = Math.sign(HX + 6 - me.x) || 1; await fly(HX + 6, HAT_Y + 2, ...hands(me), 0.7, 4); hat.by = me; sfx('cloth'); emote(me, 'note', 1); await wait(0.6);
+      const carry = () => { if (hat.by === me) [hat.x, hat.y] = hands(me); }; frameHooks.add(carry);
+      const toF = Math.sign(fed.x - me.x) || 1; if (danik) { danik.follow = null; danik.idle = false; walkTo(danik, clamp(me.x - toF * 22, 14, scene.w - 14), 60).then(() => face(danik, me)); }
+      me.dir = toF; await walkTo(fed, me.x + toF * 17, 60); face(me, fed); face(fed, me); await wait(0.25); frameHooks.delete(carry);
+      await say('Я', 'Держи, Федь. Поймал.', 'happy'); closeDlg(); hat.by = null; await fly(...hands(me), ...hands(fed), 0.25, 2); hat.by = fed; sfx('cloth'); await wait(0.5);
+      hat.by = null; await fly(...hands(fed), fed.x, fed.y - 27, 0.3, 3); sfx('cloth');
       hat.on = false; fed.look = FEDYA_HAT; itemHook = null; sfx('good');
       await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh']]);
     }
@@ -11599,11 +12066,14 @@ async function hideRound2(me, danik) {
     ['Влад', 'Считаем до тридцати. Прячьтесь, пока добрые.', 'smirk'],
   ]);
   // водящие уходят считать, остальные разбегаются
-  const podX = 163, away = 1, run = podX > me.x + 60 ? -1 : 1; // тамбур пацанов в 7-м подъезде
+  // водящие отворачиваются и считают рядом, остальные убегают прятаться во двор, к горке и беседке: к школе никто не бежит, камера стоит на мне
+  const podX = 163, away = 1, run = me.x > 240 ? -1 : 1; // тамбур пацанов в 7-м подъезде
   for (const a of actors) { if (a.id !== 'me') { a.follow = null; a.idle = false; a.y = GROUND; } }
-  for (const [a, q] of [[ks, 0], [vl, 18]]) walkTo(a, me.x + run * (230 + q), 60); // считать уходят в другую сторону
-  others.forEach((a, i) => walkTo(a, me.x + run * (270 + i * 40), 95).then(() => { a.hidden = true; }));
-  await wait(0.9);
+  const side = me.x > podX || me.x < 90 ? 1 : -1, wall = me.x + side * 84;
+  [vl, ks].forEach((a, i) => walkTo(a, clamp(clamp(wall + side * i * 22, me.x - 142, me.x + 142), 14, scene.w - 14), 60).then(() => { a.dir = side; }));
+  others.forEach((a, i) => walkTo(a, clamp(me.x + run * (205 + i * 26), 14, 850), 95).then(() => { a.hidden = true; }));
+  // Федя и Даник остаются по бокам от меня и шепчут
+  await Promise.all([walkTo(danik, clamp(me.x + side * 19, 14, scene.w - 14), 70), walkTo(fed, clamp(me.x - side * 19, 14, scene.w - 14), 85), wait(1.4)]);
   face(fed, me); face(danik, me); face(me, fed);
   await talk([
     ['Федя', 'Пс. Новенький. Есть та самая нычка.', 'smirk'],
@@ -11821,8 +12291,8 @@ async function ch3() {
   objective(null);
   // вся компания собирается у сетки: наша команда слева, соперники справа
   await fade(1, false, 0.3);
-  { const bx = me.x; me.dir = 1;
-    [['nastya', -16, 1], ['ksyusha', -32, 1], ['brother', -48, 1], ['danik', 24, -1], ['vlad', 40, -1], ['tema', 56, -1], ['dasha', 72, -1], ['fedya', 88, -1]].forEach(([id, dx, dr]) => { const q = A(id); if (!q) return; q.follow = null; q.idle = false; q.tx = null; q.pose = 'stand'; q.x = bx + dx; q.dir = dr; q.hidden = false; q.y = GROUND + (dx % 3) - 1; }); }
+  { const bx = 176; me.x = bx; me.dir = 1; // сетка стоит между командами: никто не заходит на чужую половину
+    [['nastya', -18, 1], ['ksyusha', -36, 1], ['brother', -54, 1], ['danik', 64, -1], ['vlad', 81, -1], ['tema', 98, -1], ['dasha', 115, -1], ['fedya', 132, -1]].forEach(([id, dx, dr]) => { const q = A(id); if (!q) return; q.follow = null; q.idle = false; q.tx = null; q.pose = 'stand'; q.x = bx + dx; q.dir = dr; q.hidden = false; q.y = GROUND + (dx % 3) - 1; }); }
   await fade(0, false, 0.3);
   await talk([['Данила', 'А можно я тоже?', 'shy'], ['Федя', 'Конечно! Нам как раз не хватало человека.'], ['Ксюша', 'Тогда ты с нами: я, Настя, Андрей и ты — против них.', 'happy'], ['Федя', 'Готовьтесь проигрывать!', 'smirk'], ['Тёма', 'Сегодня без пощады. Я подаю!', 'smirk']]);
   music('game');
@@ -12062,9 +12532,9 @@ async function yorikScene() {
   await talk([
     [null, 'В начале осени мы с Настей встретились вдвоём. Мы тогда ещё не встречались.'],
     ['Настя', 'Пойдём ко мне на этаж. Я кое-кого тебе покажу.', 'happy'],
+    ['Я', 'Пойдём.', 'happy'],
   ]);
   objective('← Иди к её подъезду');
-  banter([['nastya', 'Только не шуми, он пугливый.']]);
   await explore({ targets: ['door'] });
   objective(null);
   n.follow = null; A('me') && (A('me').moving = false);
@@ -12784,8 +13254,8 @@ async function mudScene() {
   await fade(1, false, 0.4); closeDlg();
   setScene(rich(sceneYard18({ day: true, mud: true }), 'day'), 1000 + SHOP_DX);
   scene.tint = 'rgba(255,170,90,.10)';
-  const hm = addActor('me', WET, 1180 + SHOP_DX, { dir: -1 });
-  addActor('egor', LOOKS.egor, 1200 + SHOP_DX, { dir: -1, follow: 'me', gap: 16 });
+  const hm = addActor('me', WET, SHOP_X - 22, { dir: -1 });
+  addActor('egor', LOOKS.egor, SHOP_X - 4, { dir: -1, follow: 'me', gap: 16 });
   await fade(0, false, 0.4);
   const drip = setInterval(() => { if (!hm.hidden) { emote(hm, 'sweat', 0.6); sfx('drip', { p: panAt(hm.x) }); } }, 1200);
   objective('Иди домой ←');
@@ -12888,17 +13358,40 @@ async function ch6() {
   await walkTo(n, 204, 48); face(n, m); face(d, m);
   emote(m, 'note', 1.5); emote(d, 'note', 1.5);
   music('love');
-  sfx('noodles', { d: .5 }); sfx('noodles', { d: 1.7, v: .7, p: .4 }); await talk([
-    [null, 'Мы ели прямо на лестничной площадке. Это был самый вкусный Дошик в моей жизни.'],
+  // едим все втроём и болтаем
+  const zm = { k: 0, x: 169, y: 46 }, zoom = eatZoom(zm);
+  eatStart(d, .2); eatStart(m, 1.1); eatStart(n, 2);
+  overlayHook = (g, cx) => { eatSteam(g, cx); zoom(g); };
+  await animT(.9, k => { zm.k = k * k * (3 - 2 * k); }); await wait(1.6);
+  await talk([[null, 'Мы ели прямо на лестничной площадке. Это был самый вкусный Дошик в моей жизни.']]);
+  await wait(1.2);
+  await talk([
+    ['Даша', 'М-м-м… Горячо! Но остановиться я не могу.', 'happy'],
+    ['Настя', 'Я же говорила: осторожно. Подуй сначала.', 'smirk'],
+    ['Я', 'У меня лапша длиннее, чем эта лестница.', 'smirk'],
+    ['Настя', 'Ха-ха, не смеши, я сейчас подавлюсь!', 'laugh'],
+  ]);
+  await wait(2.4);
+  await talk([
+    ['Даша', 'Кто доест последним, тот моет тарелки!', 'smirk'],
+    ['Я', 'Тогда я ускоряюсь.', 'wow'],
+    ['Настя', 'Тарелки мои, так что мыть всё равно мне.', 'smirk'],
+  ]);
+  await wait(3); eatStop(d); sfx('cloth');
+  await talk([
     ['Даша', 'Всё, мне мама звонит. Я домой. Пока!'],
     ['Настя', 'Пока!'],
   ]);
-  m.hold = null; n.hold = null; d.hold = null;
-  closeDlg();
+  closeDlg(); await animT(.7, k => { zm.k = 1 - k * k * (3 - 2 * k); });
+  await eatGive(d, n); // пустую тарелку отдаёт хозяйке
   await walkTo(d, 151, 60); sfx('door_metal', { d: 3.6, v: .35, far: 900 }); await stairsWalk(d, 1); d.hidden = true; // спускается по лестнице вниз
-  await wait(0.6);
-  await talk([[null, 'Мы остались вдвоём. Настя подошла и встала рядом.']]);
-  await walkTo(n, m.x + 22, 40); face(n, m);
+  await wait(1.6);
+  await talk([[null, 'Мы остались вдвоём и доели.']]);
+  closeDlg(); eatStop(m); eatStop(n); await wait(.3); await walkTo(n, m.x + 22, 44); await eatGive(m, n); overlayHook = null;
+  // пустые тарелки Настя сразу уносит домой, на площадке ничего не остаётся
+  await walkTo(n, 254, 58); await goInto('stairs', n); sfx('clunk', { v: .35, d: .3 }); n.hold = null; await wait(1); await comeOut('stairs', n);
+  await talk([[null, 'Настя подошла и встала рядом.']]);
+  await walkTo(n, m.x + 24, 40); face(n, m);
   await talk([
     ['Настя', 'Вкусный был Дошик, правда?', 'happy'],
     ['Я', 'Лучший. Особенно когда голодный.', 'happy'],
@@ -12917,7 +13410,6 @@ async function ch6() {
   m.pose = 'sitdown';
   await talk([[null, 'Я сам не заметил, как опустил голову.']]);
   await wait(0.6);
-  await walkTo(n, 152, 40);
   await sitOnLap(n, m); // садится ко мне на колени и поворачивается ко мне
   sfx('heart'); emote(m, '!', 1.8);
   await talk([[null, 'И в один неожиданный момент она просто села ко мне на колени. Лицом ко мне.']]);
@@ -12954,18 +13446,18 @@ async function epilogue() {
   setScene(rich(sceneMyRoomPix(), 'myroom'), 0);
   // сначала оба смотрят в монитор (спиной к нам), потом поворачиваются друг к другу
   const n = addActor('nastya', LOOKS.nastya, 163.5, { dir: -1, idle: false, y: 163.5, pose: 'sitback' }), me = addActor('me', LOOKS.me, 96, { dir: 1, idle: false, y: 163.5, pose: 'sitback' });
-  let hugging = false;
+  let hugging = false; n.tall = me.tall = 90; // стрелка говорящего над макушкой
   // стул за спиной героя, а когда герой сидит спиной к нам — перед ним
   const seated = kind => (g, x, y) => {
     const a = kind === 'office' ? n : me, back = a.pose === 'sitback';
-    if (!back) pixDrawChair(g, kind, x, 166.5);
+    if (!back) pixDrawChair(g, kind, x, 166.5, 1);
     hdDraw(g, a, x, y);
     if (back) pixDrawChair(g, kind, x, 166.5);
   };
   n.draw = (g, x, y) => { if (!hugging) seated('office')(g, x, y); };
   me.draw = (g, x, y) => {
     if (!hugging) return seated('teal')(g, x, y);
-    pixDrawChair(g, 'office', n.x, 166.5); pixDrawChair(g, 'teal', x, 166.5);
+    pixDrawChair(g, 'office', n.x, 166.5, 1); pixDrawChair(g, 'teal', x, 166.5, 1);
     hdDraw(g, { id: 'nastya', pose: 'hug~b~happy', dir: -1, isMoving: false }, 138, 165);
     hdDraw(g, { id: 'me', pose: 'hug~b~happy', dir: 1, isMoving: false }, 117, 165);
   };
@@ -13009,6 +13501,7 @@ async function epilogue() {
 }
 
 // ---------- Финал ----------
+const sceneBlack = () => { const [layer, g] = mk(320, 180); g.fillStyle = '#160f24'; g.fillRect(0, 0, 320, 180); return { w: 320, ground: 162, noFx: true, layer, front: null, things: [], dark: 0, tint: null, lights: [], sky() {}, weather: null, anim: null }; };
 async function finale() {
   const L = $('letter');
   L.innerHTML = '';
@@ -13016,7 +13509,7 @@ async function finale() {
   add('div', 't', 'Так начались наши отношения.');
   add('p', '', 'Длиной уже почти 6 лет.');
   L.classList.add('on');
-  setScene(rich(sceneTitle(), 'title')); mode = 'blank';
+  setScene(sceneBlack()); mode = 'blank'; // под письмом темнота, а не меню
   await fade(0, true, 1.2);
   await waitPress(6);
   L.innerHTML = '';
