@@ -1499,7 +1499,7 @@ function updateActors(dt) {
         a.idleT = 2.5 + Math.random() * 4;
         const r = Math.random();
         if (r < 0.45) a.dir = -a.dir;
-        else if (r < 0.65) { a.tx = a.x + (Math.random() < 0.5 ? -4 : 4); a.spd = 18; }
+        else if (r < 0.65) { if (a.homeX == null || Math.abs(a.x - a.homeX) > 9) a.homeX = a.x; a.tx = a.homeX + (a.x > a.homeX ? -2.5 : 2.5); a.spd = 18; } // переминается вокруг своего места, а не уползает к соседям
         else if (r < 0.85) a.idlePose = ['stand', 'phone', 'cross'][Math.floor(Math.random() * 3)];
       }
     }
@@ -2934,7 +2934,7 @@ function sceneHome(o = {}) {
       bigTree(g, 470, 160, o.leaf || '#4f8f3a', { seed: 17, h: 72, hang: true, clear: [478, 520, 90] });
       // беседка у моего дома
       gazebo(g, 520, 162);
-      if (nt) { lamps.push(lamp(g, 300, 162, LAMP_H), lamp(g, 440, 162, LAMP_H), lamp(g, 560, 162, LAMP_H)); }
+      if (nt) { lamps.push(lamp(g, 300, 162, LAMP_H), lamp(g, 398, 162, LAMP_H), lamp(g, 590, 162, LAMP_H)); }
       // дальше — двор 18-го дома, школа, Виталюр; в сценах у беседки (own) двор только мой
       if (!o.own) { g.save(); g.translate(600, 0); yardDraw(g, !nt, lamps); g.restore(); }
       else {
@@ -3400,7 +3400,7 @@ function sceneToHill() {
       R(g, 0, 140, 860, 40, '#e9eff7');
       for (let i = 0; i < 300; i++) { const x = (i * 71) % 860; R(g, x, 142 + (i * 13) % 38, 2, 1, i % 2 ? '#d3dceb' : '#ffffff'); }
       R(g, 0, 150, 860, 12, '#d9e1ed'); for (let x = 0; x < 860; x += 9) R(g, x, 155, 3, 1, '#c4cede');
-      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff');
+      bareTree(g, 40, 153, 48, { snow: true }); bareTree(g, 300, 153, 50, { snow: true });
       gazebo(g, 340, 162); R(g, 335, 133, 50, 2, '#ffffff');
       bench(g, 420, 162, '#5a3a2a'); R(g, 418, 147, 22, 1, '#fff');
       // дорога
@@ -5016,19 +5016,6 @@ const PX_HEAD = {
     '.........oSSsssssssssSSo....',
     '..........ooSSSSSSSSSoo.....'],
 };
-// кудри: силуэт с завитками по краю, внутри прядки-пружинки от макушки
-PX_HEAD.curly = (() => {
-  const A = PX_HEAD.curly.map(r => r.split('')), face = c => 'spwWeEinmSb'.includes(c), S = ['......oo..ooo..oo...........', '....oohhoohhhoohhooo........', '...ohhhhhhhhhhhhhhhhoo......', '..ohhhhhhhhhhhhhhhhhhho.oo..', '..ohhhhhhhhhhhhhhhhhhhhohho.', '.ohhhhhhhhhhhhhhhhhhhhhhhhho', '.ohhhhhhhhhhhhhhhhhhhhhhhho.', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', '.ohhhhhhhhhhhhhhhhhhhhhhhho.', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', 'ohhhhhhhhhhhhhhhhhhhhhhhhhdo', '.ohhhhhhhhhhhdhhhhdhhhhdhho.', 'ohhhhhhhhhhhdsdhhdssdhdsdhdo', 'ohhhhhhhdhdhssdhhdsssddssdho', '.ohhhhhhhdhdsppppssssssppppo', '.ohhhhhhhhdspwWeEpssssWeEpSo', '.ohhhhhhhhdsswEEEssssswEESSo', '..ohhhhhhhdsswEeisssssEeiSSo', '...ohhohhddssieessssssieeSo.', '....oo.ooodsssssssssnssssSo.'].map(r => r.split(''));
-  const M = A.map((r, y) => (y < S.length ? S[y] : r).slice()), was = M.map(r => r.slice());
-  // локоны-пружинки внахлёст: светлый виток, тёмный промежуток, между прядями тень
-  for (let y = 0; y < S.length; y++) for (let x = 0; x < 28; x++) if (was[y][x] === 'h') M[y][x] = 'd';
-  const L = [[14, 5, 3, 21, -2, 0], [16, 5, 26, 17, 1.5, .5], [14, 4, 1, 14, -2, .4], [13, 4, 7, 20, -1, .7], [17, 3, 27, 9, 1, .2], [12, 3, 1, 7, -1, .1], [14, 3, 5, 1, -.6, .6], [15, 2, 22, 3, .6, .3], [14, 3, 8, 15, -1.6, .2], [17, 3, 23, 14, 1.4, .7], [15, 2, 13, 14, -1, .5], [17, 2, 18, 13, .8, 0]];
-  for (const [x0, y0, x1, y1, bow, ph] of L) { const n = 40, len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len, pt = [];
-    for (let i = 0; i <= n; i++) { const t = i / n, b = Math.sin(t * Math.PI) * bow; pt.push([x0 + (x1 - x0) * t + b, y0 + (y1 - y0) * t]); }
-    for (let y = 0; y < S.length; y++) for (let x = 0; x < 28; x++) { if (was[y][x] !== 'h') continue; let bd = 9, bi = 0; pt.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; bi = i; } }); if (bi === 0 && bd > 1) continue; const sd = (x - pt[bi][0]) * uy - (y - pt[bi][1]) * ux, f0 = (bi / n * len + sd * .8) / 4.2 + ph, f = f0 - Math.floor(f0), r = 2 + (f > .3 && f < .9 ? .55 : -.2); if (bd > r) continue;
-      M[y][x] = f < .22 || bd > r - .55 && sd < 0 && f < .5 ? 'd' : f > .45 && f < .8 && sd > -1.4 && sd < 1.3 ? (y > 1 && y < 6 && x < 15 && x > 6 ? 'I' : 'H') : 'h'; } }
-  return M.map(r => r.join(''));
-})();
 // брат: волосы прилегают к голове, почти без объёма, чёлка вправо
 PX_HEAD.flat = ['............................',
   '............................',
@@ -5261,7 +5248,7 @@ function pxSprite(L, pose, dir) {
     if (m === 'top' && (mat(x - 1, y) === 'arm' || mat(x - 2, y) === 'arm') && x > 16) k -= .9;
     if (m === 'hair' && !hd) k -= 1;
     if (m === 'skin' || (m === 'arm' && M.arm === M.skin)) k = Math.max(-2, k);
-    if (m === 'hair') k += hairK + (sty === 'curly' ? .5 + (ch === 'd' ? -.7 : 0) : (_rv(x * .95 + y * .1 + 20, y / 6 + 9, 31) - .5) * 2.2); else if (m !== 'skin' && m !== 'shoe') k += (_rv(x * .6 + 11, y * .3 + x * .1 + 5, 32) - .5) * 1.3 + (clothK.test(M[m]) ? .5 : 0);
+    if (m === 'hair') k += hairK + ((_rv(x * .95 + y * .1 + 20, y / 6 + 9, 31) - .5) * 2.2); else if (m !== 'skin' && m !== 'shoe') k += (_rv(x * .6 + 11, y * .3 + x * .1 + 5, 32) - .5) * 1.3 + (clothK.test(M[m]) ? .5 : 0);
     let col = _pxRich(M[m === 'arm' ? 'arm' : m], k);
     // кромка: справа холодный отсвет неба, слева сверху тёплый
     const edge = (xx, yy) => !filled(xx, yy) || (Lg[yy][xx] === 'o' && !filled(xx * 2 - x, yy * 2 - y));
@@ -6044,7 +6031,7 @@ toyItem = function (g, kind, x, y, c) {
 function pxFront(g, d, draw, sh = []) { g.save(); g.translate(0, d); for (const [x, w] of sh) for (let i = 0; i < 3; i += .5) F(g, x + i, 139.5 + i * .5, w, .5, 'rgba(20,8,40,.13)'); draw(); g.restore(); }
 sceneToyShop = function () {
   const sc = makeScene({
-    w: 560, skyTop: '#f6ecd8', skyBot: '#f6ecd8', dark: .04, things: [{ id: 'balloons', x: 270, h: 50 }, { id: 'kassa', x: 512, h: 34 }],
+    w: 560, skyTop: '#f6ecd8', skyBot: '#f6ecd8', dark: .04, things: [{ id: 'balloons', x: 270, h: 50 }, { id: 'kassa', x: 460, h: 34 }],
     draw: g => {
       pxWall(g, 0, 0, 560, 140, '#f0c49a', [[90, 70, 120, 90], [300, 80, 130, 90], [480, 70, 110, 90]]);
       for (let x = 0; x < 560; x += 16) { F(g, x, 48, 5, 90, '#f0c49a', 1); F(g, x, 48, .5, 90, '#f0c49a', 2); F(g, x + 5, 48, .5, 90, '#f0c49a', -1); if ((x / 16) % 2) for (let y = 60; y < 128; y += 22) { F(g, x + 9.5, y, 3, 1, '#ff9a7a'); F(g, x + 10.5, y - 1, 1, 3, '#ff9a7a'); } }
@@ -6166,7 +6153,7 @@ function typoRoom(g) {
 // ---------- типография внутри ----------
 sceneTypo = function () {
   const sc = makeScene({
-    w: 560, skyTop: '#e8e4dc', skyBot: '#e8e4dc', dark: .02, things: [{ id: 'printer', x: 270, h: 56 }, { id: 'kassa', x: 512, h: 34 }],
+    w: 560, skyTop: '#e8e4dc', skyBot: '#e8e4dc', dark: .02, things: [{ id: 'printer', x: 270, h: 56 }, { id: 'kassa', x: 488, h: 34 }],
     draw: g => {
       pxWall(g, 0, 0, 560, 140, '#d8562c', [[130, 66, 190, 92], [430, 66, 190, 92]]);
       F(g, 0, 0, 560, 22, '#d8d4e4'); for (let x = 0; x < 560; x += 20) { F(g, x, 0, .5, 22, '#d8d4e4', -2); F(g, x + .5, 0, .5, 22, '#d8d4e4', 1); } for (const y of [7, 15]) F(g, 0, y, 560, .5, '#d8d4e4', -2); obj(g, -2, 21, 564, 4, s => BV(s, -2, 22, 564, 3, '#b0a8c0'));
@@ -6236,7 +6223,7 @@ sceneShopIn = function (o = {}) {
   return sc;
 };
 // ---------- класс ----------
-sceneClass = function () {
+sceneClass = function (o = {}) {
   const sc = makeScene({
     w: 320, skyTop: '#e8e2d0', skyBot: '#e8e2d0', dark: .04, things: [{ id: 'desk', x: 299, h: 30 }],
     draw: g => {
@@ -6245,7 +6232,7 @@ sceneClass = function () {
       // свет из окон на полу
       g.fillStyle = 'rgba(255,240,170,.20)'; for (const wx of [186, 242]) { g.beginPath(); g.moveTo(wx + 14, 140); g.lineTo(wx + 52, 140); g.lineTo(wx + 22, 180); g.lineTo(wx - 26, 180); g.fill(); }
       obj(g, 37, 27, 146, 72, s => { BV(s, 39, 29, 142, 64, '#a8623a'); F(s, 43, 33, 134, 56, '#2f6a50'); F(s, 43, 33, 134, 1, '#2f6a50', -2); F(s, 43, 33, 1, 56, '#2f6a50', -2); for (let i = 0; i < 26; i++) F(s, 46 + _hs(i, 1) * 120, 36 + _hs(i, 2) * 48, 5 + _hs(i, 3) * 9, .5, '#2f6a50', 1); F(s, 110, 33, .5, 56, '#2f6a50', -2); BV(s, 41, 91, 138, 3.5, '#c87a44'); F(s, 60, 89.5, 6, 1.5, '#ffffff'); F(s, 70, 89.5, 4, 1.5, '#ff9ab8'); BV(s, 150, 88, 9, 3, '#e8b04a'); });
-      text(g, '7 x 8 = ?', 58, 56, '#ffffff', 8); F(g, 58, 64, 60, .5, '#cfe8d8'); text(g, 'Таблица умножения', 58, 80, '#fff0a8', 8); circ(g, 158, 50, 6, '#cfe8d8'); circ(g, 158, 50, 5, '#2f6a50'); F(g, 154, 50, 9, .5, '#cfe8d8');
+      text(g, o.second ? 'Сентябрь' : '7 x 8 = ?', 58, 56, '#ffffff', 8); F(g, 58, 64, 60, .5, '#cfe8d8'); text(g, o.second ? 'Как я провёл лето' : 'Таблица умножения', 58, 80, '#fff0a8', 8); circ(g, 158, 50, 6, '#cfe8d8'); circ(g, 158, 50, 5, '#2f6a50'); F(g, 154, 50, 9, .5, '#cfe8d8');
       for (const wx of [200, 256]) obj(g, wx - 4, 18, 56, 71, s => { BV(s, wx, 21, 48, 63, '#f4ecf4'); F(s, wx + 3, 24, 42, 57, '#74baf0'); F(s, wx + 3, 24, 42, 14, '#74baf0', 1); F(s, wx + 3, 66, 42, 15, '#5aa85a'); for (let i = 0; i < 5; i++) circ(s, wx + 7 + i * 8, 65 + (i % 2) * 2, 5, i % 2 ? '#4f9a4c' : '#66b45c'); F(s, wx + 3, 81, 42, 3, '#f4ecf4'); circ(s, wx + 13, 34, 3, '#ffffff'); circ(s, wx + 18, 33, 4, '#ffffff'); F(s, wx + 9, 35, 14, 2.5, '#ffffff'); BV(s, wx + 22.5, 24, 3, 57, '#f4ecf4'); BV(s, wx + 3, 48, 42, 2.5, '#f4ecf4'); for (let i = 0; i < 12; i += .5) { F(s, wx + 40 - i * .5, 53 + i, 1.5, .5, '#e0f4ff'); } for (const cx of [wx - 1, wx + 40]) for (let i = 0; i < 9; i += 1.5) F(s, cx + i, 21, 1.5, 44 - Math.abs(i - 4) * 1.2, '#ff9a5a', (i / 1.5) % 2 ? 0 : -1); BV(s, wx - 3, 19, 54, 2.5, '#8a5434'); BV(s, wx - 2, 84, 52, 3.5, '#f4ecf4'); });
       pxPlant(g, 212, 84, .8); pxPlant(g, 290, 84, .7);
       obj(g, 8, 28, 24, 24, s => { circ(s, 19.5, 40, 9, '#a8623a'); circ(s, 19.5, 40, 7.4, '#ffffff'); for (let i = 0; i < 12; i++) F(s, 19.8 + Math.cos(i * .5236) * 6, 40.2 + Math.sin(i * .5236) * 6, .5, .5, HD_OUT); F(s, 19.5, 35, 1, 5.5, HD_OUT); F(s, 19.5, 40, 4.5, 1, HD_OUT); F(s, 19.5, 40, 1, 1, '#e8404a'); });
@@ -6418,12 +6405,12 @@ scenePipes = function () {
       for (const [bx, c] of [[24, '#4f9a3c'], [70, '#3f8a34'], [124, '#5aa83a'], [520, '#4f9a3c'], [572, '#3f8a34'], [622, '#5aa83a']]) { F(g, bx - 12, 156.5, 25, 2, 'rgba(12,20,18,.5)'); bush(g, bx, 158, 11, c); for (let i = 0; i < 15; i++) { const h = 2 + _hs(i, bx) * 3.5; F(g, bx - 12 + i * 1.7, 159.5 - h, .5, h, '#5a9a3c', i % 3 - 1); } } // кусты растут из травы у подножия склона
     },
     drawFront: g => {
-      const rr = rng(8), LC = ['#3f8a34', '#4f9a3c', '#5aa83a', '#357a30'];
+      const rr = rng(8), LC = pxFall ? ['#c8702c', '#a89a38', '#d8a034', '#7a8a38'] : ['#3f8a34', '#4f9a3c', '#5aa83a', '#357a30'];
       // лианы над трубами
       const lr = rng(21); obj(g, 160, 0, 340, 148, s => { for (let k = 0; k < 46; k++) { const x = 170 + lr() * 320, len = (40 + lr() * 84) * (x > 294 && x < 348 ? .62 : 1), sw = lr() * 6, c = LC[Math.floor(lr() * 4)], T = t => natTone(c, t);
         for (let y = 0; y < len; y += .5) { const X = x + Math.sin(y / 7 + sw) * 2; F(s, X, y + 8, .5, .5, T(-2)); const q = Math.floor(y * 2) % 11; if (q === 0 || q === 6) { const d = q ? -1 : 1, t = q ? 0 : 1, big = _hs(Math.round(y * 2), k) > .6 ? 1 : 0; F(s, X + d * .5, y + 8.5, 1, 1, T(t)); F(s, X + d * 1.5 - (d < 0 ? .5 : 0), y + 9, 1.5, 1, T(t + big)); F(s, X + d * 2.5 - (d < 0 ? .5 : 0), y + 10, 1, .5, T(t - 1)); } }
         F(s, x + Math.sin(len / 7 + sw) * 2 - .5, len + 8, 1.5, 2, T(2)); } }, '#16301e');
-      const clump = (cx, w, hm, c) => { const b = []; for (let k = 0; k < 24; k++) b.push([cx + (rr() - .5) * w, rr() * hm * .55 - 3, 7 + rr() * 8]); b.sort((a, z) => a[1] - z[1]); foliage(g, b.reverse(), c, Math.round(cx), { k: -.4 }); };
+      const clump = (cx, w, hm, c) => { c = pxFallC(cx, c); const b = []; for (let k = 0; k < 24; k++) b.push([cx + (rr() - .5) * w, rr() * hm * .55 - 3, 7 + rr() * 8]); b.sort((a, z) => a[1] - z[1]); foliage(g, b.reverse(), c, Math.round(cx), { k: -.4 }); };
       clump(40, 150, 64, '#3f8a34'); clump(600, 150, 70, '#4f9a3c'); clump(320, 150, 26, '#4a9a34'); clump(205, 130, 24, '#3f8a34'); clump(440, 130, 24, '#4f9a3c');
     },
   });
@@ -6614,9 +6601,9 @@ sceneToHill = function () {
     w: 1100, skyTop: '#090d26', skyBot: '#2a3562', stars: 70, moon: [270, 24], clouds: 0, dark: .42, far: (g, w) => farTowers(g, w, { c: '#151935', base: 142, minH: 30, varH: 44, win: '#c9a25a', lit: .14, seed: 52 }), weather: 'snow', things: [{ id: 'road', x: 512, h: 40 }, { id: 'hill', x: 830, h: 40 }],
     draw: g => {
       building(g, 6, 142, 66, 124, NB([{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], { balc: 2, seed: 1 })); building(g, 72, 142, 54, 108, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 2 })); building(g, 126, 142, 92, 131, NB([{ f: .22, c: '#9e3f39' }, { f: .48, c: '#f0ebe2' }, { f: .3, c: '#dcb68c' }], { fh: 6.5, balc: 3, seed: 3 })); building(g, 218, 142, 62, 100, NB([{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], { seed: 4 }));
-      pxSlopeValley(g); for (const [x, b, h] of [[1086, 172, 20], [1062, 170, 17], [1034, 173, 22], [1008, 171, 18], [986, 176, 25], [962, 173, 20], [944, 177, 24], [920, 170, 17]]) pine(g, x, b, h, true);
+      pxSlopeValley(g); for (const [x, b, h] of [[1062, 170, 17], [920, 170, 17], [1008, 171, 18], [1086, 172, 20], [1034, 173, 22], [962, 173, 20], [986, 176, 25], [944, 177, 24]]) pxValleyPine(g, x, b, h);
       const [sn, sg] = mkHD(860, H); pxSnow(sg, 860, 141, 39); for (let x = 836; x < 860; x += .5) sg.clearRect(x, 0, .5, Q2(pxSlopeTop(x))); g.drawImage(sn, 0, 0, 860, H);
-      birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162, { snow: true }); bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 419.5, 144, 24);
+      bareTree(g, 40, 153, 48, { snow: true }); bareTree(g, 300, 153, 50, { snow: true }); gazebo(g, 340, 162, { snow: true }); bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 419.5, 144, 24);
       pxRoadV(g, 520, 100, 140, true);
       const zebraSign = (x, y, b) => obj(g, x - 9, y - 2, 20, b - y + 3, s => { BV(s, x, y + 12, 2.5, b - y - 12, '#8a86a4'); BV(s, x - 7, y, 16, 14, '#3a6fd6'); for (let i = 0; i < 10; i += .5) F(s, x + 1 - i * .55, y + 2 + i, i * 1.1 + .5, .5, '#ffffff'); F(s, x + .5, y + 5, 1.5, 2, HD_OUT); F(s, x - .5, y + 7, 2.5, 2.5, HD_OUT); F(s, x - 1.5, y + 9.5, 1.5, 2, HD_OUT); F(s, x + 1.5, y + 9.5, 1.5, 2, HD_OUT); });
       zebraSign(516, 98, 162);
@@ -9013,7 +9000,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
             draw1(me); const c = me.hand[me.hand.length - 1];
             if (ok(c)) { say('Повезло, подходит!'); play(me, me.hand.length - 1); } else { say('Не подошла… пас'); next(); }
           } else if (ok(me.hand[sel])) play(me, sel);
-          else { sfx('bad'); say('Не подходит по цвету или числу', 1); }
+          else sfx('bad'); // внизу уже написано, что карта не подходит
         }
       } else {
         if ((aiT -= dt) <= 0) {
@@ -9955,6 +9942,21 @@ function pxSlope(g) {
     const x = x0 + k, y = Q2(top(x) + off + Math.sin(k / 11 + sd) * 1.2), e = Math.min(1, k / 8, (len - k) / 10); if (y > 179 || _rv(k / 5, sd, 337) < .32 + (1 - e) * .4) continue; F(g, x, y, .5, 1, '#8797d4'); F(g, x, y + 1, .5, .5, '#ffffff'); }
   for (let i = 0; i < 12; i++) { const x = 850 + _hs(i, 1, 338) * 80, y = top(x) + 3 + _hs(i, 2, 338) * 22, w = 1.5 + _hs(i, 3, 338) * 3; if (y > 177) continue; F(g, Q2(x), Q2(y), Q2(w), 1, '#ffffff'); F(g, Q2(x) + .5, Q2(y) + 1, Q2(w), .5, '#8797d4'); } // комки снега
 }
+// ёлка в долине: стоит в том же ночном воздухе, что и фон, ствол и нижние лапы уходят в сугроб
+function pxValleyPine(g, x, b, h) {
+  const w = Math.ceil(h * 1.3) + 12, X = Q2(x - w / 2), Y = b - h - 6, [c, s] = mkHD(w, h + 14), far = (177 - b) / 7; s.translate(-X, -Y);
+  pine(s, x, b, h, true);
+  s.globalCompositeOperation = 'source-atop'; // дальше от нас — сильнее тонет в синеве
+  s.globalAlpha = .42 + far * .16; s.fillStyle = '#1c2258'; s.fillRect(X, Y, w, h + 14);
+  for (let y = 0; y < h; y += .5) { s.globalAlpha = .34 * y / h; s.fillRect(X, b - h + y, w, .5); } s.globalAlpha = 1;
+  s.globalCompositeOperation = 'source-over';
+  const R0 = h * .5 + 3, bed = b - h * .1 - 1.5, S = ['#262c62', '#2e3570', '#3b4484', '#56629e'];
+  const top = u => bed - (1 - u * u) * 1.2 + u * u * 1.4 + (_rv(u * 5 + x, 3, 361) - .5) * 2.4;
+  for (let q = -R0; q <= R0; q += .5) { const u = q / R0, t = Q2(top(u)), e = Q2(b + 1.5 - u * u * 3.2 + (_rv(q / 2 + x, 7, 362) - .5)); // сугроб вокруг ствола
+    for (let y = t; y < e; y += .5) { const d = (y - t) / Math.max(1, e - t); if (d > .72 && _hs(q * 2, y * 2, 363) < (d - .72) * 3.4) continue; F(s, x + q, y, .5, .5, y === t ? (Math.abs(u) < .7 ? S[3] : S[2]) : d < .3 ? S[2] : d < .65 ? S[1] : S[0]); } }
+  for (let q = -R0 * .6; q < R0 * .6; q += .5) if (_hs(q * 2, 4, 364) < .5) F(s, x + q, Q2(top(q / R0)) - .5, .5, .5, S[2]); // снег налип на нижние лапы
+  g.drawImage(c, X, Y, c.width / 2, c.height / 2);
+}
 
 </script>
 <script>
@@ -10802,6 +10804,29 @@ rich = (old => function (sc, kind) {
   c.putImageData(d, 0, 0); sc.gray = null; return sc;
 })(rich);
 
+// ---------- осень: листва желтеет по времени года главы ----------
+let pxFall = 0; // 0 — лето, 0.5 — сентябрь (часть деревьев жёлтая), 1 — глубокая осень
+function pxFallOf(n, o) {
+  if (yardSnow || o.spring || !['sceneHome', 'sceneYard18', 'sceneHerHouse', 'sceneTypoStreet', 'sceneRoadTop', 'scenePipes'].includes(n)) return 0;
+  const ch = typeof progress === 'object' && progress ? progress.ch : 0;
+  return ch === 3 ? 1 : ch < 2 ? .5 : 0;
+}
+const FALL_T = ['#e08a2a', '#d9602c', '#e0b02c', '#c97a2a'], FALL_E = ['#d8b234', '#b8b03a', '#dc9a30'];
+function pxFallC(x, c, bushy) {
+  const h = _hs(Math.round(x), 5, 404);
+  if (!pxFall || !c || /^#f4f8ff$/i.test(c)) return c;
+  if (pxFall < 1) return !bushy && h < .6 ? FALL_E[Math.floor(h * 50) % 3] : c;
+  return bushy ? ['#c8702c', '#b8502e', '#a89a38'][Math.floor(h * 30) % 3] : FALL_T[Math.floor(h * 40) % 4];
+}
+bigTree = (f => (g, x, base, leaf, o) => f(g, x, base, pxFallC(x + (g.getTransform().e || 0) / 2, leaf), o))(bigTree);
+birch = (f => (g, x, base, h, c) => f(g, x, base, h, pxFall && c ? (pxFall < 1 ? c : '#e8bc38') : c))(birch);
+bush = (f => (g, x, base, r, c) => f(g, x, base, r, pxFallC(x, c || '#3f7a3a', 1)))(bush);
+lawn = (f => (g, x0, w, day, open) => { // опавшие листья на газоне
+  f(g, x0, w, day, open); if (!pxFall || yardSnow) return;
+  const n = Math.round(w * (pxFall < 1 ? .12 : .55));
+  for (let i = 0; i < n; i++) { const x = Q2(x0 + 4 + _hs(i, 1, 405) * (w - 10)), y = Q2(151.5 + _hs(i, 2, 405) * 6), c = FALL_T[i % 4]; F(g, x, y, 1, .5, c, day ? 1 : -1); if (i % 2) F(g, x + .5, y - .5, .5, .5, c, day ? 2 : 0); }
+})(lawn);
+
 </script>
 <script>
 // ===== Заставка главы: место и время года этой главы живьём, герои идут по кадру, сверху название =====
@@ -11226,7 +11251,7 @@ function _season(s, n, o) {
   else if (n === 'sceneHerHouse' && !fall) s.snd = 'day';
   s.wl = { sceneHome: fall ? 'fall' : spring ? 'spring' : 'few', sceneYard18: fall ? 'fall' : spring ? 'spring' : 'green', sceneHerHouse: fall ? 'fall' : 'spring', scenePark: 'fall', sceneTypoStreet: 'fall', sceneRoadTop: 'fall', scenePipes: 'fall', sceneSummer: spring ? 'spring' : 'green', sceneHomeWinter: 'snow', sceneWinter: 'snow', sceneToHill: 'snow' }[n] || null;
 }
-for (const n in SCN_AMB) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a), o = a[0] || {}; s.nm = n; s.snd = SCN_AMB[n]; _season(s, n, o); return s; }; }
+for (const n in SCN_AMB) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const o = a[0] || {}, pf = pxFall; pxFall = pxFallOf(n, o); let s; try { s = f.apply(this, a); } finally { pxFall = pf; } s.nm = n; s.snd = SCN_AMB[n]; _season(s, n, o); return s; }; }
 let sndOver = null; // отдельное место поверх сцены: лифт, салон машины
 const sndPlace = k => { sndOver = k; };
 { const _set = setScene; setScene = function (...a) { sndOver = null; return _set.apply(this, a); }; }
@@ -12104,7 +12129,7 @@ async function classLesson1() {
   await fade(1); closeDlg();
 }
 async function classLesson2() {
-  setScene(rich(sceneClass(), 'klass'));
+  setScene(rich(sceneClass({ second: true }), 'klass'));
   const me = addActor('me', LOOKS.me, 299, { dir: 1, y: SEATY, pose: 'sit' });
   const dn = classActor('danik', LOOKS.danik, 255, { dir: 1, y: SEATY, pose: 'sit' });
   const tch = classActor('teacher', LOOKS.teacher, 64, { dir: 1 });
@@ -12209,10 +12234,10 @@ async function ch1() {
   await fade(1); closeDlg();
   await classLesson1();
   setScene(rich(sceneHome(), 'day'), 1380);
-  me = addActor('me', LOOKS.me, 1512);
-  const vlad = addActor('vlad', LOOKS.vlad, 1632, { dir: -1 });
-  const danik0 = addActor('danik', LOOKS.danik, 1652, { dir: -1 });
-  const kid = addActor('kid', Object.assign({}, LOOKS.egor, { id: 'kid', top: '#3a5a8a' }), 1612, { dir: 1 });
+  me = addActor('me', LOOKS.me, 1530);
+  const vlad = addActor('vlad', LOOKS.vlad, 1636, { dir: -1 });
+  const danik0 = addActor('danik', LOOKS.danik, 1660, { dir: -1 });
+  const kid = addActor('kid', Object.assign({}, LOOKS.egor, { id: 'kid', top: '#3a5a8a' }), 1590, { dir: 1 });
   await fade(0);
   await talk([[null, 'Сентябрь. Перемена.'], [null, 'Все уже давно знали друг друга. Компании, свои шутки, свои места у забора.']]);
   objective('Перемена: попробуй с кем-нибудь заговорить');
@@ -12223,12 +12248,13 @@ async function ch1() {
       kid: [['Я', 'Привет. А какой следующий урок?', 'shy'], ['Одноклассник', 'Математика. Ты новенький, да? Ну… давай.']],
     },
   });
+  await walkTo(me, 1615, 50); face(me, vlad); face(vlad, me);
   await talk([['Я', 'Привет. Можно с вами?', 'shy'], ['Влад', 'А? Да мы тут про своё… Потом как-нибудь.', 'calm'], [null, 'Это «потом» так и не наступило. По крайней мере, в тот год.']]);
   objective(null);
   // --- декабрь: домой один
   sfx('schoolbell', { v: .5, far: 2600, vary: 0 }); await fade(1); closeDlg();
   setScene(rich(sceneHomeWinter(), 'snow'), 1380);
-  me = addActor('me', winterLook('me'), 1512, { dir: -1 }); // та же дорога, что и в школу, только обратно
+  me = addActor('me', winterLook('me'), 1530, { dir: -1 }); // та же дорога, что и в школу, только обратно
   focus(me);
   music('winter');
   await fade(0);
@@ -12240,7 +12266,7 @@ async function ch1() {
   objective(null);
   // --- май: лавочка во дворе
   await fade(1); closeDlg();
-  setScene(rich(sceneHome(), 'day')); scene.wl = 'spring';
+  setScene(rich(sceneHome({ spring: true }), 'day')); scene.wl = 'spring';
   me = addActor('me', LOOKS.me, 339, { y: 155.5, pose: 'sit', dir: -1 }); // по центру лавочки
   catActor(300);
   music('day');
@@ -12261,11 +12287,11 @@ async function ch1() {
   await talk([[null, 'А потом, в седьмом классе, всё как-то поменялось.']]);
   const danik = addActor('danik', LOOKS.danik, 1762 + SHOP_DX);
   await walkTo(danik, me.x + 22, 55); face(danik, me); face(me, danik);
-  await say('Даник', 'Эй! Ты чего опять один стоишь?', 'happy');
-  const c = await choose(['Да так… никого тут толком не знаю.', 'Жду, пока все разойдутся.']);
+  await say('Даник', 'Эй! Ты чего один стоишь? Записку мою читал?', 'happy');
+  const c = await choose(['Читал. Просто никого тут толком не знаю.', 'Читал. Жду, пока все разойдутся.']);
   await talk(c === 0
-    ? [['Даник', 'Ну меня-то знаешь. Мы вообще-то в одном классе.'], ['Даник', 'Даник. Пошли вместе домой, нам почти по пути.']]
-    : [['Даник', 'Зачем ждать? Пошли вместе, нам почти по пути.'], ['Даник', 'Я Даник, если что. Ну, ты знаешь.']]);
+    ? [['Даник', 'Ну меня-то теперь знаешь. Мы вообще-то в одном классе.'], ['Даник', 'Пошли вместе домой, нам почти по пути.']]
+    : [['Даник', 'Зачем ждать? Пошли вместе, нам почти по пути.']]);
   danik.follow = 'me'; danik.gap = 18;
   objective('Иди домой вместе с Даником ←');
   await explore({ reach: -1450 });
@@ -12341,7 +12367,7 @@ async function ch2() {
   setScene(sc);
   const me = addActor('me', LOOKS.me, 20);
   const danik = addActor('danik', LOOKS.danik, 90, { dir: -1 });
-  const gang = [['vlad', 392], ['tema', 410], ['ksyusha', 428], ['dasha', 446], ['fedya', 464], ['nastya', 486]];
+  const gang = [['vlad', 361], ['tema', 387], ['ksyusha', 413], ['dasha', 439], ['fedya', 465], ['nastya', 491]];
   for (const [id, x] of gang) addActor(id, LOOKS[id], x, { dir: -1 });
   placeGang(gang.map(g => g[0]));
   music('night');
@@ -12356,7 +12382,7 @@ async function ch2() {
   danik.follow = 'me';
   objective('Иди к компании →');
   banter([['danik', 'Не боись, они нормальные.'], ['me', 'Я и не боюсь. Почти.']]);
-  await explore({ reach: 360 });
+  await explore({ reach: 346 });
   danik.follow = null;
   if (skipTo != null) danik.x = me.x - 18; face(danik, me);
   await talk([['Даник', 'Народ, это мой одноклассник. Теперь он с нами.'], ['Федя', 'О, новенький!']]);
@@ -12372,7 +12398,7 @@ async function ch2() {
   while (left.size) {
     objective(`Познакомься со всеми (осталось: ${left.size})`);
     const id = await explore({ targets: [...left], greet: true });
-    const a = A(id); face(a, me); face(me, a);
+    const a = A(id); await walkTo(me, a.x - 13, 60); face(a, me); face(me, a); // встаю рядом, а не вплотную
     await talk(intros[id]);
     left.delete(id);
   }
@@ -12414,7 +12440,7 @@ async function ch2() {
   const crowd = ['danik', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya', 'nastya'];
   // последний найденный остаётся где был, Настя рядом со мной, остальные сами подходят
   const nx = clamp(mx - side * 16, 10, 1330);
-  const stay = seekLast.filter(id => id !== 'nastya'), taken = stay.map(id => A(id).x).concat(mx, nx);
+  const stay = seekLast.filter(id => id !== 'nastya' && Math.abs(A(id).x - mx) >= 17 && Math.abs(A(id).x - nx) >= 15), taken = stay.map(id => A(id).x).concat(mx, nx);
   const slot = () => { let d = 18; while (taken.some(x => Math.abs(x - (mx + side * d)) < 17)) d += 4; taken.push(mx + side * d); return clamp(mx + side * d, 10, 1330); };
   const movers = crowd.filter(id => id !== 'nastya' && !stay.includes(id));
   const gather = movers.map((id, i) => {
@@ -12448,7 +12474,7 @@ async function ch2() {
   actors.push({ id: 'cashier', lift: -7, look: LOOKS.cashier, x: 540, y: scene.ground, dir: -1, pose: 'stand', tx: null, spd: 48, walkT: 0, follow: null, gap: 18, hidden: false, emote: null, emoteT: 0, res: null, z: 0 });
   me.x = 30; me.dir = 1; danik.x = 14; danik.follow = 'me'; danik.gap = 16; cam = 0;
   await fade(0, false, 0.4);
-  await talk([[null, 'Десять вечера. В Виталюре почти никого.'], ['Даник', 'Так, что берём?']]);
+  await talk([[null, 'Скоро закрытие. В Виталюре почти никого.'], ['Даник', 'Так, что берём?']]);
   objective('Посмотри, что есть →');
   await explore({ targets: ['chips'] });
   await talk([['Даник', 'Может, чипсы? С крабом.'], ['Я', 'Они же сухие. Пить захочется ещё сильнее.'], ['Даник', 'Логично.', 'calm']]);
@@ -12828,19 +12854,19 @@ async function ch4() {
   frameHooks.add(leafStep);
   const me = addActor('me', LOOKS.me, 40);
   const nastya = addActor('nastya', LOOKS.nastya, 22, { follow: 'me', gap: 15 });
-  const gang = [['danik', 334], ['vlad', 347], ['tema', 360], ['ksyusha', 373], ['dasha', 387], ['fedya', 407]];
+  const gang = [['danik', 334], ['vlad', 351], ['tema', 368], ['ksyusha', 385], ['dasha', 402], ['fedya', 419]];
   for (const [id, x] of gang) addActor(id, id === 'fedya' ? FEDYA_HAT : LOOKS[id], x);
   placeGang(gang.map(g => g[0]));
   music('love');
   await fade(0);
   await talk([
-    [null, 'Наступила осень. Мы всё так же гуляли всей компанией.'],
+    [null, 'Осень была в самом разгаре. Мы всё так же гуляли всей компанией.'],
     [null, 'И я стал очень близок с Настей.'],
   ]);
   objective('Иди к ребятам →');
   banter([['nastya', 'Люблю, когда листья шуршат.'], ['me', 'Нас из-за них за километр слышно.']]);
   // Настя убегает к ребятам вперёд, пока мы ещё идём, а не после остановки
-  const ahead = (async () => { while (me.x < 80 && scene === park && skipTo == null) await wait(.05); nastya.follow = null; await walkTo(nastya, 427, 104); nastya.dir = -1; })();
+  const ahead = (async () => { while (me.x < 80 && scene === park && skipTo == null) await wait(.05); nastya.follow = null; await walkTo(nastya, 437, 104); nastya.dir = -1; })();
   await explore({ reach: 300 });
   objective(null);
   await ahead;
@@ -12891,7 +12917,7 @@ async function ch4() {
   emote(nastya, 'note');
   banter([['nastya', 'А зимой пойдём на горку?'], ['me', 'Обязательно. Всей компанией.']]);
   await explore({ reach: 740 });
-  await talk([['Настя', 'А помнишь, как мы с тобой первый раз водили в прятках?', 'happy'], ['Я', 'Конечно. Ты сразу сказала, где прячется Даник.', 'smirk'], ['Настя', 'Ну вот. Значит, мы команда.', 'happy']]);
+  await talk([['Настя', 'А помнишь, как мы с тобой первый раз водили в прятках?', 'happy'], ['Я', 'Конечно. Ты сразу придумала план, где искать.', 'smirk'], ['Настя', 'Ну вот. Значит, мы команда.', 'happy']]);
   await explore({ reach: 900 });
   objective(null);
   me.moving = false;
@@ -13180,7 +13206,7 @@ async function pipesQuest() {
   const inShop = async (name) => {
     setScene(name === 'ИГРУШКИ' ? rich(sceneToyShop(), 'toy') : rich(sceneTypo(), 'typo'), 0);
     me = addActor('me', LOOKS.me, 40); dn = addActor('danik', LOOKS.danik, 22, { follow: 'me', gap: 16 }); fd = addActor('fedya', FEDYA_HAT, 4, { follow: 'danik', gap: 16 });
-    if (name === 'ИГРУШКИ') addActor('cashier', LOOKS.cashier, 540, { dir: -1, lift: -7 }); else addActor('typo', LOOKS.typo, 528, { dir: -1, lift: -7 });
+    if (name === 'ИГРУШКИ') addActor('cashier', LOOKS.cashier, 540, { dir: -1, lift: -7 }); else addActor('typo', LOOKS.typo, 124, { dir: -1 }); // встречает нас у входа, потом уходит за кассу
     await fade(0, false, 0.4);
   };
   await inShop('ИГРУШКИ');
@@ -13211,6 +13237,7 @@ async function pipesQuest() {
   await fade(1, false, 0.4); closeDlg();
   await inShop('ТИПОГРАФИЯ');
   await talk([[null, 'В типографии пахло краской и горячей бумагой.'], ['Печатник', 'Добрый день. Что печатаем?'], ['Даник', 'Вот эта. Джефф-убийца, из крипипасты. Распечатайте, пожалуйста, цветную.', 'smirk']]);
+  { const tp = A('typo'); tp.idle = false; walkTo(tp, 528, 78).then(() => { tp.lift = -7; tp.dir = -1; }); }
   objective('Подойди к принтеру →');
   await explore({ targets: ['printer'] });
   objective(null);
@@ -13292,13 +13319,12 @@ async function pipesQuest() {
   setScene(rich(sceneRoadTop(), 'grey'), 100);
   actors.length = 0;
   me = addActor('me', LOOKS.me, 330);
-  const crew = [['nastya', -30], ['dasha', -60], ['ksyusha', -90], ['vlad', -120]];
+  const crew = [['nastya', 150], ['dasha', 128], ['ksyusha', 106], ['vlad', 84]]; // выходят из-за края кадра
   for (const [id, x] of crew) addActor(id, LOOKS[id], x, { dir: 1 });
   music('night');
   await fade(0, false, 0.4);
   await talk([[null, 'Я ждал всех наверху, на обочине у дороги.']]);
-  crew.forEach(([id], i) => walkTo(A(id), 250 - i * 22, 55));
-  await wait(3.6);
+  await Promise.all(crew.map(([id], i) => walkTo(A(id), 250 - i * 22, 55)));
   for (const [id] of crew) face(A(id), me);
   face(me, A('nastya'));
   await talk([['Настя', 'Мы тут! Ну и где твоя труба?'], ['Я', 'Внизу, под дорогой. Пошли.']]);
@@ -14032,7 +14058,7 @@ async function credits() {
   setScene(rich(sceneTitle(), 'title'));
   mode = 'cut';
   const cast = [['me', 'Я'], ['nastya', 'Настя'], ['danik', 'Даник'], ['vlad', 'Влад'], ['tema', 'Тёма'], ['ksyusha', 'Ксюша'], ['dasha', 'Даша'], ['fedya', 'Федя'], ['brother', 'Данила'], ['egor', 'Егор']];
-  cast.forEach(([id], i) => addActor(id, LOOKS[id], -20 - i * 28, { y: 168, spd: 40 }));
+  cast.forEach(([id], i) => addActor(id, LOOKS[id], -20 - i * 28, { y: 174, spd: 40 }));
   let lines = [], yk = null;
   overlayHook = (g) => {
     R(g, 0, 0, W, 28, 'rgba(10,8,24,.6)');
@@ -14042,9 +14068,9 @@ async function credits() {
     for (const x of a) { const i = cast.findIndex(c => c[0] === x.id), nm = cast[i][1]; otext(g, nm, Math.round(x.x - textW(nm) / 2), 128, i < 2 ? '#ff8fa3' : '#f4ecd8', 8); }
     otext(g, 'Малиновка, Минск', 160 - Math.round(textW('Малиновка, Минск') / 2), 60, '#f4ecd8', 8);
     if (yk) {
-      drawYorik(g, Math.round(yk.x), 171, T, { dir: 1, hop: true, k: .55, lite: 1 }); otext(g, 'Ерик', Math.round(yk.x - textW('Ерик') / 2) + 1, 154, '#ffd35c', 8);
+      drawYorik(g, Math.round(yk.x), 177, T, { dir: 1, hop: true, k: .55, lite: 1 }); otext(g, 'Ерик', Math.round(yk.x - textW('Ерик') / 2) + 1, 160, '#ffd35c', 8);
       // кот из первой главы в панике удирает от Ерика
-      const cx = Math.round(yk.x + 44), cy = 170 - [3, .5, 0, 1.5][Math.floor(T * 14) % 4], ph = Math.floor(T * 14) % 4;
+      const cx = Math.round(yk.x + 44), cy = 176 - [3, .5, 0, 1.5][Math.floor(T * 14) % 4], ph = Math.floor(T * 14) % 4;
       pxCatRun(g, cx, cy, ph);
       otext(g, 'А-А-А!', cx - 10, cy - 20, '#ff6a6a', 8);
     }
