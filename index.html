@@ -2927,7 +2927,7 @@ function sceneHome(o = {}) {
       yardGround(g, 0, 600, !nt);
       for (const [x, n, st, t] of [[146, 3, 26, 0], [246, 2, 26, 0], [398, 2, 26, 0], [562, 1, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
       for (const [x, view, c] of [[147, 'front', '#4a8a6a'], [199, 'rear', '#c8404a'], [247, 'rear', '#3a78c8'], [273, 'front', '#d8d4de'], [399, 'front', '#e4e4f0'], [563, 'front', '#9b2b2b']]) car(g, x, 151.5, c, { view, night: nt });
-      lawn(g, 0, 600, !nt, 1); birch(g, 40, 153, 48, '#b5c24a'); birch(g, 118, 153, 42, '#c9c24a'); birch(g, 368, 153, 50, '#a9b84a');
+      lawn(g, 0, o.own ? 600 : 612, !nt, 1); birch(g, 40, 153, 48, '#b5c24a'); birch(g, 118, 153, 42, '#c9c24a'); birch(g, 368, 153, 50, '#a9b84a');
       bench(g, 58, 162); bench(g, 330, 162);
       // дерево у беседки, на которое я лазил
       if (!yardSnow) { g.save(); g.beginPath(); for (let y = 154; y < 165; y += .5) { const q = Math.sqrt(Math.max(0, 1 - ((y - 157) / 7.5) ** 2)) * 26 + Math.sin(y * 1.7); g.rect(470 - q, y, q * 2, .5); } g.clip(); grass(g, 440, 60, 154, 12, nt ? '#2f5a3c' : '#4f9a3c'); g.restore(); } // корни стоят в траве, а не на плитке
@@ -3008,10 +3008,10 @@ function yardDraw(g, day, lamps, o = {}) {
   // тротуар у магазина, полтора метра: продолжение школьной плитки без шва
   g.save(); g.beginPath(); g.rect(1163.5, 139.5, YARD_W - 1163.5, 12); g.clip(); noSprout = true; pavement(g, 868, YARD_W - 868, 139.5, 12, day ? '#8a857d' : '#56526a', '#3a3842'); noSprout = false; g.restore();
   F(g, 1163.5, 151.5, YARD_W, 1, '#b4aabc', yardSnow ? 3 : day ? 1 : -1); F(g, 1163.5, 152.5, YARD_W, .5, '#5e5a76', -2); // бордюр, дальше парковка
-  yardLines(g, 1194, 154, 3, 30, 0, 9);
+  if (!yardSnow) for (let x = 1194; x < 1475; x += 30) { F(g, x, 153, 1, 14.5, '#f4f0fa', day ? 0 : -2); for (let i = 0; i < 5; i++) F(g, x + (_hs(i, x, 61) < .5 ? 0 : .5), 153.5 + Q2(_hs(i, x, 62) * 13), .5, .5, '#8a8698', day ? 1 : -1); } // места через равный шаг по всей парковке, линии сплошные, чуть потёртые
   obj(g, 1163, 116, 14, 47, s => { BV(s, 1169, 128, 2, 33, '#8a86a4'); BV(s, 1164.5, 118, 11, 11, '#2f62d0'); F(s, 1168, 120, 1.5, 7, '#ffffff'); F(s, 1169.5, 120, 2.5, 1.5, '#ffffff'); F(s, 1171.5, 121, 1.5, 2, '#ffffff'); F(s, 1169.5, 122.5, 2.5, 1.5, '#ffffff'); });
   obj(g, SHOP_X - 17, 138, 34, 7, s => { BV(s, SHOP_X - 14, 139.5, 28, 3.5, '#9a94ac'); }); // порог у входа
-  for (const x of [1262, 1303]) benchFar(g, x, 143.5); // две лавочки на тротуаре, между ними метр
+  for (const x of [1262, 1303, 1373]) benchFar(g, x, 143.5); // лавочки на тротуаре: две у входа, третья за крайней дверью у тёмных окон
   for (const [x, view, c] of [[1196, 'rear', '#c8404a'], [1226, 'front', '#3a78c8']]) car(g, x, 162, c, { view, night: !day });
 }
 const YARD_W = 1340 + SHOP_DX, LAMP_H = 60, TREE_Y = 152, TREE_K = .55, HOUSE_NUM = 84; // фонарь чуть выше деревьев
@@ -4764,7 +4764,7 @@ function pixSideWall(g, F, WALL) {
   // заломы на обоях: тонкие ветвящиеся складки сверху вниз, светлый гребень и тень рядом
   for (const [x0, y0, n, d] of [[196, 6, 40, .06], [207, 2, 28, -.1], [210, 34, 30, .05], [199, 48, 16, -.08]]) for (let i = 0, x = x0; i < n; i++) { x += d + (_hs(i, x0, 651) - .5) * .9 * (i % 3 === 0); const X = Math.round(x); if (X <= CX || X >= PIX_W || y0 + i > 78) continue; F(X, y0 + i, 1, 1, 'rgba(255,250,246,.5)'); if (i % 4 !== 3) F(X + 1, y0 + i, 1, 1, 'rgba(120,80,104,.22)'); if (i % 13 === 9) for (let q = 1; q < 5; q++) F(X - Math.sign(d) * q, y0 + i + q, 1, 1, 'rgba(255,250,246,.6)'); }
   // бра на этой стене: такой же матовый плафон, повёрнутый вместе со стеной
-  pixObj(g, (R) => { const S = '#c4c8d0', x = 203, y = 32; R(x, y + 7, 1, 13, '#8a7a7a'); for (let j = 0; j < 7; j++) { const w = [4, 4, 4, 3, 3, 2, 1][j]; R(x - w, y + j, w * 2 + 1, 1, S, j < 1 ? 3 : j < 3 ? 1 : j > 4 ? -2 : 0); R(x + w - 1, y + j, 2, 1, S, -2); } R(x - 5, y + 2, 1, 2, '#6a6470', 1); R(x + 5, y + 1, 1, 2, '#6a6470'); });
+  pixObj(g, (R) => { const S = '#c4c8d0', x = 203, y = 25; R(x, y + 7, 1, 13, '#8a7a7a'); for (let j = 0; j < 7; j++) { const w = [4, 4, 4, 3, 3, 2, 1][j]; R(x - w, y + j, w * 2 + 1, 1, S, j < 1 ? 3 : j < 3 ? 1 : j > 4 ? -2 : 0); R(x + w - 1, y + j, 2, 1, S, -2); } R(x - 5, y + 2, 1, 2, '#6a6470', 1); R(x + 5, y + 1, 1, 2, '#6a6470'); });
   // диван
   const GR = '#6cae3c', S = (a, b, t) => 1 / ((1 - t) / a + t / b), N = 260;
   for (let t = 0; t <= 1; t += .01) { const [x, y] = P(151, 95, S(1.2, 1.8, t)); F(Math.round(x), Math.round(y), 8, 2, 'rgba(16,0,12,.14)'); }
@@ -6040,6 +6040,8 @@ toyItem = function (g, kind, x, y, c) {
     else { circ(s, x - .5, y - 6, 5.6, c); F(s, x - 6, y - 6.5, 12, 1.5, '#ffffff'); F(s, x - 1, y - 11.5, 1.5, 11, '#ffffff'); F(s, x - 4, y - 9.5, 1.5, 1.5, '#ffffff'); }
   });
 };
+// мебель стоит на полу перед плинтусом, а не на самом плинтусе: рисуем её чуть ближе к нам, с тенью у пола
+function pxFront(g, d, draw, sh = []) { g.save(); g.translate(0, d); for (const [x, w] of sh) for (let i = 0; i < 3; i += .5) F(g, x + i, 139.5 + i * .5, w, .5, 'rgba(20,8,40,.13)'); draw(); g.restore(); }
 sceneToyShop = function () {
   const sc = makeScene({
     w: 560, skyTop: '#f6ecd8', skyBot: '#f6ecd8', dark: .04, things: [{ id: 'balloons', x: 270, h: 50 }, { id: 'kassa', x: 512, h: 34 }],
@@ -6055,6 +6057,8 @@ sceneToyShop = function () {
       for (const lx of [100, 252, 404, 516]) obj(g, lx - 10, 7, 20, 23, z => { F(z, lx - .5, 8, 1, 10, '#4a3450'); BV(z, lx - 3, 17, 6, 3, '#4a8a78'); BV(z, lx - 6, 19.5, 12, 3, '#4a8a78'); BV(z, lx - 9, 22, 18, 3.5, '#4a8a78'); F(z, lx - 7, 25.5, 14, 1.5, '#fff6c8'); F(z, lx - 3, 27, 6, 1, '#ffffff'); });
       pxPlanks(g, 0, 560, 140, 40, '#c88a54'); obj(g, 0, 134, 560, 6, s => BV(s, 0, 135, 560, 5, '#a8623a')); pxRoomDepth(g, 560, { cy: 10, cw: 14 });
       const rr = rng(11);
+      obj(g, 306, 58, 80, 36, s => { BV(s, 308, 60, 76, 32, '#7a4aa8'); F(s, 311, 63, 70, 26, '#7ac8f0'); F(s, 311, 80, 70, 9, '#6ac060'); circ(s, 322, 70, 4, '#ffe060'); for (let i = 0; i < 3; i++) { BV(s, 338 + i * 13, 76, 11, 7, ['#e8404a', '#ffc83a', '#3a78e8'][i]); circ(s, 340 + i * 13, 84, 1.6, '#2a2434'); circ(s, 346 + i * 13, 84, 1.6, '#2a2434'); } BV(s, 338, 70, 5, 6, '#e8404a'); F(s, 346, 72, 2, 4, '#2a2434'); });
+      pxFront(g, 4, () => {
       for (const sx of [24, 150]) {
         F(g, sx - 1, 139, 116, 2.5, 'rgba(20,8,40,.35)');
         obj(g, sx - 2, 52, 116, 90, s => { BV(s, sx, 56, 112, 84, '#a05a34'); F(s, sx + 3, 59, 106, 78, '#5a3040'); for (const sy of [86, 112]) { F(s, sx + 3, sy - 24, 106, 2, '#5a3040', -2); } for (let i = 0; i < 6; i++) F(s, sx + 3 + i * 18, 59, .5, 78, '#5a3040', -2); for (const sy of [86, 112, 137]) { BV(s, sx + 2, sy, 108, 3, '#c87a44'); for (let i = 0; i < 4; i++) { BV(s, sx + 11 + i * 26, sy + .5, 9, 2.5, '#fff4d8'); F(s, sx + 13 + i * 26, sy + 1.5, 5, .5, '#e8404a'); } } BV(s, sx - 2, 53, 116, 4, '#c87a44'); });
@@ -6064,11 +6068,11 @@ sceneToyShop = function () {
       obj(g, 298, 114, 94, 27, s => { BV(s, 300, 118, 90, 22, '#a05a34'); F(s, 303, 121, 84, 16, '#5a3040'); F(s, 303, 121, 84, 2, '#5a3040', -2); });
       for (let k = 0; k < 5; k++) toyItem(g, 5, 314 + k * 16, 136, ['#e8404a', '#3a78e8', '#3ab060', '#ffc83a', '#a85ae0'][k]);
       obj(g, 298, 134, 94, 7, s => BV(s, 300, 135, 90, 5, '#c87a44'));
-      obj(g, 306, 58, 80, 36, s => { BV(s, 308, 60, 76, 32, '#7a4aa8'); F(s, 311, 63, 70, 26, '#7ac8f0'); F(s, 311, 80, 70, 9, '#6ac060'); circ(s, 322, 70, 4, '#ffe060'); for (let i = 0; i < 3; i++) { BV(s, 338 + i * 13, 76, 11, 7, ['#e8404a', '#ffc83a', '#3a78e8'][i]); circ(s, 340 + i * 13, 84, 1.6, '#2a2434'); circ(s, 346 + i * 13, 84, 1.6, '#2a2434'); } BV(s, 338, 70, 5, 6, '#e8404a'); F(s, 346, 72, 2, 4, '#2a2434'); });
       obj(g, 404, 74, 60, 66, s => { BV(s, 406, 76, 56, 64, '#3a78c8'); for (let r = 0; r < 3; r++) { F(s, 409, 80 + r * 20, 50, 16, '#24407a'); for (let i = 0; i < 4; i++) { BV(s, 411 + i * 12, 83 + r * 20, 10, 13, ['#ff7ab4', '#ffc83a', '#6ac860', '#ff8a4a', '#a878f0', '#f0eaf6'][(i * 2 + r * 3) % 6]); F(s, 413 + i * 12, 86 + r * 20, 6, 5, '#ffffff'); F(s, 414 + i * 12, 87 + r * 20, 3, 3, ['#e8404a', '#3a78e8', '#3ab060'][(i + r) % 3]); } } });
       // стойка с шариками
       obj(g, 258, 96, 22, 45, s => { BV(s, 261, 136, 18, 4, '#6a6480'); BV(s, 269, 100, 2, 36, '#c8c4d8'); });
       const bl = [['#3ba860', 258, 80], ['#a85ae0', 280, 78], ['#e8404a', 262, 66], ['#3a78e8', 276, 62], ['#ffc83a', 269, 52], ['#ff8ab8', 269, 72]]; for (const [, bx, by] of bl) line(g, bx, by + 7, 270, 100, '#f4eef8'); for (const [c, bx, by] of bl) obj(g, bx - 9, by - 9, 18, 19, s => { circ(s, bx - .5, by, 7, c); F(s, bx - 4.5, by - 4, 2.5, 2.5, '#ffffff'); F(s, bx - 1, by + 7.5, 2, 1.5, c, -1); });
+      }, [[298, 94], [406, 57], [261, 19]]);
     },
     drawFront: g => pxCounter(g, 460, 100),
   });
@@ -6247,11 +6251,15 @@ sceneClass = function () {
       obj(g, 8, 28, 24, 24, s => { circ(s, 19.5, 40, 9, '#a8623a'); circ(s, 19.5, 40, 7.4, '#ffffff'); for (let i = 0; i < 12; i++) F(s, 19.8 + Math.cos(i * .5236) * 6, 40.2 + Math.sin(i * .5236) * 6, .5, .5, HD_OUT); F(s, 19.5, 35, 1, 5.5, HD_OUT); F(s, 19.5, 40, 4.5, 1, HD_OUT); F(s, 19.5, 40, 1, 1, '#e8404a'); });
       obj(g, 3, 9, 32, 14, s => { BV(s, 4, 10, 30, 12, '#e8404a'); F(s, 7, 13, 22, 1, '#ffe08a'); F(s, 7, 16, 16, 1, '#ffffff'); });
       // шкаф с глобусом
+      pxFront(g, 4, () => {
       obj(g, -2, 96, 32, 44, s => { BV(s, -2, 98, 29, 41, '#c87a44'); for (const y of [101, 114, 127]) { F(s, 1, y, 23, 10.5, '#5a3040'); let x = 2; for (let i = 0; x < 22; i++) { const w = 2 + _hs(i, y) * 1.5, h = 7 + _hs(i, y + 1) * 3; BV(s, x, y + 10.5 - h, w, h, ['#e8404a', '#3a78e8', '#ffc83a', '#3ab060', '#a85ae0'][Math.floor(_hs(i, y + 2) * 5)]); x += w + .5; } } }); obj(g, 5, 82, 18, 17, s => { circ(s, 13, 89, 5, '#4a9ae8'); F(s, 10, 86, 4, 3, '#5ac060'); F(s, 14, 90, 3, 2.5, '#5ac060'); BV(s, 10, 95.5, 7, 2, '#ffc83a'); });
+      }, [[-2, 29]]);
       // стулья под сидящими
       for (const [cx, d] of [[143, -1], [199, 1], [255, 1], [299, 1]]) obj(g, cx - 12, 122, 25, 40, s => { const C = '#c87a44'; BV(s, cx - 6.5, 149, 2, 9, '#5a5674'); BV(s, cx + 5, 149, 2, 9, '#5a5674'); BV(s, cx - 8, 145.5, 17, 3.5, C); const bx = d > 0 ? cx - 9 : cx + 7.5; BV(s, bx, 134, 2, 13, '#5a5674'); BV(s, bx - .5, 129, 3, 9, C); });
       // стол учителя
+      pxFront(g, 4, () => {
       F(g, 34, 139, 58, 2, 'rgba(20,8,40,.35)'); obj(g, 31, 102, 62, 39, s => { BV(s, 36, 121, 52, 14, '#a05a34'); F(s, 40, 124, 20, 8, '#a05a34', -1); F(s, 64, 124, 20, 8, '#a05a34', -1); F(s, 72, 127, 4, 1, '#ffd86a'); BV(s, 36, 121, 4, 19, '#8a4a2c'); BV(s, 84, 121, 4, 19, '#8a4a2c'); BV(s, 33, 117, 58, 4.5, '#c87a44'); BV(s, 42, 113, 14, 2, '#3a78e8'); BV(s, 43, 115, 13, 2, '#e8404a'); BV(s, 43, 111, 11, 2, '#ffc83a'); circ(s, 76, 114, 2.4, '#e8404a'); F(s, 76, 110.5, .5, 1.5, '#5a3a22'); F(s, 77, 110.5, 1.5, 1, '#5ac060'); });
+      });
     },
     drawFront: g => { // парта низкая, под рост сидящих: видно голову, плечи и руки, ноги закрывает передняя стенка
       const desk = (x, w) => { F(g, x + 1, 163, w - 2, 2, 'rgba(20,8,40,.35)'); obj(g, x - 2, 140, w + 4, 26, s => { BV(s, x + 2, 150, 3, 14, '#5a5674'); BV(s, x + w - 5, 150, 3, 14, '#5a5674'); BV(s, x + 1, 150, w - 2, 10, '#a05a34'); F(s, x + 4, 153, w - 8, .5, '#a05a34', -2); F(s, x + 8, 156, 12, .5, '#a05a34', 1); BV(s, x, 146, w, 4.5, '#e0a060'); F(s, x + 6, 147.5, 14, .5, '#e0a060', -1); BV(s, x + w - 17, 144.5, 11, 1.5, '#ffffff'); F(s, x + w - 11.5, 144.5, .5, 1.5, '#8a86a0'); F(s, x + w - 5, 145, 4, 1, '#3a78e8'); }); };
@@ -6269,12 +6277,13 @@ sceneWC = function () {
       pxTiles(g, 0, 320, 140, 40, '#c8c4d8', '#7a90b0', 14); obj(g, -2, 136, 324, 4, s => BV(s, -2, 137, 324, 3, '#eae4f0')); pxRoomDepth(g, 320, { cy: 6, cw: 15, R: 0 });
       pxLampCeil(g, 60, 8, 40); pxLampCeil(g, 200, 8, 40); pxLampCeil(g, 142, 8, 42);
       obj(g, 136, 34, 54, 50, s => { BV(s, 138, 37, 50, 45, '#8a9cc0'); F(s, 141, 40, 44, 39, '#9ad8f4'); F(s, 141, 40, 44, 3, '#e4f8ff'); F(s, 141, 70, 44, 9, '#78bcdc'); for (let i = 0; i < 30; i += .5) { F(s, 168 - i * .6, 43 + i, 5, .5, '#d0f0ff'); F(s, 177 - i * .6, 43 + i, 1.5, .5, '#d0f0ff'); } });
-      obj(g, 132, 92, 62, 49, s => { for (let i = 0; i < 24; i += .5) F(s, 157 + (i > 20 ? -(i - 20) * .5 : i * .1), 116 + i, 12 - i * .2 + (i > 20 ? (i - 20) * 1.4 : 0), .5, '#e8e4f4', 0); F(s, 166, 118, 2, 20, '#e8e4f4', -2); BV(s, 134, 104, 58, 4, '#f4f0ff'); for (let i = 0; i < 9; i += .5) F(s, 137 + i * i * .18, 108 + i, 52 - i * i * .36, .5, '#f4f0ff', i > 6 ? -2 : i > 3 ? -1 : 0); BV(s, 161, 94, 4, 10, '#a8b0cc'); BV(s, 163, 96, 9, 2.5, '#a8b0cc'); F(s, 170, 98.5, 1.5, 1.5, '#a8b0cc'); F(s, 158, 100, 2.5, 1.5, '#e8404a'); F(s, 166, 100, 2.5, 1.5, '#3a78e8'); BV(s, 141, 99, 6, 5, '#ff8ab0'); F(s, 143, 97, 1, 2, '#ffffff'); });
       obj(g, 214, 96, 24, 26, s => { BV(s, 217, 98, 18, 13, '#8a9cc0'); circ(s, 226, 109, 4.5, '#ffffff'); circ(s, 226, 109, 1.4, '#c8b8a8'); F(s, 229, 110, 2, 9, '#ffffff', -1); });
       obj(g, 246, 26, 76, 115, s => { BV(s, 249, 29, 74, 111, '#5a86a8'); BV(s, 254, 36, 64, 98, '#6ab0d0'); BV(s, 259, 41, 54, 38, '#6ab0d0', 1); BV(s, 259, 86, 54, 42, '#6ab0d0', 1); BV(s, 256, 80, 3, 9, '#ffd86a'); circ(s, 285, 56, 7, '#ffffff'); circ(s, 285, 53, 1.8, '#3a5a9a'); F(s, 283.5, 55, 4, 5, '#3a5a9a'); F(s, 283.5, 60, 1.5, 3, '#3a5a9a'); F(s, 286, 60, 1.5, 3, '#3a5a9a'); });
-      obj(g, 96, 112, 22, 29, s => { for (let i = 0; i < 24; i += .5) F(s, 99 + i * .08, 116 + i, 16 - i * .16, .5, '#8a88a8', 0); F(s, 111, 117, 2.5, 22, '#8a88a8', -2); F(s, 100.5, 117, 1, 22, '#8a88a8', 2); BV(s, 98, 113, 18, 3.5, '#5a5674'); F(s, 102, 111.5, 5, 2, '#ffffff'); });
       obj(g, 20, 52, 38, 34, s => { BV(s, 22, 54, 34, 30, '#fff4d8'); F(s, 25, 57, 28, 2, '#e8404a'); for (let i = 0; i < 4; i++) F(s, 25, 63 + i * 4, 24 - i * 3, 1, '#8a86a0'); });
-      pxPlant(g, 40, 140, 1.2);
+      pxFront(g, 4, () => {
+      obj(g, 132, 92, 62, 49, s => { for (let i = 0; i < 24; i += .5) F(s, 157 + (i > 20 ? -(i - 20) * .5 : i * .1), 116 + i, 12 - i * .2 + (i > 20 ? (i - 20) * 1.4 : 0), .5, '#e8e4f4', 0); F(s, 166, 118, 2, 20, '#e8e4f4', -2); BV(s, 134, 104, 58, 4, '#f4f0ff'); for (let i = 0; i < 9; i += .5) F(s, 137 + i * i * .18, 108 + i, 52 - i * i * .36, .5, '#f4f0ff', i > 6 ? -2 : i > 3 ? -1 : 0); BV(s, 161, 94, 4, 10, '#a8b0cc'); BV(s, 163, 96, 9, 2.5, '#a8b0cc'); F(s, 170, 98.5, 1.5, 1.5, '#a8b0cc'); F(s, 158, 100, 2.5, 1.5, '#e8404a'); F(s, 166, 100, 2.5, 1.5, '#3a78e8'); BV(s, 141, 99, 6, 5, '#ff8ab0'); F(s, 143, 97, 1, 2, '#ffffff'); });
+      obj(g, 96, 112, 22, 29, s => { for (let i = 0; i < 24; i += .5) F(s, 99 + i * .08, 116 + i, 16 - i * .16, .5, '#8a88a8', 0); F(s, 111, 117, 2.5, 22, '#8a88a8', -2); F(s, 100.5, 117, 1, 22, '#8a88a8', 2); BV(s, 98, 113, 18, 3.5, '#5a5674'); F(s, 102, 111.5, 5, 2, '#ffffff'); });
+      pxPlant(g, 40, 140, 1.2); }, [[156, 14], [100, 14], [36, 9]]);
     },
   });
   sc.lights = [{ x: 160, y: 10, r: 160, glow: 'rgba(240,255,255,.08)' }]; return sc;
@@ -6302,19 +6311,26 @@ sceneTypo = _atmo(sceneTypo, { amb: '#e2d2e2', fill: 0, power: .3, vig: 0, motes
 // дорога с разметкой (горизонтальная)
 function pxRoadH(g, w, y, h) { F(g, 0, y, w, h, '#5a5672'); F(g, 0, y, w, 1.5, '#a8a0b8'); F(g, 0, y + 1.5, w, .5, '#5a5672', -3); F(g, 0, y + h - 1.5, w, 1.5, '#5a5672', -3); for (let i = 0; i < w * h / 26; i++) { const x = _hs(i, 1, 8) * w, yy = y + 2 + _hs(i, 2, 8) * (h - 4), n = _hs(i, 3, 8); F(g, x, yy, 1 + n * 3, .5, '#5a5672', n < .5 ? 1 : -1); } for (let x = 8; x < w; x += 24) { F(g, x, y + h * .5, 12, 1.5, '#fff0c8'); F(g, x, y + h * .5 + 1, 12, .5, '#fff0c8', -2); } }
 // переход через дорогу (вертикальная дорога)
-// дорога уходит вглубь двора: у домов чуть уже, трава заканчивается у бордюров и на асфальт не заезжает, «зебра» только на уровне тротуара
+// дорога уходит вглубь двора: края сходятся плавной дугой без излома, вдали асфальт светлеет от дымки и мягко переваливает за бугор, «зебра» только на уровне тротуара
+const ROAD_IN = 20; // насколько дорога уже вдали, с каждой стороны
 function pxRoadV(g, x, w, y0, sn) {
-  const top = y0 - 2.5, pv = 152, A = sn ? '#6e6c8a' : '#5a5672', C = sn ? '#e4ecf8' : '#b4aabc';
-  for (let y = top; y < 180; y += .5) {
-    const k = clamp((pv - y) / (pv - top), 0, 1), l = Q2(x + k * 7), r = Q2(x + w - k * 7);
-    F(g, l, y, r - l, .5, A);
-    F(g, l - 3, y, 3, .5, C); F(g, l - 3, y, .5, .5, HD_OUT); F(g, l - .5, y, .5, .5, '#b4aabc', -3);
-    F(g, r, y, 3, .5, C); F(g, r, y, .5, .5, '#b4aabc', -3); F(g, r + 2.5, y, .5, .5, HD_OUT);
+  const top = y0 - 2.5, pv = 152, bot = 180, A = sn ? '#6e6c8a' : '#5a5672', C = sn ? '#e4ecf8' : '#b4aabc', V = sn ? _ch('8a94c0 b4c0e0 d4def2 eef4ff') : _ch('24482c 356a30 4f8a36 78ac44');
+  const far = y => clamp((bot - y) / (bot - top), 0, 1), ins = y => ROAD_IN * Math.pow(far(y), 1.25), crest = u => 2.2 * Math.pow(Math.abs(u), 5); // u от −1 до 1 поперёк дороги
+  for (let y = top; y < bot; y += .5) {
+    const f = far(y), e = ins(y), l = x + e, r = x + w - e, kw = 3 - 1.5 * f;
+    for (let X = Q2(l - kw - 2.5); X < r + kw + 2.5; X += .5) {
+      const m = x + w / 2, u = (X - m) / ((r - l) / 2 + kw), o = X < l ? l - X : X >= r ? X - r + .5 : 0;
+      if (y < top + crest(clamp(u, -1, 1))) continue;
+      if (o > kw) { if (y < 150 && _bay(X * 2, y * 2) > (o - kw) / 2.5) F(g, X, y, .5, .5, V[o - kw < 1 ? 0 : 1]); continue; } // травяная кромка рассыпается, а не обрезана
+      if (o > 0) { F(g, X, y, .5, .5, o > kw - .5 ? HD_OUT : C, o > kw - .5 ? 0 : o <= .5 ? -3 : o > kw - 1.1 ? 1 : 0); continue; }
+      const edge = Math.min(X - l, r - X), k = (f - .5) * 2.4 + (_rv(X / 9, y / 3, 77) - .5) * 1.8 - (edge < 2.5 ? 1.2 - edge * .4 : 0); F(g, X, y, .5, .5, A, Math.floor(k + _bay(X * 2, y * 2)));
+    }
   }
-  for (let i = 0; i < 70; i++) F(g, x + 10 + _hs(i, 1, 9) * (w - 24), top + _hs(i, 2, 9) * (178 - top), 1 + _hs(i, 3) * 3, .5, A, _hs(i, 4) < .5 ? 1 : -1);
-  for (let y = top + 2; y < pv - 3; y += 5) F(g, x + w / 2 - .5, y, 1.5, 2.5, '#f4eef8');
-  F(g, x + 3, pv - 1.5, w - 6, 1.5, '#f4eef8');
-  for (let i = 0, yy = pv + 2; yy < 180; i++, yy += 6) { F(g, x + 4, yy, w - 8, 3, '#f4eef8'); F(g, x + 4, yy, w - 8, .5, '#ffffff'); F(g, x + 4, yy + 2.5, w - 8, .5, '#f4eef8', -2); for (let q = 0; q < 6; q++) F(g, x + 5 + _hs(q, i, 3) * (w - 14), yy + 1 + _hs(q, i, 4), 3, .5, '#c8c0d4'); }
+  for (let i = 0; i < 70; i++) { const y = top + 3 + _hs(i, 2, 9) * (175 - top), e = ins(y); F(g, x + e + 4 + _hs(i, 1, 9) * (w - 2 * e - 12), y, (1 + _hs(i, 3) * 3) * (1 - far(y) * .5), .5, A, _hs(i, 4) < .5 ? 1 : -1); }
+  for (let y = top + 1.5, h = 1; y < pv - 3; y += h * 2 + .5, h += .5) F(g, x + w / 2 - .5, y, h < 2 ? 1 : 1.5, h, '#f4eef8', h < 1.5 ? -1 : 0);
+  const line = (y, h, d) => { for (let q = 0; q < h; q += .5) { const e = ins(y + q) + 4; F(g, Q2(x + e), y + q, Q2(w - 2 * e), .5, q === 0 ? '#ffffff' : '#f4eef8', q >= h - .5 ? d : 0); } };
+  line(pv - 1.5, 1.5, 0);
+  for (let i = 0, yy = pv + 2; yy < 180; i++, yy += 6) { line(yy, 3, -2); for (let q = 0; q < 6; q++) F(g, x + 6 + _hs(q, i, 3) * (w - 16), yy + 1 + _hs(q, i, 4), 3, .5, '#c8c0d4'); }
 }
 // машина спереди (едет на нас), центр x, низ y, масштаб s
 function pxCarFront(g, x, y, s, c, sn) { g.save(); g.translate(Q2(x), Q2(y)); g.scale(s, s); objC('carF' + c + (sn ? 1 : 0), g, -17, -18, 34, 19, p => { p.save(); p.translate(17, 18); F(p, -14, -3, 6, 3, '#1c1626'); F(p, 8, -3, 6, 3, '#1c1626'); BV(p, -15, -10, 30, 8, c); for (let i = 0; i < 6; i += .5) F(p, -11 - i * .4 + 1, -16 + i, 20 + i * .8, .5, c, i < 1 ? 2 : 0); F(p, -9.5, -15, 19, 5, '#8ccaf0'); F(p, -9.5, -15, 19, 1, '#e0f6ff'); F(p, -6, -14, 1, 3, '#ffffff'); BV(p, -17, -11, 3, 2.5, c); BV(p, 14, -11, 3, 2.5, c); BV(p, -7, -7, 14, 3, '#3a3450'); for (let i = -6; i < 6; i += 2) F(p, i, -6, 1, 1.5, '#8a86a0'); BV(p, -14, -8, 5, 3, '#fff6c0'); BV(p, 9, -8, 5, 3, '#fff6c0'); BV(p, -15, -3.5, 30, 1.5, '#8a86a0'); F(p, -4, -3.5, 8, 1.5, '#ffffff'); if (sn) { F(p, -10, -17, 20, 1.5, '#f4f8ff'); F(p, -13, -10.5, 26, 1, '#f4f8ff'); } p.restore(); }); g.restore(); }
@@ -6451,18 +6467,48 @@ scenePipeInside = function () {
   sc.lights = [{ x: 380, y: 76, r: 52, glow: 'rgba(255,255,230,.18)' }]; return sc;
 };
 // лето: песчаная площадка, переход, Евроопт
+// ---------- объёмные светящиеся вывески ----------
+// буквы собраны из линий и дуг: [x0,y0,x1,y1] или [cx,cy,rx,ry,от,до] (углы в долях круга, по часовой). Размеры в долях высоты строчной буквы
+const SIGN = {
+  'е': [.92, [[.06, .5, .86, .5], [.46, .5, .4, .5, -.5, 0], [.46, .5, .4, .5, .13, .5]]], 'в': [.84, [[.06, 0, .06, 1], [.06, 0, .42, 0], [.06, .48, .46, .48], [.06, 1, .46, 1], [.42, .24, .26, .24, -.25, .25], [.46, .74, .32, .26, -.25, .25]]],
+  'р': [.92, [[.06, 0, .06, 1.42], [.46, .5, .4, .5, 0, 1]]], 'о': [.94, [[.47, .5, .41, .5, 0, 1]]], 'п': [.86, [[.06, 0, .06, 1], [.8, 0, .8, 1], [.06, 0, .8, 0]]], 'т': [.8, [[.4, 0, .4, 1], [.02, 0, .78, 0]]],
+  'В': [.76, [[.06, 0, .06, 1], [.06, 0, .38, 0], [.06, .48, .42, .48], [.06, 1, .42, 1], [.38, .24, .24, .24, -.25, .25], [.42, .74, .28, .26, -.25, .25]]], 'И': [.82, [[.06, 0, .06, 1], [.76, 0, .76, 1], [.06, .92, .76, .08]]], 'Т': [.8, [[.4, 0, .4, 1], [.02, 0, .78, 0]]], 'А': [.86, [[.04, 1, .43, 0], [.43, 0, .82, 1], [.2, .68, .66, .68]]], 'Л': [.84, [[.04, 1, .4, 0], [.4, 0, .78, 0], [.78, 0, .78, 1]]], 'Ю': [1.16, [[.06, 0, .06, 1], [.06, .5, .4, .5], [.76, .5, .34, .5, 0, 1]]], 'Р': [.76, [[.06, 0, .06, 1], [.06, 0, .4, 0], [.06, .56, .4, .56], [.4, .28, .28, .28, -.25, .25]]],
+};
+// ramp: от тёмного торца к раскалённой середине; d(x, y) — расстояние до линии минус полтолщины. halo — насколько светится стена вокруг
+function pxSignLit(g, x, y, w, h, ramp, d, depth = 1.5, halo = 5, glow = ramp[3]) {
+  const [a, b, c] = [1, 3, 5].map(i => parseInt(glow.slice(i, i + 2), 16));
+  for (let Y = y - halo; Y < y + h + halo; Y += .5) for (let X = x - halo; X < x + w + halo; X += .5) { const v = d(X - x + .25, Y - y + .25); if (v > 0 && v < halo) { const k = 1 - v / halo; F(g, X, Y, .5, .5, `rgba(${a},${b},${c},${(Math.floor(k * k * 5 + _bay(X * 2, Y * 2) * .9) / 5 * .55).toFixed(2)})`); } }
+  for (let Y = y - 1; Y < y + h + 3; Y += .5) for (let X = x - 1; X < x + w + 3; X += .5) {
+    const v = d(X - x + .25, Y - y + .25); if (v <= 0) { F(g, X, Y, .5, .5, d(X - x - .25, Y - y - .25) > 0 ? ramp[5] : v > -.5 ? ramp[2] : v > -1 ? ramp[3] : ramp[4]); continue; }
+    let q = 0; for (let e = .5; e <= depth && !q; e += .5) if (d(X - x + .25 - e, Y - y + .25 - e) <= 0) q = e; if (q) F(g, X, Y, .5, .5, q <= .5 ? ramp[1] : ramp[0]); // торец буквы: она выступает от стены
+  }
+}
+function pxSignText(g, str, x, y, h, th, gap, ramp, depth, halo, glow) {
+  const pt = []; let X = 0; for (const ch of str) { const [w, L] = SIGN[ch]; const p = []; for (const l of L) { const N = 40; for (let i = 0; i <= N; i++) { const t = i / N; if (l.length === 4) p.push([X + (l[0] + (l[2] - l[0]) * t) * h, (l[1] + (l[3] - l[1]) * t) * h]); else { const a = (l[4] + (l[5] - l[4]) * t) * 6.2832; p.push([X + (l[0] + Math.cos(a) * l[2]) * h, (l[1] + Math.sin(a) * l[3]) * h]); } } } pt.push([X - 3, X + w * h + 3, p]); X += w * h + gap; }
+  const mem = new Map(), W = X - gap, R = th / 2, d = (a, b) => { const k = Math.round(a * 4) * 4096 + Math.round(b * 4); let v = mem.get(k); if (v === undefined) { v = 99; for (const [l, r, p] of pt) if (a > l - 5 && a < r + 5) for (const [q, z] of p) { const m = (q - a) ** 2 + (z - b) ** 2; if (m < v) v = m; } mem.set(k, v = Math.sqrt(v) - R); } return v; };
+  pxSignLit(g, x, y, W, h * (/р/.test(str) ? 1.42 : 1), ramp, d, depth, halo, glow); return W;
+}
+const LIT_G = ['#0e5226', '#1a7c34', '#20c040', '#3af048', '#8cff7c', '#dcffc8'], LIT_R = ['#6a0c24', '#9a1230', '#d81a34', '#f83440', '#ff6a5c', '#ffd0b8'];
+// знак Евроопта: зелёный круг, внутри тёмный завиток, хвост круга закручивается к середине буквой «е»
+function pxEuroLogo(g, cx, cy, r) {
+  const S = 1 / r;
+  return pxSignLit(g, cx - r, cy - r, r * 2, r * 2, LIT_G, (a, b) => { const x = a * S - 1, y = b * S - 1, o = Math.hypot(x, y) - 1; return Math.max(o, EUL(x, y)) * r; }, 1.5, 5);
+}
+// тёмный завиток внутри круга [x, y, полутолщина] в долях радиуса; положительное значение — вырезано
+const EU_SP = [[.52, .42, .02], [.27, .56, .07], [-.02, .5, .13], [-.27, .28, .18], [-.38, -.03, .22], [-.29, -.33, .2], [-.02, -.52, .15], [.29, -.47, .14], [.5, -.22, .14], [.48, .05, .12], [.28, .16, .08], [.08, .1, .05]];
+function EUL(x, y) { let m = -9; for (let i = 0; i < EU_SP.length - 1; i++) { const [a, b, w] = EU_SP[i], [c, d, z] = EU_SP[i + 1], t = clamp(((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); m = Math.max(m, w + (z - w) * t - Math.hypot(x - a - (c - a) * t, y - b - (d - b) * t)); } return m; }
 function pxEuroopt(g, ev) {
   obj(g, 846, 74, 298, 90, s => {
     BV(s, 850, 84, 290, 78, '#5a5a78'); for (let x = 852; x < 1138; x += 6) { F(s, x, 90, .5, 70, '#5a5a78', -2); F(s, x + .5, 90, .5, 70, '#5a5a78', 1); } BV(s, 847, 80, 296, 6, '#3e3c58'); BV(s, 850, 117, 290, 3, '#36b050'); F(s, 850, 118, 290, .5, '#36b050', 2); for (const x of [880, 1010, 1086]) { BV(s, x, 76, 12, 5, '#8a86a4'); F(s, x + 2, 78, 8, 1, '#8a86a4', -2); }
     // вывеска и логотип
-    BV(s, 862, 89, 106, 23, '#2e2c46'); circ(s, 874, 100.5, 8, '#40c860'); circ(s, 874, 100.5, 5, '#2e2c46'); F(s, 869, 100, 11, 2, '#40c860'); F(s, 876, 102, 5, 1.5, '#2e2c46');
+    BV(s, 860, 88, 114, 25, '#2e2c46');
     // вход
     F(s, 925.5, 113.5, 75, 48, HD_OUT); BV(s, 926, 114, 72, 48, '#36b050'); for (let x = 930; x < 996; x += 9) { F(s, x, 119, 7, 40, '#8ae0a0'); F(s, x, 119, 7, 2, '#e0ffe4'); for (let i = 0; i < 14; i += .5) F(s, x + 5 - i * .3, 124 + i, 1, .5, '#e0ffe4'); } F(s, 949.5, 127.5, 25, 34, HD_OUT); BV(s, 950, 128, 12, 34, '#bff4d8'); BV(s, 962, 128, 12, 34, '#bff4d8'); F(s, 960, 143, .5, 5, '#2e2c46'); F(s, 963, 143, .5, 5, '#2e2c46'); F(s, 952, 131, 2, 12, '#ffffff'); BV(s, 922, 109, 80, 5, '#f4f0ff'); for (let x = 924; x < 1000; x += 8) F(s, x, 110, 4, 3, '#40c860');
     // витрины с акциями
-    BV(s, 1018, 97, 44, 12, '#40c860'); for (const [x, c] of [[1012, '#ffd23a'], [1050, '#ff8a4a'], [1088, '#5ab8ff']]) { F(s, x - .5, 123.5, 33, 26, HD_OUT); BV(s, x, 124, 32, 25, '#8acaf0'); F(s, x + 2, 126, 28, 3, '#d8f4ff'); adPoster(s, x + 3, 126, 17, 21, c); for (let i = 0; i < 20; i += .5) { F(s, x + 29 - i * .4, 126 + i, 1.5, .5, '#e8faff'); F(s, x + 26 - i * .4, 126 + i, .5, .5, '#e8faff'); } }
+    for (const [x, c] of [[1012, '#ffd23a'], [1050, '#ff8a4a'], [1088, '#5ab8ff']]) { F(s, x - .5, 123.5, 33, 26, HD_OUT); BV(s, x, 124, 32, 25, '#8acaf0'); F(s, x + 2, 126, 28, 3, '#d8f4ff'); adPoster(s, x + 3, 126, 17, 21, c); for (let i = 0; i < 20; i += .5) { F(s, x + 29 - i * .4, 126 + i, 1.5, .5, '#e8faff'); F(s, x + 26 - i * .4, 126 + i, .5, .5, '#e8faff'); } }
     BV(s, 850, 158, 290, 4, '#3e3c58'); F(s, 864, 124, 50, 26, HD_OUT); BV(s, 864.5, 124.5, 49, 25, '#8acaf0'); for (let i = 0; i < 3; i++) adPoster(s, 866.5 + i * 15.5, 126, 14, 22, ['#e8404a', '#ffb02a', '#3a78e8'][i]);
   });
-  text(g, 'евроопт', 886, 106, '#40e070', 14); text(g, ev ? 'ВЕСНА' : 'ЛЕТО', 1031, 106, '#ffffff', 8);
+  pxEuroLogo(g, 873.5, 100.5, 10.5); pxSignText(g, 'евроопт', 890, 95.2, 9.2, 2.9, 2.6, LIT_G, 1.5, 5);
 }
 // песчаная площадка: косая проекция, как у домов рядом (дальний край уходит вправо). [левый x, правый x, y] дальнего и ближнего края
 function pxSand(g, [al, ar, ay], [bl, br, by], cut = 0, pad = 0) { // pad — насколько песок рассыпан дальше разметки
@@ -6500,7 +6546,7 @@ sceneSummer = function (o = {}) {
     things: [{ id: 'net', x: 211, h: 40 }, { id: 'gazebo', x: 430, h: 40 }, { id: 'shop', x: 960, h: 48 }, { id: 'light', x: 676, h: 62 }],
     draw: g => {
       building(g, 0, 140, 120, 96, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 31, balc: 2 }); building(g, 120, 140, 160, 86, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#ece7de' }], seed: 32, balc: 2 }); building(g, 280, 140, 110, 112, { bands: [{ f: .25, c: '#9e3f39' }, { f: .75, c: '#eee8dc' }], seed: 33, balc: 3 }); building(g, 390, 140, 150, 90, { bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], seed: 34 }); building(g, 540, 140, 140, 78, { bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#efe9df' }], seed: 35, balc: 3 });
-      grass(g, 0, 1150, 138, 12, '#4f9a3c'); pavement(g, 0, 1150, 150, 30, '#8a857d', '#77726a');
+      grass(g, 0, 690 + ROAD_IN - 3, 138, 12, '#4f9a3c'); grass(g, 782 - ROAD_IN + 3, 1150 - 785 + ROAD_IN, 138, 12, '#4f9a3c'); pavement(g, 0, 1150, 150, 30, '#8a857d', '#77726a'); // на месте дороги травы нет, поэтому из-за асфальта ничего не торчит
       // площадка, а вокруг неё рассыпан песок: он заходит и на газон, и на дорожку
       pxSand(g, [136, 304, 150.5], [106, 290, 168], 0, 17);
       pxNet(g, [222, 152.5, 27], [199, 166, 34]);
@@ -6508,7 +6554,7 @@ sceneSummer = function (o = {}) {
       gazebo(g, 410, 160); bush(g, 376, 148, 8, '#4a9a3e'); bush(g, 484, 148, 9, '#449240'); bench(g, 560, 162, '#6a3a2a');
       pxRoadV(g, 690, 92, 138);
       obj(g, 674, 96, 20, 68, s => { BV(s, 683, 104, 2.5, 58, '#5a5674'); BV(s, 681, 158, 6, 4, '#5a5674'); BV(s, 678, 99, 12, 24, '#3a3650'); F(s, 678, 110.5, 12, .5, '#3a3650', -3); BV(s, 679, 97.5, 10, 2, '#5a5674'); });
-      pxEuroopt(g, ev); bins(g, 1090, 162); car(g, 1030, 162, '#e4e4f0');
+      g.save(); g.translate(0, -7); pxEuroopt(g, ev); g.restore(); bins(g, 1090, 162); car(g, 1030, 162, '#e4e4f0');
     },
   });
   sc.tl = { red: false, car: null };
@@ -6568,16 +6614,14 @@ sceneToHill = function () {
     w: 1100, skyTop: '#090d26', skyBot: '#2a3562', stars: 70, moon: [270, 24], clouds: 0, dark: .42, far: (g, w) => farTowers(g, w, { c: '#151935', base: 142, minH: 30, varH: 44, win: '#c9a25a', lit: .14, seed: 52 }), weather: 'snow', things: [{ id: 'road', x: 512, h: 40 }, { id: 'hill', x: 830, h: 40 }],
     draw: g => {
       building(g, 6, 142, 66, 124, NB([{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], { balc: 2, seed: 1 })); building(g, 72, 142, 54, 108, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 2 })); building(g, 126, 142, 92, 131, NB([{ f: .22, c: '#9e3f39' }, { f: .48, c: '#f0ebe2' }, { f: .3, c: '#dcb68c' }], { fh: 6.5, balc: 3, seed: 3 })); building(g, 218, 142, 62, 100, NB([{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], { seed: 4 }));
-      F(g, 850, 152, 260, 28, '#1a1c48'); for (let k = 0; k < 46; k++) { const x = 862 + (k * 37) % 230, y = 154 + (k * 11) % 24; F(g, x, y, 2, 2, k % 3 ? '#ffc870' : '#8a9af0'); F(g, x, y, 2, .5, '#fff4c8'); } for (let k = 0; k < 9; k++) pine(g, 900 + k * 24, 180, 22, true);
-      const [sn, sg] = mkHD(860, H); pxSnow(sg, 860, 141, 39); g.drawImage(sn, 0, 0, 860, H);
+      pxSlopeValley(g); for (const [x, b, h] of [[1086, 172, 20], [1062, 170, 17], [1034, 173, 22], [1008, 171, 18], [986, 176, 25], [962, 173, 20], [944, 177, 24], [920, 170, 17]]) pine(g, x, b, h, true);
+      const [sn, sg] = mkHD(860, H); pxSnow(sg, 860, 141, 39); for (let x = 836; x < 860; x += .5) sg.clearRect(x, 0, .5, Q2(pxSlopeTop(x))); g.drawImage(sn, 0, 0, 860, H);
       birch(g, 40, 150, 48, '#f4f8ff'); birch(g, 300, 152, 50, '#f4f8ff'); gazebo(g, 340, 162, { snow: true }); bench(g, 420, 162, '#5a3a2a'); pxSnowCap(g, 419.5, 144, 24);
       pxRoadV(g, 520, 100, 140, true);
       const zebraSign = (x, y, b) => obj(g, x - 9, y - 2, 20, b - y + 3, s => { BV(s, x, y + 12, 2.5, b - y - 12, '#8a86a4'); BV(s, x - 7, y, 16, 14, '#3a6fd6'); for (let i = 0; i < 10; i += .5) F(s, x + 1 - i * .55, y + 2 + i, i * 1.1 + .5, .5, '#ffffff'); F(s, x + .5, y + 5, 1.5, 2, HD_OUT); F(s, x - .5, y + 7, 2.5, 2.5, HD_OUT); F(s, x - 1.5, y + 9.5, 1.5, 2, HD_OUT); F(s, x + 1.5, y + 9.5, 1.5, 2, HD_OUT); });
       zebraSign(516, 98, 162);
       bareTree(g, 680, 150, 56, { snow: true }); pine(g, 740, 152, 48, true);
-      // крутой спуск сразу за дорогой
-      for (let x = 860; x < 1100; x += .5) { const top = Q2(141 + (x - 860) * .46 + Math.sin(x / 7) * .4); if (top >= 180) break; F(g, x, top - .5, .5, .5, '#5a6aa0'); F(g, x, top, .5, 180 - top, '#dfe8f6'); F(g, x, top, .5, 2, '#ffffff'); F(g, x, top + 9, .5, 180, '#dfe8f6', -1); if (_hs(x * 2, 3) < .1) F(g, x, top + 4, 1.5, .5, '#a8b8e0'); }
-      for (const [x0, y0] of [[868, 149], [884, 157], [900, 166], [912, 173]]) for (let k = 0; k < 14; k += .5) { F(g, x0 + k, y0 + k * .46, .5, 1, '#94a6dc'); F(g, x0 + k, y0 + k * .46 + 1, .5, .5, '#ffffff'); }
+      pxSlope(g); // крутой спуск сразу за дорогой
       obj(g, 824, 114, 22, 50, s => { BV(s, 833, 126, 2.5, 36, '#8a86a4'); BV(s, 826, 117, 17, 12, '#3a6fd6'); for (let i = 0; i < 6; i += .5) F(s, 829 + i * 1.8, 121 + i, .5 + 1.5, .5, '#ffffff'); circ(s, 832, 120, 1.2, '#ffffff'); });
       for (const x of [470, 650]) { lamp(g, x, 162, 58); pxSnowCap(g, x - 7, 100.5, 15); }
     },
@@ -6874,7 +6918,7 @@ function pxSnowBg(s) {
   building(s, 0, 140, 74, 74, NB([{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], { seed: 62, night: true })); building(s, 78, 140, 88, 92, NB([{ f: .22, c: '#a8443c' }, { f: .78, c: '#ece7de' }], { seed: 61, balc: 3, night: true })); building(s, 170, 140, 70, 62, NB([{ f: 1, c: '#a8a4c4' }], { seed: 64, night: true })); building(s, 244, 140, 78, 82, NB([{ f: .3, c: '#7a4a58' }, { f: .7, c: '#a8a4c4' }], { seed: 65, balc: 2, night: true }));
   _snowWins = (winPick(s.canvas) || []).filter(q => q.y < 128 && ![[40, 40], [206, 46], [300, 34]].some(([x, h]) => Math.abs(q.x + q.w / 2 - x) < 3 + Math.max(0, q.y + 4 - (144 - h)) * .42 && q.y + q.h > 143 - h) && !(Math.abs(q.x + 1 - 120) < 11 && q.y > 97)); // за ёлками и фонарём окна не горят
   s.fillStyle = 'rgba(30,20,96,.30)'; s.fillRect(0, 0, W, 140); pine(s, 40, 144, 40, true); pine(s, 206, 144, 46, true); pine(s, 300, 144, 34, true); lamp(s, 120, 143, 40); for (let i = 0; i < 4; i++) { s.fillStyle = 'rgba(255,214,140,.10)'; const w = 5 + i * 6; s.fillRect(121 - w, 104 + i * 9, w * 2, 40 - i * 9); }
-  pxSnow(s, W, 139, 42); obj(s, 6, 132, 34, 12, z => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) BV(z, 8 + i * 7.5 + j * 3, 138 - j * 4.5, 7.5, 5, '#dfe8f6'); }, '#5a6aa0');
+  pxSnow(s, W, 139, 42); pxSnowFort(s, 4, 146); for (const [x, w] of [[40, 15], [206, 17], [300, 12]]) for (let i = -w; i < w; i += .5) { const h = Q2((1 - (i / w) ** 2) * 2.4 + _hs(Math.floor(i), x, 7) * .7); F(s, x + i, 145 - h, .5, h, i < 0 ? '#eef4ff' : '#c2cff2'); F(s, x + i, 145 - h, .5, .5, '#ffffff'); } // под ёлками намело
 }
 function pxSnowball(g, x, y) { objC('sb', g, x - 4, y - 4, 8, 8, s => { circ(s, 3.5, 3.5, 2.8, '#eef4ff'); F(s, 2, 1.5, 1.5, 1, '#ffffff'); }, '#4a5aa0'); }
 // ---- побег из трубы ----
@@ -7363,19 +7407,28 @@ function pxLiftCloseup(g, gap, sh) {
   if (!_liftC) { _liftC = document.createElement('canvas'); _liftC.width = 128; _liftC.height = 72; }
   const c = _liftC.getContext('2d'), d = Math.round(gap / 2.5), FY = 56, BX = 64 + Math.round(sh / 2), BY = FY - 15;
   c.clearRect(0, 0, 128, 72); c.imageSmoothingEnabled = false;
-  const who = [['me', 1, 46 - d], ['nastya', -1, 82 + d]];
+  const who = [['me', 1, 46 - d], ['nastya', -1, 82 + d]], P = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+  // рука: плечо, локоть, запястье; четыре тона куртки, свет сверху, складки на сгибе, манжета и ладонь с пальцами
+  const arm = (id, dir, sx, sy, hx, hy, far) => {
+    const R0 = pxCloth(winterLook(id)), dark = id === 'me', C = dark ? ['#8a8cb4', '#5c5d84', '#40405f', '#2a2942'] : [R0[0], R0[1], '#c9b9c4', '#94809c'], S = new Map(), ex = Math.round((sx + hx) / 2 - dir * 1.5), ey = Math.round(Math.max(sy, hy) + 1), Q = [[sx, sy], [ex, ey], [hx - dir * 3, hy]], l1 = Math.hypot(ex - sx, ey - sy), k = far ? 1 : 0;
+    for (let n = 0; n < 2; n++) { const [x0, y0] = Q[n], [x1, y1] = Q[n + 1], dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1, len = Math.sqrt(L);
+      for (let y = Math.min(y0, y1) - 3; y <= Math.max(y0, y1) + 3; y++) for (let x = Math.min(x0, x1) - 3; x <= Math.max(x0, x1) + 3; x++) {
+        const q = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / L)), ox = x - x0 - dx * q, oy = y - y0 - dy * q, r = Math.hypot(ox, oy); if (r > (n ? 2.1 : 2.4)) continue;
+        const l = n * l1 + q * len, v = ox * -dir * .25 + oy; let t = v < -1.1 ? 0 : v < .5 ? 1 : v < 1.5 ? 2 : 3;
+        if (Math.abs(l - l1) < .8 && v > -1) t = Math.min(3, t + 1); if (n && Math.abs(q * len - 3) < .6 && v > -.6) t = Math.min(3, t + 1); if (n && q * len > len - 1.2) t = Math.min(3, t + 2); // складка у локтя, на предплечье, край рукава
+        const key = x + ',' + y, w = S.get(key); if (!w || r < w[3]) S.set(key, [x, y, C[Math.min(3, t + k)], r]); } }
+    const H = ['.aab', 'aabb', 'abbc', '.bcc'], HC = far ? { a: PX_HAND[1], b: PX_HAND[2], c: PX_HAND[3] } : { a: PX_HAND[0], b: PX_HAND[1], c: PX_HAND[2] };
+    H.forEach((r, v) => { for (let u = 0; u < 4; u++) if (r[u] !== '.') { const x = hx - dir * 2 + dir * u, y = hy - 2 + v; S.set(x + ',' + y, [x, y, HC[r[u]], 0]); } });
+    if (!far) { P2.push([hx + dir, hy - 1], [hx + dir, hy + 1]); }
+    for (const [x, y] of S.values()) { c.fillStyle = HD_OUT; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); } for (const [x, y, col] of S.values()) P(x, y, col);
+  };
+  const P2 = [];
+  for (const [id, dir, x] of who) arm(id, dir, x + dir * 3, FY - 20, BX - dir * (6 + d), BY - 2, true); // дальние руки поддерживают ком сзади
   for (const [id, dir, x] of who) { const s = pxSprite(winterLook(id), 'hang', dir); c.drawImage(s, Math.round(x - s.ax), FY - s.fy); } // тело без опущенных рук
-  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const q = Math.hypot(x, y); if (q > 6.4) continue;
-    c.fillStyle = q > 5.4 ? '#5a6aa8' : x + y > 3 ? '#c8d6f8' : x + y < -4 ? '#ffffff' : '#e6eefc'; c.fillRect(BX + x, BY + y, 1, 1); }
-  // руки: рукав своей куртки и ладонь, с такой же тёмной обводкой, как у спрайтов
-  for (const [id, dir, x] of who) {
-    const L = winterLook(id), col = _lift(L.jacket || L.top, .2), hx = BX - dir * (6 + d), hy = BY + 3, sx = x + dir * 2, sy = FY - 20;
-    const px = [], n = 16;
-    for (let i = 0; i <= n; i++) { const t = i / n, X = Math.round(sx + (hx - dir - sx) * t), Y = Math.round(sy + (hy - sy) * t + Math.sin(t * Math.PI) * 2); px.push([X - 1, Y - 1, 3, 3]); }
-    c.fillStyle = HD_OUT; for (const [X, Y, w, h] of px) c.fillRect(X - 1, Y - 1, w + 2, h + 2); c.fillRect(hx - 2, hy - 2, 5, 5);
-    c.fillStyle = col; for (const [X, Y, w, h] of px) c.fillRect(X, Y, w, h);
-    c.fillStyle = '#f4c8a6'; c.fillRect(hx - 1, hy - 1, 3, 3); c.fillStyle = '#d89c80'; c.fillRect(hx - 1, hy + 1, 3, 1);
-  }
+  for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const q = Math.hypot(x, y); if (q > 7.5) continue; if (q > 6.5) { P(BX + x, BY + y, '#3c4488'); continue; } // ком той же кистью, что и снеговик
+    const v = (x * .62 + y * .78) / 6.5; let t = 3.3 - v * 2.4 + (_rv(x / 2.1 + 5, y / 1.7 + 9, 61) - .5) * 1.5; if (Math.hypot(x + 2.6, y + 3) < 1.7) t = 5; if (v > .8) t += .8; P(BX + x, BY + y, _rt(PX_SNOW, t)); }
+  for (const [id, dir, x] of who) arm(id, dir, x + dir, FY - 20, BX - dir * (2 + Math.round(d * 1.25)), BY + 6, false); // ближние ладони снизу: в конце пальцы встречаются
+  for (const [x, y] of P2) P(x, y, PX_HAND[3]);
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(_liftC, 0, 0, W, H); g.imageSmoothingEnabled = sm;
 }
 // падение в грязь: брызги летят на асфальт и остаются там пятнами, сама лужа одна и та же
@@ -7391,8 +7444,28 @@ function pxMudSpots(g, cx, L, t) { // пятна на асфальте: плос
 function pxMudWave(g, x, y, t) { // круги по самой луже, за её край не выходят
   for (const o of [0, .16]) { const k = (t - o) / .5; if (k <= 0 || k >= 1) continue; const rx = 6 + 16 * k, ry = 1.2 + 2.8 * k; for (let a = 0; a < 6.28; a += .5 / rx) if (Math.sin(a * 5 + o * 20) > -.4) F(g, Q2(x + Math.cos(a) * rx), Q2(y + Math.sin(a) * ry), .5, .5, Math.sin(a) < 0 ? '#2a1a1c' : '#a07a4e'); }
 }
-function pxFallMan(g, x, y, ang, L, dir, pose, arms) { // тело летит целым спрайтом, руки отдельно: [кисть ближняя, кисть дальняя]
-  g.save(); g.translate(Q2(x), Q2(y)); g.rotate(ang); const [a, b] = arms; pxArm(g, dir * 2.5, 3.5, dir * a[0], a[1], L, -2); drawMan(g, L, pose, dir, -9, -14); pxArm(g, -dir * 2.5, 3.5, dir * b[0], b[1], L, 2); g.restore();
+// срыв с брусьев по фазам: повис на одной руке и качнулся назад, сорвался, шлёпнулся попой, завалился на спину с ногами кверху, ноги упали
+const BF = { slip: .46, air: .84, butt: .97, back: 1.2, legs: 1.46 };
+function pxBarsFall(t, sx, gy, dir) { // положение тела в момент t: середина спрайта, наклон, поза; hand — кисть, которая ещё держится
+  const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], G = [6, -23], ms = (a, b) => clamp((t - a) / (b - a), 0, 1), mix = (a, b, k) => a + (b - a) * k;
+  const hang = k => { const a = -.72 * k * k, [x, y] = rot(-6, -11, a); return { x: G[0] + x, y: G[1] + y + 3 * k * k, a }; }, butt = (a, bx, by) => { const [x, y] = rot(-1, 9, a); return { x: bx - x, y: by - y, a }; };
+  let r; const h1 = hang(1), L0 = butt(-.6, -7, 1);
+  if (t < BF.slip) r = Object.assign(hang(ms(0, BF.slip)), { p: 'hang', hand: G });
+  else if (t < BF.air) { const k = ms(BF.slip, BF.air); r = { x: mix(h1.x, L0.x, k), y: mix(h1.y, L0.y, k * (.3 + .7 * k)), a: mix(h1.a, -.6, k) - Math.sin(k * Math.PI) * .12, p: k < .45 ? 'j0' : 'sit' }; }
+  else if (t < BF.butt) { const k = ms(BF.air, BF.butt); r = Object.assign(butt(-.6 - .12 * k, -7, 1 + Math.sin(k * Math.PI) * 1), { p: 'sit' }); }
+  else if (t < BF.back) { const k = ms(BF.butt, BF.back); r = Object.assign(butt(mix(-.72, -1.64, k * k), -7 + k * .5, mix(1, -4.5, k)), { p: 'sit' }); }
+  else { const k = ms(BF.back, BF.legs), b = t < BF.legs ? Math.sin(k * Math.PI) * 1.8 : 0; r = Object.assign(butt(mix(-1.64, -Math.PI / 2, k), -6.5, -5.5 - b), { p: t < BF.legs ? 'sit' : 'j1' }); if (t >= BF.legs) r.y += Math.max(0, 1 - (t - BF.legs) / .12) * -1; }
+  return { x: sx + dir * r.x, y: gy + r.y, a: dir * r.a, p: r.p, hand: r.hand && [sx + dir * r.hand[0], gy + r.hand[1]] };
+}
+function pxBarsUp(t, sx, gy, dir) { // приподнялся с земли, посидел, помотал головой
+  const k = clamp(t / .42, 0, 1), e = 1 - (1 - k) * (1 - k), a = -Math.PI / 2 + (Math.PI / 2 - .58) * e + (t > .55 && t < 1 ? Math.sin(t * 30) * .05 : 0), bx = -7 + .5 * (1 - e), by = -5.5 + 6.5 * e;
+  return { x: sx + dir * (bx - (-Math.cos(a) - 9 * Math.sin(a))), y: gy + by - (-Math.sin(a) + 9 * Math.cos(a)), a: dir * a, p: 'sit' };
+}
+function pxBarsMan(g, cx, q, L, dir, t) {
+  g.save(); g.translate(Q2(q.x - cx), Q2(q.y)); g.rotate(q.a);
+  if (q.p !== 'hang') drawMan(g, L, q.p, dir, -9, -14);
+  else { const dx = q.hand[0] - q.x, dy = q.hand[1] - q.y, c = Math.cos(-q.a), s = Math.sin(-q.a), w = Math.sin(t * 17) * 4; pxArm(g, -dir * 2.5, 3.5, -dir * (8 - Math.abs(w) * .3), -3 + w, L, 2); drawMan(g, L, 'hang', dir, -9, -14); pxArm(g, dir * 2.5, 3.5, dx * c - dy * s, dx * s + dy * c, L, -1); }
+  g.restore();
 }
 // ---- титульный экран: мы на лавочке со спины ----
 let _pairC = null;
@@ -8001,6 +8074,7 @@ const _shopIn0 = (o = {}) => {
       obj(g, 1, 66, 42, 75, s => { BV(s, 2, 67, 40, 73, '#5e5a86'); for (const dx of [5, 23]) F(s, dx, 71, 16, 66, '#2a2644'); BV(s, 13, 67.5, 18, 3, '#4ac07a'); }); // стёкла и вид на улицу рисуются отдельно, по времени суток
       // коврик и стопка корзин у входа
       for (let y = 0; y < 5; y += .5) F(g, 6 - y * .6, 142 + y, 34 + y * 1.2, .5, '#6a4a6a', y < .5 ? 2 : (y * 2) % 3 ? 0 : -1);
+      pxFront(g, 4, () => {
       if (eu) { shopRack(g, 62, 74, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag'], ['bag', 'can']], 5); shopRack(g, 138, 74, 'ДОШИКИ', C, [['cup'], ['cup', 'box'], ['cup', 'jar'], ['cup']], 9); }
       else shopRack(g, 62, 150, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag', 'jar'], ['bag', 'box']], 5);
       shopRack(g, 216, 76, 'СЛАДОСТИ', C, [['tall', 'box'], ['bar', 'jar'], ['box', 'bar'], ['kind', 'egg', 'egg']], 21);
@@ -8016,6 +8090,7 @@ const _shopIn0 = (o = {}) => {
       { const rr = rng(63); for (let k = 0; k < 4; k++) { const top = 60.5 + k * 19, base = top + 16.5; shelfRow(g, 407, 505, top, base, k === 3 ? ['can', 'carton'] : k === 1 ? ['bottle', 'can'] : ['bottle'], rr, { back: '#3a5478' }); g.fillStyle = 'rgba(170,220,255,.13)'; g.fillRect(407, top, 98, 16); F(g, 407, base, 98, 2, '#a8bcd8'); F(g, 407, base, 98, .5, '#ffffff'); F(g, 407, base + 1.5, 98, .5, '#5a6a94'); } F(g, 407, 60, 98, 1.5, '#e0f6ff'); }
       for (const x of [403, 453.5]) { obj(g, x + 1, 57, 54, 82, s => { for (const [a, b, w, h] of [[x + 2, 58, 51, 2.5], [x + 2, 134.5, 51, 3], [x + 2, 58, 2.5, 79], [x + 50.5, 58, 2.5, 79]]) F(s, a, b, w, h, '#6e6a94'); F(s, x + 2, 58, 51, .5, '#b8b0dc'); }); g.fillStyle = 'rgba(220,240,255,.16)'; for (let i = 0; i < 60; i += .5) { g.fillRect(x + 42 - i * .55, 62 + i, 5, .5); g.fillRect(x + 32 - i * .55, 62 + i, 1.5, .5); } BV(g, x === 403 ? 451 : 459, 90, 1.5, 18, '#e8c888'); }
       obj(g, 401, 46, 110, 13, s => { BV(s, 402, 47.5, 108, 10.5, C); F(s, 403, 48, 106, 1, C, 2); }); otext(g, 'НАПИТКИ', 456 - textW('НАПИТКИ') / 2, 56.5, '#fff0d0', 8);
+      });
       // плакат и терминал у кассы
       g.save(); g.translate(-12, 0); obj(g, 523, 62, 34, 46, s => { BV(s, 525, 64, 31, 42, '#8a5a40'); F(s, 527, 66, 27, 38, '#f4e4c4'); F(s, 527, 66, 27, 9, C); F(s, 530, 69.5, 16, 1.5, '#fff0d0'); }); { const [c, z] = mkHD(12, 7); z.translate(0, .5); PROD.bread(z); g.drawImage(c, 530, 82, 20, 11.5); } F(g, 530, 96, 20, 1, '#a88a80'); F(g, 530, 99, 13, 1, '#a88a80'); F(g, 544, 78, 9, 6, SHC.mus); F(g, 545, 80, 6, 1, HD_OUT); g.restore();
     },
@@ -9827,6 +9902,58 @@ function farSky(g, cx, L) {
     const C = L.eve ? '#5a2c50' : L.grey ? '#5a6480' : '#4a6490'; for (let f = 0; f < 2; f++) { const u = ((T * (.024 + f * .007) + f * .47 + L.seed * .13) % 1), bx = -40 + u * (W + 90), by = 30 + f * 20 + Math.sin(T * .3 + f) * 5; for (let i = 0; i < 6 - f * 2; i++) { const d = Math.ceil(i / 2) * (i % 2 ? 1 : -1), x = bx - Math.abs(d) * 6, y = by + d * 3.4 + Math.sin(T * 1.4 + i) * 1, w = Math.sin(T * 7.5 + i * 1.7 + f), s = f ? .75 : 1; F(g, x - .5, y, 1.5, 1, C); for (let q = 1; q <= 3 * s; q += .5) { const yy = y - w * q * .65 + (q > 2 ? w * .6 : 0); F(g, x - q, yy, .5, .5, C); F(g, x + q, yy, .5, .5, C); } } } // стайка птиц
   }
 }
+// ---------- ёлка: ярусы из отдельных лап. Лапа тёмная у ствола, светлая к кончику, снег шапкой сверху, под ярусом глубокая тень ----------
+const FIR = _ch('0c1a2c 12303a 1a4a42 27684c 418a56 70ae64 aed686'), FIR_SN = _ch('6f7cc0 a4b2e6 d4e0fa f2f7ff ffffff');
+pine = function (g, x, base, h, snow) {
+  const N = Math.max(3, Math.round(h / 8.5)), step = (h - 5) / (N + .9), M = new Map(), sd = Math.round(x * 7 + h);
+  const put = (X, Y, c) => M.set(Math.round(X * 2) + ',' + Math.round(Y * 2), c);
+  const paw = (rx, ry, tx, ty, w, u, n, i0) => { // одна лапа: от ствола к кончику, края рваные от хвои
+    const dx = tx - rx, dy = ty - ry, L = Math.hypot(dx, dy) || 1, ax = dx / L, ay = dy / L;
+    for (let Y = Math.min(ry, ty) - w - 1; Y <= Math.max(ry, ty) + w + 1; Y += .5) for (let X = Math.min(rx, tx) - w - 1; X <= Math.max(rx, tx) + w + 1; X += .5) {
+      const qx = Q2(X) - rx, qy = Q2(Y) - ry, a = (qx * ax + qy * ay) / L, b = -qx * ay + qy * ax; if (a < 0 || a > 1.04) continue;
+      const nd = _hs(Math.round(a * L * 2), n, sd) * .55, W2 = w * (a < .62 ? .5 + a * .8 : Math.max(0, (1.04 - a) / .42)) * (1 - nd * .45), v = b * (ax >= 0 ? 1 : -1) / Math.max(.4, W2); if (Math.abs(v) > 1) continue; // v < 0 — верх лапы
+      let k = .3 + a * (i0 === N - 1 ? 2.9 : 3.9) - v * 1.2 - u * 1.2 + (_hs(Math.round(qx * 2 + qy), Math.round(qy), sd) - .5) * 1.3; if (v > .55) k -= 1.4; if (a < .3) k -= 1;
+      const sn = snow && a > .42 && a < .92 && _hs(n, 7, sd) < .78 && v < -.05 - Math.abs(a - .68) * 2.2 + (_hs(Math.round(a * L), n, sd + 3) - .5) * .5;
+      put(Q2(X), Q2(Y), sn ? _rt(FIR_SN, 3.3 - u * 1 - (v + .5) * 1.6 + (a > .8 ? -.6 : 0)) : _rt(FIR, k)); } };
+  for (let y = 0; y < 6; y += .5) for (let q = -1.5; q < 2; q += .5) put(x + q, base - y - .5, _rt(FINE.soil, 3.4 - q * .9 - (y > 3 ? 2 : 0) + (_hs(q * 2, y, sd) - .5))); // ствол
+  for (let i = 0; i < N; i++) { const f = 1 - i / N, W2 = h * .4 * Math.pow(f, .9) + 1, yb = base - 3.5 - i * step, lh = step * 1.35 + 1, m = Math.max(1, Math.round(W2 / 3.4)), w = 1.9 + f * 1.5;
+    for (let q = m; q >= 0; q--) for (const sg of q ? [1, -1] : [1]) { const u = sg * q / m, j = (_hs(i, q * 2 + (sg > 0 ? 1 : 0), sd) - .5) * 1.4; paw(x + u * W2 * .16, yb - lh + Math.abs(u) * 1.5, x + u * W2 + j * .5, yb - u * u * step * .28 + j * .5, w, u, i * 20 + q * 2 + (sg > 0 ? 1 : 0), i); } }
+  { const yt = base - 3.5 - (N - 1) * step - step * 1.95; for (let y = 0; y < step * 1.6; y += .5) { const w = .2 + y * .22 + (_hs(y * 2, 5, sd) - .5); for (let q = -w; q <= w; q += .5) put(x + Q2(q), yt + y, snow && y > 1 && y < step * .8 && q < w * .4 ? _rt(FIR_SN, 3.4 - (q > 0 ? 1.2 : 0)) : _rt(FIR, 3.4 - q * 1.7 + (_hs(q * 2, y * 2, sd) - .5) * 2.2)); } } // макушка
+  obj(g, x - h * .5, base - h * 1.15, h + 2, h * 1.15 + 1, s => { for (const [k, c] of M) { const [a, b] = k.split(','); s.fillStyle = c; s.fillRect(a / 2, b / 2, .5, .5); } }, '#0a1226');
+};
+// ---------- снежная крепость: блоки кладкой со сдвигом, видны верх и правый торец, зубцы, снизу намело сугроб ----------
+function pxSnowFort(g, x, base) {
+  const C = '#cfdcf6', D = 6, W2 = 34, row = 4.5; px3shade(g, x, base, W2, D);
+  obj(g, x - 4, base - 26, W2 + 14, 28, s => {
+    const block = (u, z, h, w, d, t, n, top) => { const X = x + u + z * PDX, Y = base - z * PDY - h - t, e = _hs(n, 1, 71);
+      for (let q = d; q > 0; q -= .5) { F(s, X + w + q * PDX - .5, Y - q * PDY, .5, t, C, -3 + (e > .6 ? 1 : 0)); if (top) F(s, X + q * PDX, Y - q * PDY, w, .5, '#f4f8ff', q > d - 1 ? -1 : 0); } // торец в тени, верх светлый
+      paintRuns(s, X, Y, w, t, (a, b) => { const p = (a - X) / w, v = (b - Y) / t; if ((p < .06 || p > .93) && (v < .1 || v > .88)) return '#7f8ccc'; return _rt(PX_SNOW, 3.5 - v * 1.3 - p * .7 + (e - .5) * .9 + (_rv(a / 1.7, b / 1.4, 72) - .5) * 1.4 + (v < .14 ? 1.4 : 0) - (v > .86 || p > .94 ? 1.6 : 0)); }); };
+    for (let r = 0; r < 3; r++) { const sh = r % 2 ? 4 : 0; let u = 0, n = r * 10; while (u < W2) { const w = Math.min(u ? 8.5 : 8.5 - sh, W2 - u); if (w > 1) block(u, 0, r * row, w, D, row, n++, r === 2); u += w; } }
+    for (const [i, u] of [0, 13, 26].entries()) block(u, 0, row * 3, 8, D, 4.5, 40 + i, true); // зубцы
+  }, '#3c4488');
+  for (let i = -4; i < W2 + 6; i += .5) { const h = Q2(1 + _rv(i / 5, 1, 73) * 2.4 + (i < 2 || i > W2 - 2 ? .8 : 0) - Math.max(0, -i) * .5 - Math.max(0, i - W2) * .4); if (h > 0) { F(g, x + i, base + 1 - h, .5, h, '#dfe8fb'); F(g, x + i, base + 1 - h, .5, .5, '#ffffff'); } }
+}
+// ---------- спуск на горке: плавный перегиб, бугры и намёты, тень ложится вместе с крутизной, а не отдельным куском ----------
+const _SLP = _ch('7484c8 93a4dc b0c0ea c8d6f4 dde7fa eef4ff ffffff');
+const pxSlopeTop = x => { const u = Math.max(0, x - 838), m = Math.min(1, u / 34); return 141 + .47 * u * u / (u + 30) + m * ((_rv(x / 13, 4, 311) - .5) * 5 + Math.sin(u / 17) * 1.1 + (_rv(x / 3.2, 9, 312) - .5) * 1.1); };
+function pxSlopeValley(g) { // долина под склоном: воздух темнеет ступенями, дальние снежные бугры, огни посёлка
+  const AIR = _ch('141842 191d4e 20255a 272d68 303776'), HL = _ch('262c62 353d7c 4a5596 6474b4');
+  paintRuns(g, 836, 138, 264, 42, (x, y) => { const h1 = 150 + (_rv(x / 34, 2, 321) - .5) * 13, h2 = 161 + (_rv(x / 25, 5, 322) - .5) * 14; if (y > h2) return _rt(HL, 2.2 - (y - h2) * .13 + (_rv(x / 6, y / 2, 323) - .5) * 1.6 + (y - h2 < 1 ? 1 : 0)); if (y > h1) return _rt(HL, 1 - (y - h1) * .1 + (_rv(x / 7, y / 2, 324) - .5) * 1.3 + (y - h1 < 1 ? 1 : 0)); return _rt(AIR, (y - 138) / 5 + _bay(x * 2, y * 2) * .9); });
+  for (let k = 0; k < 22; k++) { const x = 880 + _hs(k, 1, 325) * 210, y = 153 + _hs(k, 2, 325) * 12; F(g, Q2(x) - .5, Q2(y) - .5, 2, 2, 'rgba(255,190,110,.25)'); F(g, Q2(x), Q2(y), 1, 1, k % 4 ? '#ffc870' : '#a8b8ff'); }
+}
+function pxSlope(g) {
+  const T0 = new Map(), top = x => { let v = T0.get(x); if (v == null) T0.set(x, v = pxSlopeTop(x)); return v; };
+  paintRuns(g, 780, 138, 320, 42, (x, y) => {
+    const t = top(x); if (y < t) return null; const d = y - t, st = clamp((top(x + 5) - top(x - 5)) / 10, -.2, .6), on = clamp((x - 806 - (y - 141) * .55) / 46, 0, 1); // граница двора и склона уходит наискось, к нам ближе
+    if (_rv(x / 5, y / 2.4, 331) * .7 + _hs(x * 2, y * 2, 332) * .3 > on * 1.25) return null; // двор переходит в склон рваным краем, без шва
+    if (d < 1 + _rv(x / 4, 2, 333)) return _SLP[6];
+    const al = y - (x - 838) * .43, dr = _rv(x / 21, al / 4.2, 334), n = _rv(x / 5.5, al / 1.5, 335);
+    return _rt(_SLP, 5 - st * 2.1 - Math.min(1.3, d * .045) + (dr - .5) * 2.6 + (n - .5) * 1.1); });
+  for (let x = 846; x < 960; x += .5) { const t = top(x); if (t < 180 && _rv(x / 6, 7, 336) > .34) F(g, x, Q2(t) - .5, .5, .5, '#7f90cc'); }
+  for (const [x0, off, len, sd] of [[848, 9, 74, 1], [852, 13.5, 66, 2], [858, 21, 46, 3], [861, 25, 38, 4]]) for (let k = 0; k < len; k += .5) { // накатанные следы ватрушек: идут по буграм, местами заметены
+    const x = x0 + k, y = Q2(top(x) + off + Math.sin(k / 11 + sd) * 1.2), e = Math.min(1, k / 8, (len - k) / 10); if (y > 179 || _rv(k / 5, sd, 337) < .32 + (1 - e) * .4) continue; F(g, x, y, .5, 1, '#8797d4'); F(g, x, y + 1, .5, .5, '#ffffff'); }
+  for (let i = 0; i < 12; i++) { const x = 850 + _hs(i, 1, 338) * 80, y = top(x) + 3 + _hs(i, 2, 338) * 22, w = 1.5 + _hs(i, 3, 338) * 3; if (y > 177) continue; F(g, Q2(x), Q2(y), Q2(w), 1, '#ffffff'); F(g, Q2(x) + .5, Q2(y) + 1, Q2(w), .5, '#8797d4'); } // комки снега
+}
 
 </script>
 <script>
@@ -10105,7 +10232,7 @@ vitalur = function (g, dx, dy) {
     for (const [y, l] of [[86, 14], [95, 9]]) { F(s, 1247.5, y + 1.5, 18, 7, 'rgba(50,40,100,.35)'); facBar(s, 1246, y, 18, 7, FAC.red, 3.4); F(s, 1248, y + 2, l, 1, '#ffffff'); F(s, 1248, y + 4, l - 3, 1, '#ffd8c8'); }
     { for (const x of [1181, 1210]) { F(s, x - .5, 134.5, 5, 5.5, HD_OUT); F(s, x, 135, 4, 5, FAC.stone[3]); F(s, x, 135, 4, .5, FAC.stone[5]); for (let q = 0; q < 22; q++) { const a = _hs(q, x, 592) * 6.28, r = _hs(q, x + 1, 592) * 3.2; F(s, x + 1.5 + Math.cos(a) * r, 131 + Math.sin(a) * r, 1, 1, FAC.leaf[2 + q % 4]); } } }
   });
-  text(g, 'ВИТАЛЮР', 1179, 104, '#d01c34', 8); g.restore();
+  pxSignText(g, 'ВИТАЛЮР', 1171, 98.5, 6.5, 1.5, 2.1, LIT_R, 1, 4); g.restore();
 };
 
 // ---------- типография ----------
@@ -13460,8 +13587,8 @@ async function ch5() {
   ]);
   for (const [id] of gang) { const a = A(id); a.idle = false; }
   await talk([[null, 'Как только Настя кинула первый снежок, началась настоящая война.']]);
-  closeDlg(); sfx('snowthrow'); sfx('snowhit', { d: .32 }); overlayHook = null; itemHook = null;
-  await fade(1, false, 0.3);
+  closeDlg(); sfx('snowthrow'); sfx('snowhit', { d: .32 });
+  await fade(1, false, 0.3); overlayHook = null; itemHook = null; // снеговик стоит, пока экран не станет тёмным
   const sr = runMini(snowFightGame());
   await fade(0, false, 0.3);
   const sv = await sr;
@@ -13572,29 +13699,24 @@ async function mudScene() {
   toast('Рука соскользнула!', 1.1); sfx('bars', { v: 1.3 }); sfx('gasp');
   emote(me, '!', 1);
   // рука сорвалась: заваливаюсь назад, ноги подлетают, шлёпаюсь попой, потом спиной; брызги остаются на асфальте
-  const fall = { ph: 'slip', t: 0, hit: -1, drops: pxMudDrops(sx - dirF * 6, gy) }, sc0 = scene, anim0 = scene.anim, LX = sx - dirF * 7;
-  sc0.anim = (g, cx, t) => { if (anim0) anim0(g, cx, t); if (fall.hit >= 0) { pxMudWave(g, Q2(341 - cx), 162, T - fall.hit); pxMudSpots(g, cx, fall.drops, T - fall.hit); } };
+  const fall = { t: 0, up: -1, hit: -1, ev: 0, drops: pxMudDrops(sx - dirF * 6, gy) }, sc0 = scene, anim0 = scene.anim, LX = sx - dirF * 7;
+  sc0.anim = (g, cx, t) => { if (anim0) anim0(g, cx, t); if (fall.hit >= 0) { pxMudWave(g, Q2(341 - cx), 162, T - fall.hit); pxMudWave(g, Q2(341 - cx), 162, T - fall.hit - .36); pxMudSpots(g, cx, fall.drops, T - fall.hit); } };
   me.hidden = true; me.gest = null; me.noShadow = false;
-  const HALF = Math.PI / 2;
   overlayHook = (g, cx) => {
-    const { ph, t } = fall, w = Math.sin(t * 24) * 2.5;
-    if (ph === 'slip') { const k = Math.min(1, t / .28); pxFallMan(g, sx - cx - dirF * 2 * k, gy - 34 + k * k, -dirF * .4 * k * k, LOOKS.me, dirF, 'hang', [[9, -2 + w], [-9, -2 - w]]); rail(g, cx); }
-    else if (ph === 'fall') { const k = Math.min(1, t / .42); pxFallMan(g, sx - cx - dirF * (2 + 5 * k), gy - 33 + 24 * k * k, -dirF * (.4 + (HALF + .12 - .4) * k), LOOKS.me, dirF, 'hang', [[9, -3 + w], [-8, -5 - w]]); if (k < .45) rail(g, cx); }
-    else if (ph === 'lie') { const b = t < .34 ? Math.sin(t / .34 * Math.PI) : 0; pxFallMan(g, LX - cx, gy - 7 - b * 3, -dirF * (HALF + .1 * b), MUDDY, dirF, 'hang', [[8, -1], [-6.5, -4]]); } // отскочил раз и растянулся
+    const t = fall.t, q = fall.up >= 0 ? pxBarsUp(fall.up, sx, gy, dirF) : pxBarsFall(t, sx, gy, dirF);
+    pxBarsMan(g, cx, q, t < BF.air ? LOOKS.me : MUDDY, dirF, t); if (t < BF.slip + .12) rail(g, cx);
+    if (q.hand) { F(g, Q2(q.hand[0] - cx) - 1.5, 137.5, 3, 3, HD_OUT); F(g, Q2(q.hand[0] - cx) - 1, 138, 2, 2, '#f4c8a6'); } // последние пальцы на перилах
     if (fall.hit >= 0) pxMudFly(g, cx, gy, fall.drops, T - fall.hit);
   };
-  const anim = dt => {
-    fall.t += dt;
-    if (fall.ph === 'slip' && fall.t > .28) { fall.ph = 'fall'; fall.t = 0; sfx('whoosh', { v: .6 }); }
-    else if (fall.ph === 'fall' && fall.t >= .42) { fall.ph = 'lie'; fall.t = 0; fall.hit = T; sfx('mudsplat'); sfx('thud', { v: .6 }); sfx('splash', { d: .1, v: .5, r: .75 }); toast('ШЛЁП!', 1); }
-  };
+  const EV = [[BF.slip, () => sfx('whoosh', { v: .6 })], [BF.air, () => { fall.hit = T; sfx('mudsplat'); sfx('thud', { v: .6 }); toast('ШЛЁП!', 1); }], [BF.back, () => { sfx('splash', { v: .5, r: .75 }); sfx('thud', { v: .4 }); }], [BF.legs, () => sndStep('mud', { v: .8 })]];
+  const anim = dt => { if (fall.up >= 0) fall.up += dt; else fall.t += dt; while (fall.ev < EV.length && fall.t >= EV[fall.ev][0]) EV[fall.ev++][1](); };
   frameHooks.add(anim);
-  await new Promise(r => { const f = () => { if (fall.ph === 'lie' && fall.t > 1.5) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  await new Promise(r => { const f = () => { if (fall.t > 2.6) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   emote(nas, 'note', 3); emote(das, 'note', 3);
   await talk([[null, 'Я лежал на спине в луже. Вся спина и всё, что ниже, в грязи.']]);
   // встаю: сначала сажусь, потом поднимаюсь на ноги
-  sndStep('mud', { v: 1.2 }); sfx('cloth'); frameHooks.delete(anim); overlayHook = null;
-  me.look = MUDDY; me.x = LX; me.dir = dirF; me.y = gy; me.pose = 's1'; me.hidden = false; await wait(.45);
+  closeDlg(); sndStep('mud', { v: 1.2 }); sfx('cloth'); fall.up = 0; await wait(1.25);
+  sndStep('mud'); sfx('cloth'); frameHooks.delete(anim); overlayHook = null; me.look = MUDDY; me.x = LX; me.dir = dirF; me.y = gy; me.hidden = false; me.pose = 's2'; await wait(.12); me.pose = 's1'; me.hidden = false; await wait(.14);
   sndStep('mud'); me.pose = 'j2'; await wait(.16); me.pose = 'stand'; await walkTo(me, sx, 40); me.dir = dirF;
   emote(me, 'sweat', 2);
   await talk([
