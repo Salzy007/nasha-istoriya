@@ -4695,21 +4695,8 @@ function pixRoomBack() {
     F(x, y, 1, 1, pixTone(col[1], seam || joint ? -2 : y === y1 - 2 - (3 + (row >> 1)) ? 1 : plank < .3 ? -1 : _hs(Math.floor(x / 5), y, 642) < .1 ? -1 : 0)); } }
   pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#dccac4'); });
 
-  // удлинитель на полу у тумбы: тёмный корпус, светлые круглые розетки с двумя дырками, в первой вилка, справа красная кнопка
-  { const O = '#17111c', X = 143, Y = 105, map = [
-      '.ooooooooooooooooooooo.',
-      'ohhhhhhhhhhhhhhhhhhhhho',
-      'ottwwwtttwwwtttwwwttRRo',
-      'otwwwwwtwwwwwtwwwwwtRRo',
-      'otwpwpwtwpwpwtwpwpwtrro',
-      'ottwwwtttwwwtttwwwttrro',
-      'ossssssssssssssssssssso',
-      '.ooooooooooooooooooooo.'], C = { o: O, h: '#a99bb4', t: '#6a5c78', s: '#43384f', w: '#fff2f4', p: O, R: '#ff5a48', r: '#c02a30' };
-    F(X + 1, Y + 8, 22, 1, 'rgba(20,4,24,.45)');
-    const wire = (L, c) => { for (let k = 0; k < L.length - 1; k++) { const [x0, y0] = L[k], [x1, y1] = L[k + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let q = 0; q <= n; q++) F(Math.round(x0 + (x1 - x0) * q / n), Math.round(y0 + (y1 - y0) * q / n), 1, 1, c); } };
-    map.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (C[r[x]]) F(X + x, Y + y, 1, 1, C[r[x]]); });
-    wire([[X + 4, Y + 2], [X + 4, Y - 1], [X + 2, Y - 3], [X, Y - 3]], O); F(X + 2, Y + 2, 5, 4, O); F(X + 3, Y + 2, 3, 3, '#8f82a0'); F(X + 3, Y + 2, 3, 1, '#d8cce0'); // вилка, провод уходит за тумбу
-    wire([[X + 22, Y + 5], [X + 24, Y + 6], [X + 25, Y + 8]], O); }
+  // удлинитель лежит за диваном, его не видно: от тумбы вдоль плинтуса туда уходит только провод
+  for (let x = 141; x < 162; x++) { const y = 98 + Math.round(Math.sin((x - 141) / 5.2) * 1.1); F(x, y + 1, 1, 1, 'rgba(20,4,24,.35)'); F(x, y, 1, 1, '#17111c'); }
   // большой овальный ковёр с тёмными волнами перед столом: светлый ворс, широкие полосы, тонкий кант
   for (let y = 104; y < PIX_H; y++) for (let x = 30; x < 150; x++) { const u = (x - 89) / 56, w = (y - 122) / 17, q = u * u + w * w; if (q > 1) continue;
       const a = w + .74 + .1 * u, b = w + .34 + .2 * u - .13 * Math.sin(u * 5.4 - .5), c = w + .02 + .24 * u, dark = a > 0 && a < .13 || b > 0 && b < .15, lip = a > -.07 && a < 0 || b > -.07 && b < 0, r = _hs(x, y, 662);
