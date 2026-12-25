@@ -7452,6 +7452,7 @@ function pxEmo(a) {
   if (id === dlg.speaker) return m;
   const sp = a.id ? A(dlg.speaker) : a; if (!sp || Math.abs(sp.x - a.x) > 110 || T - pxLine.t < .45) return '';
   const r = PX_ECHO[m], e = r ? r[Math.floor(_hs(id.length * 7 + id.charCodeAt(0), dlg.full.length) * 3)] : '';
+  if (scene.girlsFear && e === 'scared' && !/^(nastya|dasha|ksyusha)$/.test(id)) return id === 'me' ? 'smirk' : 'happy'; // на дереве страшно только девочкам
   const tr = (AC ? curTrack : pendingTrack) || ''; return (tr === 'sad' || tr === 'tense') && /happy|laugh|smirk|awe/.test(e) ? '' : e; // в грустных сценах никто не улыбается за компанию
 }
 function pxMoodMark(g, m, x, y) { // маленький знак у головы говорящего
@@ -10228,7 +10229,8 @@ gazebo = function (g, x, base, o = {}) { // квадратная беседка:
     for (const u of [0, 37]) px3(s, x, base, u, D - 2, 0, 2.5, 2, 28, WD, -2);
     for (let u = 3; u < 37; u += 3) F(s, x + u + D * PDX, base - D * PDY - 13, .5, 9, WD, -2); for (const h of [13, 8.5]) F(s, x + 1 + D * PDX, base - D * PDY - h, 38, 1, WD, -1);
     for (const u of [.5, 38.5]) { for (let q = 3; q < D - 2; q += 3) F(s, x + u + q * PDX, base - q * PDY - 13, .5, 9, WD, -2); for (const h of [13, 8.5]) px3line(s, x, base, [u, 1, h], [u, D, h], .5, WD, -1); } // боковые перила
-    for (const u of [2, 29.5]) { for (const z of [2, D - 6]) px3(s, x, base, u + 3.5, z, 0, 1.5, 1.5, 4.5, WD, -1); px3(s, x, base, u, 1, 4.5, 8, D - 5, 1.5, WD); } // лавки уходят вглубь
+    for (const u of [1.5, 28.5]) { const BN = '#b8723f'; for (const z of [D - 6, 1]) for (const q of [.5, 7]) px3(s, x, base, u + q, z, 0, 2, 1.5, 4.5, BN, z > 1 ? -3 : -1); for (let q = 1; q < 8.5; q += .5) F(s, x + u + q, base - 3, .5, 1, BN, -3); // лавки уходят вглубь: ножки, перекладина, толстое сиденье
+      px3(s, x, base, u, .5, 4.5, 9.5, D - 5, 2, BN, 1); F(s, x + u, base - 6.5, 9.5, .5, BN, 3); F(s, x + u, base - 4.5, 9.5, .5, HD_OUT); }
     for (const u of [13, 25]) for (const z of [12, 4]) px3(s, x, base, u, z, 0, 1.5, 1.5, 8, WD, -1); px3(s, x, base, 11, 3, 8, 17, 12, 1.8, WD, 1); // стол
     for (const u of [-.5, 37.5]) { px3(s, x, base, u, 0, 0, 3, 2, 28.5, WD); for (let y = base - 26; y < base - 2; y += 5) F(s, x + u + 1, y, .5, 2, WD, -1); px3(s, x, base, u - .5, -.5, 0, 4, 3, 2, '#8a8498'); const d = u < 5 ? 1 : -1; for (let i = 0; i < 6; i += .5) F(s, x + u + 1 + d * (1 + i), base - 22 - i, 1.5, 1, WD, -1); }
     // крыша
@@ -10337,6 +10339,9 @@ const PXA_K = { // f — кадры, s — секунд на кадр, loop — 
   toss: { f: [[null, [19, 10, 21, 13]], [null, [21, 10, 25, 9]], [null, [22, 7, 26, 3]], [null, [22, 5, 24, 0]], [null, [20, 10, 24, 9]]] }, // замах снизу, мах, бросок, рука доводит, опускается
   catch: { f: [[null, [21, 9, 25, 6]], [null, [22, 7, 26, 4]], [null, [22, 9, 26, 7]], [null, [20, 10, 25, 11]]] }, // ладонь ждёт, тянется, поймала, спружинила
   give: { f: [[null, [20, 10, 24, 8]], [null, [21, 8, 26, 7]]] },
+  // лезу по стволу: обхватил его сбоку, руки и ноги перехватываются накрест, ступни упираются в кору
+  climb: { f: [[[15, 2, 28, -3], [22, 9, 27, 7]], [[15, 5, 28, 2], [22, 5, 28, 2]], [[14, 8, 28, 7], [22, 3, 28, -3]], [[14, 6, 28, 3], [22, 6, 28, 4]]],
+    leg: [[[17, 17, 23, 19], [21, 11, 25, 13]], [[18, 14, 24, 17], [20, 14, 25, 16]], [[19, 11, 24, 13], [18, 17, 25, 19]], [[18, 14, 24, 16], [20, 15, 25, 17]]] },
   // листья из кучи: присел, запустил обе руки в листья, сгрёб, поднялся с охапкой; потом мах снизу вверх двумя прямыми руками. arm — середина охапки
   scoop: { f: [[[8, 10, 13, 13], [20, 10, 22, 13]], [[10, 12, 15, 17], [21, 12, 25, 17]], [[10, 13, 17, 18], [21, 14, 23, 18]], [[6, 12, 13, 14], [20, 12, 24, 14]], [[5, 11, 13, 12], [20, 11, 24, 12]]], arm: [null, null, [20, 16], [18, 10], [18, 8]], dy: [1, 2, 2, 1, 0],
     leg: [[[9, 16, 7, 18], [17, 15, 15, 18]], [[8, 14, 8, 16], [18, 13, 15, 16]], [[8, 14, 8, 16], [18, 13, 15, 16]], [[9, 16, 7, 18], [17, 15, 15, 18]], [[10, 17, 9, 20], [15, 17, 16, 20]]] },
@@ -12741,7 +12746,7 @@ async function ch4() {
   await wait(2.2);
   await fade(1, false, 0.5); // затемнение: друзья успевают уйти и не маячат перед беседкой
   for (const [id] of crowd) { const a = A(id); a.tx = null; a.hidden = true; }
-  hm.x = 527; hm.y = hn.y = 159; hm.dir = 1; hm.pose = 'sit'; hn.x = 553; hn.dir = -1; hn.pose = 'sit'; // на лавках внутри беседки
+  hm.x = 528.5; hm.y = hn.y = 157; hm.dir = 1; hm.pose = 'sit'; hn.x = 551.5; hn.dir = -1; hn.pose = 'sit'; // на лавках внутри беседки
   await fade(0, false, 0.5);
   await talk([
     [null, 'Все разошлись, и мы остались у беседки вдвоём. Той самой, с которой всё начиналось.'],
@@ -13233,7 +13238,7 @@ async function pipesQuest() {
 
 // ---------- Дерево у беседки: лезу на глазах у всей компании ----------
 async function treeStunt(hm, hn, ids) {
-  const TX = 468, BY = 97;
+  const TX = 468, BY = 97, trunk = y => 470 + Math.sin((160 - y) / 15) * 3, yard = scene; yard.girlsFear = true; // trunk — середина ствола на этой высоте
   await talk([
     [null, 'У беседки уже собралась вся компания.'],
     ['Даник', 'Спорим, ты на это дерево не залезешь?', 'smirk'],
@@ -13242,16 +13247,20 @@ async function treeStunt(hm, hn, ids) {
     ['Настя', 'Андрей, не надо!', 'scared'],
   ]);
   hm.idle = false;
-  await walkTo(hm, TX, 50); hm.dir = 1;
-  sfx('jump'); sfx('cloth');
+  await walkTo(hm, trunk(150) - 8.5, 50); hm.dir = 1;
   let t = 0;
-  await new Promise(r => { const f = dt => { t += dt / 1.5; hm.lift = -Math.round(Math.min(1, t) * 46); hm.pose = Math.floor(t * 10) % 2 ? 'walk1' : 'walk2'; sndPace('tree', Math.floor(t * 5), () => { sfx('climb'); sfx('leaves', { v: .3, d: .05 }); }); if (t >= 1) { hm.pose = 'stand'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  // карабкаюсь: перехватил рукой повыше, подтянул ноги, подтянулся сам. Пока рука тянется, тело стоит на месте
+  const STEP = .38, N = 9, TOP = 46; hm.pose = 'stand'; hm.gest = null; sfx('jump'); sfx('cloth');
+  await new Promise(r => { let was = -1; const f = dt => { t += dt; const n = Math.min(N, Math.floor(t / STEP)), u = Math.min(1, t / STEP - n), k = n >= N ? 0 : clamp((u - .4) / .6, 0, 1), e = k * k * (3 - 2 * k);
+    hm.lift = -Math.round(Math.min(1, (n + e) / N) * TOP * 2) / 2; hm.x = Q2(trunk(hm.y + hm.lift - 10) - 8.5); hm.pz = 'gclimb' + (n % 2 * 2 + (u > .6 ? 1 : 0)) % 4;
+    if (n !== was && n < N) { was = n; sfx('climb'); sfx('leaves', { v: .3, d: .05 }); for (let i = 0; i < 4 && skipTo == null; i++) pxaAdd({ x: hm.x + 7 + Math.random() * 3, y: hm.y + hm.lift - 4 - Math.random() * 8, vx: (Math.random() - .5) * 14, vy: -6, g: 90, d: .5 + Math.random() * .3, c: i % 2 ? '#8a5a3a' : '#5a3826' }); } // из-под рук сыплется кора
+    if (n >= N || skipTo != null) { hm.lift = -TOP; hm.pz = 'gclimb1'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   for (const id of ids) emote(A(id), '!', 1.4);
   await say('Ксюша', 'Ого, он реально лезет!', 'wow'); closeDlg();
   // перебираюсь на ветку и вишу на руках
   const hook = overlayHook;
   // тело висит под веткой, руки уходят вверх за головой; по ветке продвигаюсь перехватами
-  hm.x = 468; hm.pose = 'hang'; hm.grip = { l: 461.5, r: 474.5, y: BY }; sfx('branch');
+  { const x0 = hm.x; let q = 0; hm.pz = null; hm.pose = 'hang'; hm.grip = { l: 461.5, r: 474.5, y: BY }; sfx('branch'); await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .28); hm.x = lerp(x0, TX, q * q * (3 - 2 * q)); if (q >= 1 || skipTo != null) { hm.x = TX; frameHooks.delete(f); r(); } }; frameHooks.add(f); }); } // отпустил ствол и повис на ветке
   for (const st of [1, 2, 3]) for (const side of ['r', 'l']) { sfx('cloth', { v: .8 }); if (side === 'l') sfx('branch', { v: .6 }); const g0 = hm.grip[side], x1 = hm.x, l1 = hm.lift, l2 = Math.min(-43, l1 + 4); let q = 0; await new Promise(r => { const f = dt => { q = Math.min(1, q + dt / .22); hm.grip[side] = g0 + 6 * q; hm.x = x1 + 3 * q; hm.lift = l1 + (l2 - l1) * q; if (q >= 1) { frameHooks.delete(f); r(); } }; frameHooks.add(f); }); sfx('card'); }
   const HX = hm.x;
   await talk([['Даник', 'Ха-ха, смотрите, он повис!'], ['Даша', 'Как обезьяна на ветке!', 'laugh']]);
@@ -13273,6 +13282,7 @@ async function treeStunt(hm, hn, ids) {
   await wait(0.7);
   frameHooks.delete(df); overlayHook = hook;
   await talk([['Даник', 'Красавчик! Ладно, Тарзан, ты выиграл.'], ['Настя', 'Ты ненормальный… но это было круто.', 'awe']]);
+  yard.girlsFear = false;
   hm.idle = true;
 }
 
