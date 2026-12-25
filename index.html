@@ -2109,7 +2109,7 @@ const LOOKS = {
   ksyusha: { id: 'ksyusha', style: 'long', hair: '#efdcb8', hairHi: '#fff6e2', blush: true, top: '#f1f0ea', pattern: 'print', sleeves: 'short', pants: '#5a6a8a', shoe: '#ffffff' },
   dasha: { id: 'dasha', style: 'long', hair: '#6e4a32', hairHi: '#9a6c4c', blush: true, top: '#1e1c22', pattern: 'coat', sleeves: 'long', pants: '#232329', shoe: '#e9e9e9' },
   fedya: { id: 'fedya', style: 'buzz', hair: '#5a3e26', glasses: '#3a3a48', top: '#e48a2f', sleeves: 'short', pants: '#4a4a52', shoe: '#2b2b2b' },
-  brother: { id: 'brother', style: 'fringe', hair: '#17141a', hairHi: '#2e2a34', top: '#1a1a1e', pattern: 'yprint', sleeves: 'long', pants: '#1a1a1e', shoe: '#f0f0f0' },
+  brother: { id: 'brother', pack: '#26262e', style: 'fringe', hair: '#17141a', hairHi: '#2e2a34', top: '#1a1a1e', pattern: 'yprint', sleeves: 'long', pants: '#1a1a1e', shoe: '#f0f0f0' },
   tema: { id: 'tema', style: 'curly', hair: '#5a3a24', hairHi: '#86603c', top: '#f2f0ea', pattern: 'shirt', sleeves: 'long', pants: '#2d2d33', shoe: '#2b2b2b' },
   egor: { id: 'egor', style: 'tower', hair: '#e3c77e', hairHi: '#fff0bf', top: '#556b3a', sleeves: 'long', pants: '#2d2d33', shoe: '#2b2b2b' },
   teacher: { id: 'teacher', style: 'long', hair: '#7a5a42', hairHi: '#a3815e', eye: '#5a4a3a', top: '#a0405a', sleeves: 'long', pants: '#2a2a32', shoe: '#2b2b2b', skirt: true, bust: true },
@@ -4084,11 +4084,11 @@ const HD_BODY = {
     '.....ovuouttttttovvTo...',
     '.....oaaoutttttuoaaTo...',
     '.....oaaouttttttoaaAo...',
-    '.....oaAoutttttuooaAo...',
-    '.....oaAouttttttoaaAAo..',
-    '.....oaAoutttttuoaaAAo..',
-    '.....ossoUUUUUUUossAAo..',
-    '.....oSSojjjjjjjjjsSSo..',
+    '.....oaAoutttttuoaaAo...',
+    '.....oaAouttttttoaaAo...',
+    '.....oaAoutttttuuoaaAo..',
+    '.....ossoUUUUUUUUoaaAo..',
+    '.....oSSojjjjjjjjossSo..',
     '......ojjjjjjjjjjjjJJJJo',
     '......okkkkkkkkkkkkjJJJo',
     '.......ooooooooooookjjJo',
@@ -4165,7 +4165,7 @@ const HD_HAIRTEX = {
 // ---------- светотень: каждая буква — материал + сдвиг тона; объём считается по форме ----------
 // материалы персонажа: базовый цвет, из которого строится рампа из 9 тонов со сдвигом оттенка
 const HD_MAT = {
-  nastya: { hair: '#c4662e', skin: '#f4c8a6', top: '#e6ddcc', arm: 'top', pants: '#9cb6d6', shoe: '#e4e4ec' },
+  nastya: { hair: '#c4662e', skin: '#f4c8a6', top: '#dcdfec', arm: 'top', pants: '#9cb6d6', shoe: '#e4e4ec' },
   me: { hair: '#5a361c', skin: '#f4c8a6', top: '#2c2a3a', arm: 'skin', pants: '#282734', shoe: '#e4e4ec' },
 };
 const HD_LET = { // буква -> [материал, сдвиг тона]
@@ -4681,11 +4681,14 @@ function pixRoomBack() {
     F(x, y, 1, 1, pixTone(col[1], seam || joint ? -2 : y === y1 - 2 - (3 + (row >> 1)) ? 1 : plank < .3 ? -1 : _hs(Math.floor(x / 5), y, 642) < .1 ? -1 : 0)); } }
   pixObj(g, (R, B) => { B(0, 91, PIX_W, 4, '#dccac4'); });
 
+  // удлинитель у тумбы: чёрная колодка с розетками, провод уходит за стол
+  for (let i = 0; i < 8; i++) F(145 + Math.round(Math.sin(i * .9) * 1.2), 95 + i, 1, 1, '#17111c');
+  F(144, 102, 11, 5, '#17111c'); F(145, 103, 9, 2, '#4a4454'); F(145, 103, 9, 1, '#6e667c'); for (const x of [146, 149]) { F(x, 103, 2, 2, '#17111c'); } F(152, 103, 1, 2, '#ff5a4a');
   // большой овальный ковёр с тёмными волнами перед столом: светлый ворс, широкие полосы, тонкий кант
   for (let y = 104; y < PIX_H; y++) for (let x = 30; x < 150; x++) { const u = (x - 89) / 56, w = (y - 122) / 17, q = u * u + w * w; if (q > 1) continue;
       const a = w + .74 + .1 * u, b = w + .34 + .2 * u - .13 * Math.sin(u * 5.4 - .5), c = w + .02 + .24 * u, dark = a > 0 && a < .13 || b > 0 && b < .15, lip = a > -.07 && a < 0 || b > -.07 && b < 0, r = _hs(x, y, 662);
       F(x, y, 1, 1, q > .95 ? '#7a3c50' : dark ? pixTone('#5c2a40', r < .2 ? 1 : 0) : lip ? '#ffe4dc' : c > 0 ? pixTone('#c09098', r < .3 ? -1 : 0) : pixTone('#eec0bc', r < .15 ? -1 : 0)); }
-  for (let i = 0; i < 9; i++) F(146 + Math.round(Math.sin(i * .8) * 1.4), 97 + i, 1, 1, '#17111c'); // провод у тумбы
+
 
   // ---- мой стол: светлый, со скруглённым краем и чёрными уголками, справа тумба с ящиком и дверцей; за ним красная лента
   F(46, 73, 92, 2, '#ff3a58'); F(46, 73, 92, 1, '#ffb0b4'); // светодиодная лента вдоль заднего края стола
@@ -4750,20 +4753,22 @@ function pixSideWall(g, F, WALL) {
   pixObj(g, (R) => { const S = '#c4c8d0', x = 203, y = 32; R(x, y + 7, 1, 13, '#8a7a7a'); for (let j = 0; j < 7; j++) { const w = [4, 4, 4, 3, 3, 2, 1][j]; R(x - w, y + j, w * 2 + 1, 1, S, j < 1 ? 3 : j < 3 ? 1 : j > 4 ? -2 : 0); R(x + w - 1, y + j, 2, 1, S, -2); } R(x - 5, y + 2, 1, 2, '#6a6470', 1); R(x + 5, y + 1, 1, 2, '#6a6470'); });
   // диван
   const GR = '#6cae3c', S = (a, b, t) => 1 / ((1 - t) / a + t / b), N = 260;
-  for (let t = 0; t <= 1; t += .01) { const [x, y] = P(164, 95, S(1.2, 1.8, t)); F(Math.round(x), Math.round(y), 8, 2, 'rgba(16,0,12,.14)'); }
+  for (let t = 0; t <= 1; t += .01) { const [x, y] = P(151, 95, S(1.2, 1.8, t)); F(Math.round(x), Math.round(y), 8, 2, 'rgba(16,0,12,.14)'); }
   pixObj(g, (R) => {
     const top = (xa, xb, y, s0, s1, fn) => { for (let i = 0; i <= N; i++) { const t = i / N, s = S(s0, s1, t); for (let u = 0; u <= 1; u += .02) { const [X, Y] = P(xa + (xb - xa) * u, y, s), c = fn(u, t); R(Math.round(X), Math.round(Y), 1, 1, c[0], c[1]); } } };
     const left = (x, ya, yb, s0, s1, fn) => { for (let i = 0; i <= N; i++) { const t = i / N, s = S(s0, s1, t); for (let u = 0; u <= 1; u += .02) { const [X, Y] = P(x, ya + (yb - ya) * u, s), c = fn(u, t); if (c) R(Math.round(X), Math.round(Y), 1, 1, c[0], c[1]); } } };
     const near = (xa, xb, ya, yb, s, fn) => { const [x0, y0] = P(xa, ya, s), [x1, y1] = P(xb, yb, s); for (let y = Math.round(y0); y <= y1; y++) for (let x = Math.round(x0); x <= x1; x++) { const c = fn((x - x0) / (x1 - x0), (y - y0) / (y1 - y0)); R(x, y, 1, 1, c[0], c[1]); } };
     // весь диван под зелёным покрывалом; подлокотник стоит у стеллажа, дальше спинки, спинка начинается уже за ним
-    const A = 1.11, B = 1.24, E = 1.82, fold = t => { const q = (t * 7) % 1; return q < .14 ? -2 : q < .28 ? 1 : 0; }, soft = (u, t) => _rv(u * 5, t * 14, 652) < .36 ? -1 : 0;
-    { const [x, y] = P(168, 95, 1.17); R(Math.round(x), Math.round(y), 2, 3, '#2a2630', -3); }
-    top(166, 191, 78, A, B, (u, t) => [GR, u < .06 || t < .12 ? 2 : 1 + soft(u, t)]); near(166, 191, 78, 95, B, (u, v) => [GR, v < .1 ? 2 : v > .3 && u < .1 ? 0 : -1 + soft(u, v)]); left(166, 78, 95, A, B, (u, t) => [GR, u < .08 ? 1 : u > .9 ? -3 : -1]); // подлокотник
+    const A = 1.11, B = 1.24, E = 2.3, fold = t => { const q = (t * 7) % 1; return q < .14 ? -2 : q < .28 ? 1 : 0; }, soft = (u, t) => _rv(u * 5, t * 14, 652) < .36 ? -1 : 0;
+    { const [x, y] = P(155, 95, 1.17); R(Math.round(x), Math.round(y), 2, 3, '#2a2630', -3); }
+    top(153, 191, 78, A, B, (u, t) => [GR, u < .06 || t < .12 ? 2 : 1 + soft(u, t)]); near(153, 191, 78, 95, B, (u, v) => [GR, v < .1 ? 2 : v > .3 && u < .1 ? 0 : -1 + soft(u, v)]); left(153, 78, 95, A, B, (u, t) => [GR, u < .08 ? 1 : u > .9 ? -3 : -1]); // подлокотник
     left(182, 65, 86, B + .04, E, (u, t) => [GR, u < .07 ? 2 : u > .92 ? -3 : t < .03 ? 1 : fold(t) + soft(u, t)]); top(182, 191, 65, B + .04, E, (u) => [GR, u < .3 ? 3 : 2]); near(182, 191, 65, 78, B + .04, () => [GR, 0]); // спинка
-    top(166, 182, 85, B, E, (u, t) => [GR, u < .08 ? 3 : u > .92 ? -2 : 1 + soft(u, t)]); // сиденье
-    left(166, 85, 95, B, E, (u, t) => { const w = .84 + .08 * Math.sin(t * 34); return u < w ? [GR, u < .08 ? 1 : u > w - .1 ? -3 : fold(t + .04) - 1] : ['#2a2630', -3]; }); // покрывало свисает почти до пола
+    top(153, 182, 85, B, E, (u, t) => [GR, u < .06 ? 2 : u > .92 ? -2 : 1 + soft(u, t)]); // сиденье
+    left(153, 85, 95, B, E, (u, t) => { const w = .84 + .08 * Math.sin(t * 34); return u < w ? [GR, u < .08 ? 1 : u > w - .1 ? -3 : fold(t + .04) - 1] : ['#2a2630', -3]; }); // покрывало свисает почти до пола
+    { const [X, Y] = P(156, 78, 1.17).map(Math.round), w = 29; // скомканный плед на подлокотнике: мягкие горбы один за другим
+      for (const [cx, cy, rx, ry] of [[21, -1, 8, 5], [12, -2, 9, 6], [5, 0, 6, 5], [16, 3, 9, 4], [8, 4, 7, 4]]) for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const q = (x * x) / (rx * rx) + (y * y) / (ry * ry) + (_rv((cx + x) / 3, (cy + y) / 3, 654) - .5) * .3; if (q > 1) continue; const v = x / rx * .5 + y / ry * .85; R(X + cx + x, Y + cy + y, 1, 1, GR, q > .82 && v > .1 ? -4 : v < -.55 ? 2 : v < -.05 ? 1 : v < .4 ? 0 : -2); } }
     const DA = ['..WW.WW.', '.WWWWWWW', 'WWWOOWWW', '.WWOOWW.', 'WWWWWWWW', '.WW.WW..'], fl = (x, y, s, dx = 0) => { const [X, Y] = P(x, y, s + .07).map(Math.round); DA.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') R(X - 4 + i + (dx ? Math.round((j - 3) * dx) : 0), Y - 3 + j, 1, 1, c === 'O' ? '#f0902c' : '#f8f4ec', c === 'O' ? 0 : j > 3 ? -1 : 1); })); }; // крупные ромашки
-    fl(182, 72, 1.25); fl(182, 80, 1.42); fl(174, 85, 1.29, -.5); fl(172, 85, 1.52, -.5); fl(178, 86, 1.17); fl(166, 91, 1.34); fl(170, 88, 1.17);
+    fl(161, 77, 1.19); fl(174, 75, 1.17); fl(182, 72, 1.25); fl(182, 80, 1.42); fl(172, 85, 1.27, -.5); fl(161, 85, 1.36, -.5); fl(169, 85, 1.46, -.5); fl(159, 84, 1.6, -.5); fl(181, 87, 1.17); fl(153, 91, 1.3); fl(168, 89, 1.17); fl(156, 87, 1.17);
   });
 }
 // стулья — на той же сетке, что и комната
@@ -5049,7 +5054,7 @@ PX_BODY.cross = _slimArm(PX_BODY.cross); PX_BODY.phone = _slimArm(PX_BODY.phone)
 // вишу на ветке: тело без опущенных рук (руки вверх рисует pxHangArms), бока туловища закрыты обводкой
 PX_BODY.hang = HD_BODY.stand.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? r.replace(/oSSo/g, '....').replace('....ojj', '...oojj') : y === 12 ? '.......ouUUUUUUo........' : '........o' + r.slice(9, 17) + 'o......');
 // те же тела без опущенных рук для ходьбы: руки дорисовываются отдельно (толкать, бросать, ловить)
-PX_BODY.sitb = PX_BODY.sit.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? '........ojjjjjjjjjjjjo..' : '........' + r.slice(8).replace(/o[as][aAs]o\.*$/, 'o........').padEnd(16, '.').slice(0, 16)); // сижу и ем: руки рисуются отдельно
+PX_BODY.sitb = PX_BODY.sit.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? '........ojjjjjjjjjjjjo..' : '........' + r.slice(8).replace(/o[as]{1,2}[aATsS]+o\.*$/, 'o........').padEnd(16, '.').slice(0, 16)); // сижу и ем: руки рисуются отдельно
 const _noArms = b => b.map((r, y) => y < 7 || y > 13 ? r : y === 13 ? r.replace(/oSSo/g, '....').replace('....ojj', '...oojj') : y === 12 ? '.......ouUUUUUUo........' : '........o' + r.slice(9, 17) + 'o......');
 PX_BODY.hangw1 = _noArms(HD_BODY.walk1); PX_BODY.hangw2 = _noArms(HD_BODY.walk2);
 // еду с горки на попе, вид спереди: руки в стороны у снега, ноги вытянуты вперёд, видны подошвы
@@ -5148,6 +5153,9 @@ function pxMood(emo, fc, o) {
   else if (emo === 'shy') { if (fc) P(c, my, K, 2); else { P(c - 1, my, S); P(c, my + 1, L, 2); P(c + 2, my, S); } }
 }
 PX_BODY.none = Array(22).fill(''); // поза 'head': одна голова с волосами, тело рисуется отдельно
+// рюкзак: сбоку виден за спиной, сзади — целиком; 8 — ткань, 9 — светлая кромка, 0 — тень и молния
+const PX_PACK = { side: ['....oooooo', '..oo999888', '.o99888888', 'o998888888', 'o988888888', 'o980000088', 'o988888888', 'o098888888', 'o099888888', 'o090000088', 'o088888888', '.o08888888', '..oooooooo'],
+  back: ['.....oooo.....', '...oo8..8oo...', '..o99999988o..', '.o9988888888o.', '.o9888888880o.', '.o9000000000o.', '.o9888888880o.', '.o8oooooooo0o.', '.o8o998888o0o.', '.o8o900008o0o.', '.o8o888880o0o.', '.o08oooooo00o.', '..oo000000oo..', '....oooooo....'] };
 // главный рисовальщик: возвращает холст 34x(50+запас); .ax — центр тела, .fy — строка подошв
 function pxSprite(L, pose, dir) {
   const key = [L.id, pose, dir, L.hat || '', L.scarf || '', L.top, L.pants, L.jacket || ''].join('|'); let c = _pxC.get(key); if (c) return c;
@@ -5157,7 +5165,7 @@ function pxSprite(L, pose, dir) {
   if (dir < 0) { c = hdFlip(pxSprite(L, pose, 1)); _pxC.set(key, c); return c; }
   const [pz, fc, emo, bw] = pose.split('~'); // третья часть — настроение реплики, четвёртая (B) — идёт или стоит спиной к нам
   // «лицо» поверх позы: o — говорит, y — зевает, c — зажмурился, l — смеётся
-  let [p0, item, raise] = pz.split('+'); pose = p0; const eat = /^eat/.test(item) ? +item[3] : -1; if (eat >= 0) item = 'plate'; const bare = item === 'eatb'; if (bare) item = null; // eat0…eat4 — ест: сколько лапши уже съедено; // например stand+can или walk1+cup+up
+  let [p0, item, raise] = pz.split('+'); pose = p0; const eat = /^eat/.test(item) ? +item[3] : -1; if (eat >= 0) item = 'plate'; const pm = /^pl(\d)(\d)$/.exec(item || ''); if (pm) item = 'plate'; /* pl<съедено><сколько пустых тарелок снизу> */ const bare = item === 'eatb'; if (bare) item = null; // eat0…eat4 — ест: сколько лапши уже съедено; // например stand+can или walk1+cup+up
   const base = String(L.id).split('_')[0], fem = PX_FEM.includes(base), sty = base === 'brother' ? 'flat' : PX_HEAD[L.style] ? L.style : 'mop';
   const tex = L.style === 'long' || L.style === 'ponytail' ? HD_HAIRTEX.nastya : L.style === 'mop' ? HD_HAIRTEX.me : null;
   const bs = pose === 'sitback', back = bs || !!bw, down = pose === 'sitdown' || pose === 'sad', closed = down || pose === 'blink' || pose === 'kiss' || fc === 'y' || fc === 'c' || fc === 'l' || fc === 'b' || emo === 'laugh';
@@ -5168,7 +5176,7 @@ function pxSprite(L, pose, dir) {
   const M = {
     hair: _lift(L.style === 'long' && base === 'nastya' ? HD_MAT.nastya.hair : base === 'me' ? HD_MAT.me.hair : base === 'ksyusha' ? '#ecd49a' : L.hair, base === 'brother' ? .11 : .2), skin: '#f4c8a6',
     top: _lift(base === 'nastya' && !L.winter && L.id === 'nastya' ? HD_MAT.nastya.top : L.winter ? (L.jacket || L.top) : L.top, .2), pants: _lift(base === 'nastya' && L.id === 'nastya' ? HD_MAT.nastya.pants : L.pants, .19),
-    shoe: _lift(L.shoe === '#f2f2f2' || L.shoe === '#ffffff' ? '#e4e4ec' : L.shoe, .24), cloth: L.scarfC || '#8a3a5a', hat: L.hat ? _lift(L.hat === '#ffffff' ? '#e8e6f0' : L.hat, .24) : '#fff', wrap: L.scarf || '#ccc',
+    pack: L.pack || '#26262e', shoe: _lift(L.shoe === '#f2f2f2' || L.shoe === '#ffffff' ? '#e4e4ec' : L.shoe, .24), cloth: L.scarfC || '#8a3a5a', hat: L.hat ? _lift(L.hat === '#ffffff' ? '#e8e6f0' : L.hat, .24) : '#fff', wrap: L.scarf || '#ccc',
   };
   const PV = PAV[base]; if (PV && !/_kid|^kid/.test(L.id)) M.hair = PV.hair; M.skin = (PV && PV.skin) || '#f6caa8';
   // чёрные ткани не плоские: сине-сиреневая рампа с тёмными складками
@@ -5177,7 +5185,7 @@ function pxSprite(L, pose, dir) {
   M.arm = M.slv = L.winter || L.sleeves === 'long' ? M.top : M.skin;
   const _ec = PV && PV_EYE[PV.eye], eye = _ec ? [_ec[2], _ec[0], _ec[4]] : PX_EYE[base] || [L.eye || '#6a4a2a', '#2e1c10', '#c8a070'];
   const FIX = { p: HD_OUT, w: '#ffffff', W: '#ffffff', e: eye[0], E: eye[1], i: eye[2], b: fem || L.blush ? '#f3b4a0' : '#eeb494', m: '#b84a5a', n: '#e2a08a', X: '#2c2c3c', Y: '#86b4e4' };
-  const LET = Object.assign({}, HD_LET, { q: ['cloth', 0], Q: ['cloth', 1.4], y: ['cloth', -1.5], '1': ['hat', 0], '2': ['hat', 1.3], '3': ['hat', -1.3], '5': ['wrap', 0], '6': ['wrap', 1.2], '7': ['wrap', -1.4] });
+  const LET = Object.assign({}, HD_LET, { '8': ['pack', .6], '9': ['pack', 2.6], '0': ['pack', -1.4], q: ['cloth', 0], Q: ['cloth', 1.4], y: ['cloth', -1.5], '1': ['hat', 0], '2': ['hat', 1.3], '3': ['hat', -1.3], '5': ['wrap', 0], '6': ['wrap', 1.2], '7': ['wrap', -1.4] });
   const layers = [], hx = 1 + OX;
   let head = PX_HEAD[sty]; const extra = head.length - 24, hy = PX_TOP + 1 - extra + dn;
   const EY = PX_EYEY[sty];
@@ -5187,10 +5195,12 @@ function pxSprite(L, pose, dir) {
   if (back) {
     layers.push([body, 4 + OX - (bs ? 0 : bo), HY - (bs ? 2 : bo), 0]);
     if (bh) layers.push([bh.slice(0, 13), 4 + OX, HY, 0]);
+    if (L.pack) layers.push([PX_PACK.back, 9 + OX, HY - (bs ? 2 : 0), 0]);
     layers.push([longH || sty === 'ponytail' ? HD_BACKHEAD.nastya : HD_BACKHEAD.me, hx, PX_TOP + 1, 1]);
   } else {
     if (bh) layers.push([/^[wrn]\d/.test(bn) ? bh.map((r, y) => y < 6 ? r : r.slice(y < 11 ? 1 : 2)) : bh, 2 + OX, HY - 1 + dn, 0]); // на ходу концы волос отстают
     if (sty === 'ponytail') layers.push([PX_TAIL, 0, PX_TOP + 11 + dn, 0]);
+    if (L.pack) layers.push([PX_PACK.side, 5 + OX, HY + 1, 0]);
     layers.push([body, 4 + OX - bo, HY - bo, 0]);
     layers.push([head, hx, hy, 1]);
   }
@@ -5278,6 +5288,7 @@ function pxSprite(L, pose, dir) {
     const P = L.pattern, T1 = _pxRich(M.top, -2), T2 = _pxRich(M.top, 2);
     if (P === 'zip') { D(8, 2, '#eeeae0', 9, 1); D(9, 3, '#c8c4d0', 7, 1); for (let y = 4; y < 12; y++) D(12, y, y % 2 ? '#b8b8c8' : '#6a6a7e'); D(9, 8, T1, 3); D(13, 8, T1, 3); D(9, 5, '#6a6880', 2); }
     if (P === 'yprint') { D(9, 5, '#ffd23a', 7); D(9, 6, '#ffd23a'); D(12, 6, '#ffd23a', 2); D(15, 6, '#ffd23a'); D(10, 7, '#ffd23a', 5); D(9, 9, '#c89a1a', 7); D(6, 7, '#ffd23a', 1, 3); D(18, 7, '#ffd23a', 1, 3); }
+    if (L.pack) { const A = '#50505e', B = '#16161e'; for (const x of [8, 16]) { D(x, 2, A, 1, 7); D(x + 1, 2, B, 1, 7); } D(8, 6, '#8a8a9c'); D(16, 6, '#8a8a9c'); } // лямки
     if (P === 'print') { D(10, 5, '#2a2636', 5); D(9, 6, '#2a2636', 7); D(10, 7, '#e85a78', 5); D(11, 8, '#2a2636', 3); }
     if (P === 'coat') { D(11, 3, '#d8d0e0', 4, 1); D(12, 4, '#c8bed4', 2, 7); D(10, 3, T2, 1, 4); D(15, 3, T2, 1, 4); D(11, 5, T1, 1, 7); D(14, 5, T1, 1, 7); D(9, 9, T2, 2); D(16, 9, T2, 2); }
     if (P === 'shirt') { D(9, 3, '#ffffff', 3); D(14, 3, '#ffffff', 3); D(12, 4, '#8a6a4a', 1, 3); D(11, 7, '#e06a40', 3, 2); D(12, 7, '#3ab05a'); D(12, 10, T1, 1, 2); }
@@ -5295,10 +5306,12 @@ function pxSprite(L, pose, dir) {
   if (L.id === 'me_wet' && !back) { dot(X(9), Y(4), '#c8e8ff', 1, 2); dot(X(23), Y(9), '#c8e8ff', 1, 2); dot(bx + 7, by + 9, '#c8e8ff', 1, 2); }
   if (item && !back) { // сам предмет и пальцы поверх него
     const up = raise ? 3 : 0, x = gh ? bx + gh[2] - 3 : bx + 21, y = gh ? by + gh[3] - 6 : by + 4 - up, skin = _pxRich(M.skin, 0);
-    const box = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h);
+    const box0 = (dx, dy, w, h, col) => dot(x + dx, y + dy, col, w, h), box = box0;
     if (item === 'cup') { box(-1, -1, 9, 11, HD_OUT); box(0, 0, 7, 9, '#f0a828'); box(0, 0, 7, 2, '#fff6e4'); box(0, 4, 7, 2, '#e0343c'); box(6, 2, 1, 7, '#c07c10'); }
     else if (item === 'plate') { // белая глубокая тарелка с горячей лапшой
-      const lv = Math.max(0, eat); box(-4, 3, 15, 4, HD_OUT); box(-3, 6, 13, 2, HD_OUT); box(-1, 8, 9, 1, HD_OUT); if (lv < 3) box(-2, lv, 11, 3, HD_OUT); if (lv < 2) box(0, lv - 1, 7, 1, HD_OUT);
+      const lv = pm ? +pm[1] : Math.max(0, eat), un = pm ? +pm[2] : 0;
+      for (let u = 0; u < un; u++) { const v = -u * 2; box0(-4, 3 + v, 15, 4, HD_OUT); box0(-3, 6 + v, 13, 2, HD_OUT); box0(-1, 8 + v, 9, 1, HD_OUT); box0(-3, 4 + v, 13, 1, '#ffffff'); box0(-3, 5 + v, 13, 1, '#eceef6'); box0(-2, 6 + v, 11, 1, '#c4cadc'); box0(0, 7 + v, 7, 1, '#b4bad0'); } // стопка пустых
+      const box = (dx, dy, w, h, col) => box0(dx, dy - un * 2, w, h, col); box(-4, 3, 15, 4, HD_OUT); box(-3, 6, 13, 2, HD_OUT); box(-1, 8, 9, 1, HD_OUT); if (lv < 3) box(-2, lv, 11, 3, HD_OUT); if (lv < 2) box(0, lv - 1, 7, 1, HD_OUT);
       if (lv < 4) box(-1, 1 + Math.min(2, lv), 9, 3 - Math.min(2, lv), '#f0b83c'); if (lv < 3) box(0, lv, 7, 1, '#ffd868'); for (const [a, b] of [[0, 2], [3, 1], [6, 2], [2, 3], [5, 3]]) if (b > lv && lv < 4) box(a, b, 2, 1, '#ffe698'); if (lv < 2) { box(2, 2, 1, 1, '#c8842a'); box(5, 1 + lv, 1, 1, '#5aa84a'); box(1, 1 + lv, 1, 1, '#e0543c'); } if (lv === 4) box(-1, 3, 9, 1, '#c8ccdc');
       box(-3, 4, 13, 1, '#ffffff'); box(-3, 5, 13, 1, '#eceef6'); box(-2, 6, 11, 1, '#d8dcea'); box(0, 7, 7, 1, '#b4bad0');
     }
@@ -5309,6 +5322,7 @@ function pxSprite(L, pose, dir) {
   c.ax = 17 + OX; c.fy = HH - 1; c.look = L; c.sitting = sit || bs;
   _pxC.set(key, c); return c;
 }
+const pxHold = a => { const m = /^eat(\d)$/.exec(a.hold || ''); return m ? 'pl' + m[1] + (a.under || 0) : /^(plate|cup|can|note|pl\d\d)$/.test(a.hold || '') ? a.hold : ''; }; // что в руках прямо сейчас; тарелка не пропадает и на ходу
 // рисует персонажа вместо старого спрайта 18x28: x,y — левый верхний угол старого спрайта, k — масштаб
 function drawMan(g, L, pose, dir, x, y, k = 1) {
   const s = pxSprite(L, pose, dir), z = .5 * k;
@@ -5404,9 +5418,9 @@ drawActor = function (g, a, cx) {
   const pose = poseOf(a), bob = (a.isMoving && !PXA.test(pose) && Math.floor(a.walkT * 7) % 2 === 1) ? -1 : 0;
   const sitOff = (pose === 'sit' || pose === 'sitdown' || pose === 'sitback') ? 3 : 0, k = a.scale || 1, y = Math.round(a.y), up = bob + sitOff + (a.lift || 0);
   if (!a.scale && !a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5); }
-  const holds = (a.hold === 'plate' || a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') && /^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
+  const hd = pxHold(a), holds = hd && /^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|sit|sitdown|blink|sad)$/.test(pose);
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
-  if (!h) { drawMan(g, a.look, (holds ? pose + '+' + a.hold + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
+  if (!h) { drawMan(g, a.look, (holds ? pose + '+' + hd + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
   if (h.one) pxLimb(g, [[x + a.dir * 2.5, sy + .5], [x + a.dir * 3.5, sy + 2.5], [x + a.dir * 3, sy + 4.5]], a.look); else if (h.ball) pxBallArm(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); else if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
   drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
@@ -6596,10 +6610,12 @@ function pxLiftWall(g, EW) {
   F(z, 0, 101.5, LW.U, 6.5, '#1e1c28'); F(z, 0, 101.5, LW.U, .5, '#4a485c'); F(z, 0, 101, LW.U, .5, C, -3);
   const m = (LW.a + LW.b) / 2; obj(z, 14, 33, 60, 76, q => { BV(q, 16, 35, 56, 73, '#2c5a48'); for (let i = 0; i < 26; i++) F(q, 17 + _hs(i, 1, 4) * 3, 38 + i * 2.6, 2, .5, '#2c5a48', i % 2 ? 1 : -1); F(q, LW.a - 1, 42.5, 46, 66, HD_OUT); });
   for (const x of [LW.a, m]) { BV(z, x, 44, 22, 64, D); F(z, x + 1, 45, 20, .5, '#5a9a7c'); for (let i = 0; i < 9; i++) F(z, x + 2 + i * 2.2, 47, .5, 58, D, i % 3 ? .6 : -.9); F(z, x + 2, 74, 18, 1, '#163a2c'); } F(z, m - .5, 44, 1, 64, HD_OUT);
-  const [bu, bv] = LW.btn; if (EW > LW.x1) obj(z, bu - 6, bv - 10, 12, 20, q => { BV(q, bu - 4, bv - 8, 8, 16, '#34363e'); F(q, bu - 3, bv - 6, 1, 1, '#8a8e98'); F(q, bu + 2, bv - 6, 1, 1, '#8a8e98'); }); if (EW > LW.x1) pxCallBtn(z, bu, bv, false);
+  const [bu, bv] = LW.btn;
   g.save(); g.imageSmoothingEnabled = false;
   for (let x = LW.x0; x < Math.min(EW, LW.x1); x += .5) { const u = lwU(x), y1 = lwY(LW.y, x), v0 = LW.hz - LW.hz / lwK(x); g.drawImage(c, Math.floor(u * 2), v0 * 2, 1, (LW.y - v0) * 2, x, 0, .5, y1); F(g, x, y1, .5, .5, HD_OUT); g.fillStyle = 'rgba(16,14,30,.3)'; g.fillRect(x, y1 + .5, .5, 2); }
   F(g, LW.x0 - .5, 0, 1, LW.y, HD_OUT); for (let i = 0; i < 8; i += .5) { g.fillStyle = `rgba(10,14,30,${(.26 * (1 - i / 8)).toFixed(3)})`; g.fillRect(LW.x0 - 1 - i, 0, .5, LW.y); }
+  if (EW > LW.x1) { // плашка и кнопка ложатся на стену ровными пикселями, без растяжения по столбикам
+    const x = Q2(lwX(bu)), y = lwY(bv, x); obj(g, x - 6, y - 11, 12, 21, q => { BV(q, x - 4, y - 9, 8, 17, '#4a4e5a'); for (const d of [-3, 2]) for (const v of [-7.5, 5.5]) F(q, x + d, y + v, 1, 1, '#aab0bc'); }); pxCallBtn(g, x, y, false); }
   if (EW > LW.x1) { F(g, LW.x1, 0, EW - LW.x1, 180, '#3a3c44'); F(g, LW.x1, 0, .5, 180, HD_OUT); F(g, LW.x1 + .5, 0, 1, 180, '#70747c'); for (let i = 0; i < 60; i++) F(g, LW.x1 + 1.5 + _hs(i, 1, 3) * 3, _hs(i, 2, 3) * 180, .5 + _hs(i, 3, 3), .5, '#3a3c44', _hs(i, 4, 3) < .5 ? -2 : 2); } // торец стены в разрезе
   g.restore();
 }
@@ -6806,7 +6822,10 @@ function pxShopBg(s) {
 function pxCard(g, x, y, c, cols, up, hl, dim) {
   const key = up ? 'c' + c.c + '_' + c.n : 'cb'; if (hl) { F(g, x - 2, y - 2, 24, 32, 'rgba(255,211,92,.5)'); F(g, x - 1, y - 1, 22, 30, '#ffd35c'); }
   objC(key, g, x, y, 20, 28, s => {
-    if (!up) { BV(s, 0, 0, 20, 28, '#2a2640'); BV(s, 2, 2, 16, 24, '#d8303a'); for (let i = 0; i < 12; i += .5) F(s, 4 + (i < 6 ? (6 - i) * .3 : (i - 6) * .3), 8 + i, 12 - Math.abs(i - 6) * .6, .5, '#ffd23a', i < 2 ? 2 : i > 10 ? -2 : 0); F(s, 6.5, 11, 1.5, 5, '#d8303a'); F(s, 9.5, 11, 1.5, 5, '#d8303a'); F(s, 6.5, 15, 4, 1.5, '#d8303a'); F(s, 12, 11, 1.5, 5.5, '#d8303a'); return; }
+    if (!up) { BV(s, 0, 0, 20, 28, '#2a2640'); BV(s, 2, 2, 16, 24, '#d8303a');
+      for (let i = 0; i < 13; i += .5) { const w = 7.8 * Math.sqrt(Math.max(0, 1 - Math.pow((i + .25 - 6.5) / 6.7, 2))), o = (6.5 - i) * .12; F(s, 10 - w + o, 7.5 + i, w * 2, .5, '#ffd23a', i < 2 ? 2 : i > 11 ? -2 : 0); } // жёлтый овал и надпись UNO лесенкой вверх
+      const U = ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'], N = ['##..##', '###.##', '###.##', '######', '######', '##.###', '##.###', '##..##'], O = ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '######', '.####.'];
+      for (const [d, c] of [[.5, '#7a1428'], [0, '#e0202c']]) [U, N, O].forEach((M, k) => M.forEach((r, y) => { for (let x = 0; x < 6; x++) if (r[x] === '#') F(s, 5 + k * 3.5 + x * .5 + d, 12.5 - k * .5 + y * .5 + d, .5, .5, c); })); return; }
     const C = cols[c.c]; BV(s, 0, 0, 20, 28, '#f8f4ff'); BV(s, 1.5, 1.5, 17, 25, C); for (let i = 0; i < 21; i += .5) { const w = 7.6 * Math.sqrt(1 - Math.pow((i - 10.5) / 10.5, 2)); F(s, 10 - w + (10.5 - i) * .22, 3.5 + i, w * 2, .5, '#f8f4ff'); }
     digit(s, c.n, 6.5, 7.5, HD_OUT, 3); s._flat = 1; digit(s, c.n, 5.5, 6.5, C, 3); s._flat = 0; F(s, 2.5, 2.5, 1.5, 1, '#ffffff'); digit(s, c.n, 2.5, 3, '#ffffff', 1); digit(s, c.n, 14.5, 20, '#ffffff', 1);
   });
@@ -7420,7 +7439,7 @@ drawActor = function (g, a, cx) {
   if (!face && !emo && !lift && !dx && dir === a.dir) _pxDrawActor(g, a, cx);
   else {
     g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, y - .5, 14, 1.5); g.fillRect(x - 5, y - 1, 10, 2.5);
-    const holds = (a.hold === 'plate' || a.hold === 'cup' || a.hold === 'can' || a.hold === 'note') ? '+' + a.hold + (a.holdUp ? '+up' : '') : '';
+    const hd = pxHold(a), holds = hd ? '+' + hd + (a.holdUp ? '+up' : '') : '';
     const bob = a.isMoving && !PXA.test(p) && Math.floor(a.walkT * 7) % 2 === 1 ? -1 : 0;
     drawMan(g, a.look, p + holds + (face || emo ? '~' + (face || '') + (emo ? '~' + emo : '') : ''), dir, x - 9, y + bob + (sit ? 3 : 0) + (a.lift || 0) - lift - 27, 1);
   }
@@ -7897,7 +7916,6 @@ const _shopIn0 = (o = {}) => {
       if (eu) { shopRack(g, 62, 74, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag'], ['bag', 'can']], 5); shopRack(g, 138, 74, 'ДОШИКИ', C, [['cup'], ['cup', 'box'], ['cup', 'jar'], ['cup']], 9); }
       else shopRack(g, 62, 150, 'ЧИПСЫ', C, [['bag'], ['bag', 'tall'], ['bag', 'jar'], ['bag', 'box']], 5);
       shopRack(g, 216, 76, 'СЛАДОСТИ', C, [['tall', 'box'], ['bar', 'jar'], ['box', 'bar'], ['kind', 'egg', 'egg']], 21);
-      { const t = 'КИНДЕР', w = textW(t), x = 216 + 76 / 2 - w / 2; obj(g, x - 4, 116, w + 8, 10, s => { BV(s, x - 2.5, 117.5, w + 5, 7, '#f8f4f0', 1); }); text(g, t, x, 124, '#d82a34', 8); } // своя полка Киндера
       // ларь с мороженым: стекло, иней, рожки на вывеске
       for (let i = 0; i < 4; i += .5) F(g, 314 - i, 140 + i * .5, 74 + i * 2, .5, 'rgba(50,20,60,.18)');
       obj(g, 312, 100, 78, 41, s => { BV(s, 317, 112, 68, 27, '#4a7cae'); F(s, 317, 112, 68, 1, '#4a7cae', 3); for (let y = 114; y < 132; y += .5) F(s, 318, y, 66, .5, '#4a7cae', y < 118 ? 1 : y > 128 ? -1 : 0); F(s, 317, 132, 68, 6, '#2e4a78'); for (let x = 322; x < 382; x += 4) F(s, x, 134, 2, 2.5, '#1e2c50'); BV(s, 314, 104, 74, 8.5, '#d8d4e4'); F(s, 317, 105.5, 68, 5, '#243c5c'); for (let i = 0; i < 11; i++) { const c = ['#e8a0ac', '#f0dcb4', '#8a5a3c', '#a8d0b0', '#e0a850'][i % 5]; F(s, 318.5 + i * 6, 107 + (i % 2) * .5, 5, 3.5, c); F(s, 318.5 + i * 6, 107 + (i % 2) * .5, 5, .5, c, 2); F(s, 320 + i * 6, 108.5, 2, .5, '#ffffff'); } });
@@ -8890,7 +8908,7 @@ function ballGame(full = false) {
   me.x = me.home = full ? 92 : 80;
   const NM = new Map();
   const ours = [me], theirs = [];
-  for (const [id, x] of ourIds) { const p = mkP(LOOKS[id], x, -1); NM.set(p, NAMES[id]); ours.push(p); }
+  for (const [id, x] of ourIds) { const p = mkP(id === 'brother' ? LOOKS.brother_np : LOOKS[id], x, -1); NM.set(p, NAMES[id]); ours.push(p); }
   for (const [id, x] of theirIds) { const p = mkP(LOOKS[id], x, 1); NM.set(p, NAMES[id]); theirs.push(p); }
   const all = ours.concat(theirs);
   const helpers = ours.filter(p => p !== me);
@@ -8969,7 +8987,7 @@ function ballGame(full = false) {
     },
     draw(g) {
       scene.sky(g, 60, T);
-      bgHD(g, 'ballbg', 0, 0, W, H, pxBallBg);
+      bgHD(g, 'ballbg', 0, 0, W, H, pxBallBg); if (full) { g.fillStyle = 'rgba(60,20,50,.3)'; g.fillRect(113, 153, 10, 2); pxaPackAt(g, 118, 154); } // рюкзак Данилы ждёт в стороне
       if (ball) { // метка: куда прилетит мяч. Моя крупная и яркая, круг сжимается к моменту ловли
         const mine = ball.catcher === me, x = Q2(ball.tx), y = GROUND + 1, ok = Math.abs(me.x - ball.tx) < 13, C = ok ? '#5cff5a' : '#ff3f86'; // на жёлтом песке розовый и зелёный видны лучше всего
         const ring = (rx, ry, th, c) => { for (let q = -ry; q <= ry; q += .5) { const o = rx * Math.sqrt(Math.max(0, 1 - q * q / (ry * ry))), n = Math.abs(q) >= ry - th * .5 ? 0 : (rx - th) * Math.sqrt(Math.max(0, 1 - q * q / ((ry - th * .5) * (ry - th * .5)))); g.fillStyle = c; g.fillRect(Q2(x - o), y + q, Q2(o - n), .5); g.fillRect(Q2(x + n), y + q, Q2(o - n), .5); } };
@@ -9529,10 +9547,12 @@ pavement = function (g, x0, w, y, h, c1 = '#7a7670') {
   const c = _lift(_mixc(c1, '#7a6a94', .25), .3), seam = PT(c, -3), curb = '#b4aabc';
   F(g, x0, y, w, h, seam); F(g, x0, y, w, 2, curb); F(g, x0, y, w, .5, curb, 2); F(g, x0, y + 1.5, w, .5, curb, -3);
   for (let xx = x0, i = 0; xx < x0 + w; xx += 14, i++) { F(g, xx, y, .5, 2, curb, -3); F(g, xx + .5, y + .5, .5, 1, curb, 3); if (i % 3 === 0) F(g, xx + 5, y + 1, 2, .5, curb, -1); }
+  const J = []; // вертикальные швы: x, верх ряда, высота, номер ряда
   let row = 0; for (let yy = y + 2; yy < y + h; row++) {
     const rh = 4 + row * .5, sz = 11 + row * .5, off = (row % 2) * sz / 2 + _hs(row, 5) * 2;
     for (let xx = x0 - off, i = 0; xx < x0 + w; i++) {
       const sw = Q2(sz + (_hs(i, row, 12) - .5) * 5), n = _hs(i, row, 3), k = n < .2 ? -1 : n > .8 ? 1 : 0, L = Q2(xx), a = Math.max(x0, L), b = Math.min(x0 + w, L + sw - .5), H1 = Math.min(rh - .5, y + h - yy);
+      if (L > x0 + 2 && L < x0 + w - 2) J.push([L - .5, yy, H1, row]);
       if (b > a && H1 > 0) { const put = (px, py, pw, ph, q) => { const l = Math.max(x0, px), r = Math.min(x0 + w, px + pw); if (r > l && py < y + h) F(g, l, py, r - l, ph, c, q); };
         put(L + .5, yy, sw - 1.5, H1, k); put(L, yy + .5, sw - .5, H1 - 1, k); put(L + .5, yy, sw - 2, .5, k + 2); put(L, yy + .5, .5, H1 - 1.5, k + 1); put(L + 1, yy + H1 - .5, sw - 2, .5, k - 1); put(L + sw - 1, yy + 1, .5, H1 - 1.5, k - 1);
         if (n > .3 && n < .42) { put(L + 3, yy + 1.5, 1.5, .5, k - 1); put(L + 4.5, yy + 2, 1, .5, k - 1); } if (n > .55 && n < .63) { put(L + sw * .55, yy + 1, 2, .5, k + 1); put(L + sw * .55 + 1, yy + 1.5, 1.5, .5, k + 1); }
@@ -9541,11 +9561,16 @@ pavement = function (g, x0, w, y, h, c1 = '#7a7670') {
     }
     yy += rh;
   }
-  // местами сквозь швы густо прорастает трава
-  const lum = _hexHsl(c)[2], G = lum < .4 ? ['#1c3c30', '#27523a', '#356a44', '#4a8650'] : ['#2f6a34', '#418a3a', '#5ca844', '#8ccc58']; row = 0;
-  if (noSprout !== true) for (let yy = y + 2; yy < y + h; row++) { const rh = 4 + row * .5; for (let x = x0 + 2; x < x0 + w - 2; x += 1) { if (noSprout && x > noSprout[0] && x < noSprout[1]) continue; const p = _rv(x / 17, yy / 9 + 3, 491); if (p < .63 || _hs(x, yy, 492) > (p - .56) * 3.4) continue; const n = 2 + Math.floor(_hs(x, yy, 493) * 4), X = x + _hs(x, yy, 494);
-      F(g, X - 1, yy + .5, n * .8 + 1, .5, G[0]); for (let b = 0; b < n; b++) { const L = 1.5 + _hs(x * 3 + b, yy, 495) * (1.5 + (p - .6) * 9), ln = (b - (n - 1) / 2) * .5, k = Math.floor(_hs(x + b, yy, 496) * 3); for (let q = 0; q < L; q += .5) if (yy - q > y + 1.5 - 2) F(g, X + b * .75 + ln * (q / L) * 1.6, yy - q, .5, .5, G[Math.min(3, q > L * .65 ? k + 1 : k)]); } }
-    yy += rh; }
+  // трава живёт только в швах: в щели земля и мох, из перекрёстков швов торчат короткие пучки, сами плитки чистые
+  if (noSprout === true) return;
+  const lum = _hexHsl(c)[2], G = lum < .4 ? ['#1c3c30', '#27523a', '#356a44', '#4a8650'] : ['#2f6a34', '#418a3a', '#5ca844', '#8ccc58'], soil = PT(seam, -1), ok = x => x > x0 + 1 && x < x0 + w - 2 && !(noSprout && x > noSprout[0] && x < noSprout[1]);
+  const dot = (x, yy, q) => { if (ok(x) && yy >= y + 1.5 && yy < y + h) F(g, Q2(x), Q2(yy), .5, .5, q); };
+  for (const [jx, jy, jh, r] of J) { const p = _rv(jx / 26, jy / 14 + 3, 491) + (r === 0 ? .12 : 0) + (_hs(jx, jy, 492) - .5) * .22; if (p < .6) continue; const m = Math.min(1, (p - .6) * 4);
+    for (let v = -.5; v < jh * (.4 + m * .6); v += .5) { dot(jx, jy + v, _hs(jx, v * 2, 497) < .45 ? soil : G[_hs(jx, v * 2, 498) < .7 ? 0 : 1]); if (_hs(v * 2, jx, 499) < m * .25) dot(jx + (v % 1 ? .5 : -.5), jy + v, G[0]); } // мох в вертикальном шве
+    for (const d of [-1, 1]) { const len = (1.5 + _hs(jx, jy, 500 + d) * 5) * m; for (let u = .5; u < len; u += .5) { const q = _hs(u * 2, jx + jy, 502 + d); if (q < .2 + u / len * .5) continue; dot(jx + d * u, jy - .5, G[q > .8 ? 1 : 0]); } } // и расползается по горизонтальному, к концам реже
+    if (_hs(jx, jy, 505) > .25 + m * .6) continue;
+    const n = 2 + Math.floor(_hs(jx, jy, 493) * 3 + m), top = r === 0 ? 1.5 : 1.3 + _hs(jx, jy, 494) * 1.4 + m * 1.2; for (const u of [-1, -.5, 0, .5, 1]) dot(jx + u, jy, u && _hs(u * 2, jx, 506) < .4 ? G[0] : soil);
+    for (let b = 0; b < n; b++) { const e = n > 1 ? b / (n - 1) * 2 - 1 : 0, L = top * (1 - Math.abs(e) * .45) * (.75 + _hs(jx + b, jy, 495) * .5), k = _hs(jx, b, 496) < .5 ? 1 : 2; for (let q = 0; q <= L; q += .5) dot(jx + e * (.8 + q / top * 2.2 * Math.abs(e)), jy - q, G[q < .5 ? 0 : q > L * .7 ? k + 1 : k]); } } // травинки веером из одного корня
 };
 redPavement = function (g, x0, w, y, h) { pavement(g, x0, w, y, h, '#a8887e'); };
 // асфальт: мелкая крошка, накатанные колеи, трещины, стёртая разметка
@@ -10366,6 +10391,7 @@ function pxaItem(kind, ph) { // восемь положений предмета
   const mk = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; }, B = mk(14, 14), b = B.getContext('2d'), R1 = (x, y, w, h, col) => { b.fillStyle = col; b.fillRect(x, y, w, h); };
   if (kind === 'can') { R1(4, 2, 6, 10, '#2a62d8'); R1(4, 2, 6, 1, '#e0e0ec'); R1(4, 5, 6, 3, '#f6f6ff'); R1(6, 5, 2, 2, '#e8303c'); R1(9, 3, 1, 9, '#1c449c'); }
   else if (kind === 'cup') { R1(3, 3, 7, 9, '#f0a828'); R1(3, 3, 7, 2, '#fff6e4'); R1(3, 7, 7, 2, '#e0343c'); R1(9, 5, 1, 7, '#c07c10'); }
+  else if (kind === 'pl40') { R1(1, 6, 12, 1, '#ffffff'); R1(3, 6, 8, 1, '#c8ccdc'); R1(1, 7, 12, 1, '#eceef6'); R1(2, 8, 10, 1, '#d8dcea'); R1(4, 9, 6, 1, '#b4bad0'); }
   else if (kind === 'plate') { R1(3, 3, 8, 3, '#f0b83c'); R1(4, 2, 6, 1, '#ffd868'); R1(4, 4, 2, 1, '#ffe698'); R1(8, 3, 2, 1, '#ffe698'); R1(1, 6, 12, 1, '#ffffff'); R1(1, 7, 12, 1, '#eceef6'); R1(2, 8, 10, 1, '#d8dcea'); R1(4, 9, 6, 1, '#b4bad0'); }
   else { R1(4, 4, 6, 6, '#fff8e4'); R1(5, 6, 4, 1, '#7a7aa8'); R1(5, 8, 3, 1, '#7a7aa8'); R1(4, 9, 6, 1, '#d8ccb0'); }
   const S = b.getImageData(0, 0, 14, 14).data, an = ph * Math.PI / 4, co = Math.cos(an), si = Math.sin(an); c = mk(16, 16); const g = c.getContext('2d'), at = (x, y) => { const u = x - 7.5, v = y - 7.5, X = Math.round(u * co + v * si + 6.5), Y = Math.round(v * co - u * si + 6.5); if (X < 0 || Y < 0 || X > 13 || Y > 13) return null; const i = (Y * 14 + X) * 4; return S[i + 3] ? `rgb(${S[i]},${S[i + 1]},${S[i + 2]})` : null; };
@@ -10430,6 +10456,29 @@ function pxaPetGrey(g, a, cx, t, o, k) {
   const c = _petB, b = c.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, c.width, c.height); b.setTransform(2, 0, 0, 2, 0, 0);
   pxaPet(b, a, cx, t, Object.assign({ cut: true }, o)); const al = g.globalAlpha, sm = g.imageSmoothingEnabled; g.globalAlpha = al * k; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, W, H); g.globalAlpha = al; g.imageSmoothingEnabled = sm;
 }
+// ---------- рюкзак Данилы: на время игры стоит на земле, потом снова на спине ----------
+LOOKS.brother_np = Object.assign({}, LOOKS.brother, { id: 'brother_np', pack: null }); // Данила без рюкзака
+function pxaPackAt(g, x, y) { // x — середина, y — низ
+  x = Q2(x); y = Q2(y); const C = { o: HD_OUT, '8': '#33333f', '9': '#666678', '0': '#1c1c26' }; PX_PACK.back.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (C[r[i]]) F(g, x - 3.5 + i / 2, y - 7 + j / 2, .5, .5, C[r[i]]); });
+}
+async function packOff(a, dx) { // снял с плеч и поставил рядом
+  const X = a.x + dx, bag = { id: 'pack', x: X, y: GROUND - 2, idle: false, hidden: true, draw: (g, x, y) => { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 5, y - 1, 10, 2); pxaPackAt(g, x, y); } }; actors.unshift(bag);
+  await packMove(a, X, true); bag.hidden = false; return bag;
+}
+async function packOn(a, bag) { await packMove(a, bag.x, false, bag); actors.splice(actors.indexOf(bag), 1); }
+function packMove(a, X, off, bag) {
+  const was = a.dir, sc = scene, side = Math.sign(X - a.x) || -1; a.idle = false; a.pose = 'stand'; a.dir = side;
+  return new Promise(res => {
+    const D = 1.15, A = [a.x - side * 4, a.y - 5], M = [a.x + side * 5, a.y - 5.5], B = [X, GROUND - 2]; let t = 0, q = null, n = 0;
+    const hook = (g, cx) => { if (scene === sc && q) pxaPackAt(g, q[0] - cx, q[1]); };
+    const end = () => { frameHooks.delete(f); if (itemHook === hook) itemHook = null; a.gest = null; a.dir = was; a.look = off ? LOOKS.brother_np : LOOKS.brother; res(); };
+    const f = dt => { t += dt; if (skipTo != null || scene !== sc || t >= D) return end(); const k = off ? t / D : 1 - t / D, S = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+      if (!n && t > .12) { n = 1; sfx('cloth', { p: panAt(a.x) * .5 }); } if (n < 2 && (off ? k > .72 : k < .72)) { n = 2; sfx('clunk', { v: .5, p: panAt(X) * .5 }); if (bag) bag.hidden = true; }
+      if (k < .14) { q = null; a.gest = null; a.look = LOOKS.brother; return; } a.look = LOOKS.brother_np; const u = S((k - .14) / .26), v = S((k - .44) / .3);
+      q = k >= .74 && !off ? null : [lerp(lerp(A[0], M[0], u), B[0], v), lerp(lerp(A[1], M[1], u), B[1], v)]; const p = q || B; // руки держат лямку, пока рюкзак не встал на землю
+      if (k < .78) { const reach = clamp(p[0] - a.x, -8, 8); a.gest = { near: [a.x + reach - side, Math.min(p[1] - 6, a.y - 5)], far: [a.x + reach + side, Math.min(p[1] - 6, a.y - 5)] }; } else a.gest = null; };
+    itemHook = hook; frameHooks.add(f); });
+}
 // шапка: снятая того же цвета, что на голове; на дереве лежит на ветке, а листья закрывают её край
 function pxaHat(g, x, y, tilt = 0) {
   objC('hatw' + tilt, g, x - 7, y - 8, 14, 12, s => { const C = _lift('#3f7ab6', .22), t = (X, w, Y) => Q2(Y + (X + w / 2 - 7) * tilt * .12), P = (X, Y, w, h, c, d = 0) => { for (let i = 0; i < w; i += .5) F(s, X + i, t(X + i, .5, Y), .5, h, c, d); };
@@ -10477,7 +10526,7 @@ fade = (old => async function (to, white, dur) {
   if (!to && skipTo == null && $('fade').style.opacity === '1' && warmQ.length) { warmHold = true; const t = performance.now(); while (warmQ.length && performance.now() - t < 1600 && skipTo == null) await wait(.01); warmHold = false; }
   return old(to, white, dur);
 })(fade);
-const WARM_MINI = { mshop: ['me', 'dasha', 'fedya'], mball: ['me', 'nastya', 'brother', 'ksyusha', 'fedya', 'vlad', 'danik', 'tema', 'dasha'] };
+const WARM_MINI = { mshop: ['me', 'dasha', 'fedya'], mball: ['me', 'nastya', 'brother_np', 'ksyusha', 'fedya', 'vlad', 'danik', 'tema', 'dasha'] };
 runMini = (old => function (m) { for (const [L, P] of m.warm || (WARM_MINI[m.rk] || []).map(id => [LOOKS[id], ['stand', ...WALK8]])) warm(L, P); return old(m); })(runMini);
 const warmBg = (key, paint) => warmQ.push(() => bgHD(mkHD(2, 2)[1], key, 0, 0, W, H, paint)); // стол для Уно и площадка рисуются под чёрным экраном главы
 // реплики известны заранее: лица и жесты говорящих и слушателей собираются, пока читают предыдущую строку
@@ -11653,7 +11702,7 @@ const BKD = '#3a3450';
 // ===== Едим Дошик: вилка ныряет в тарелку, поднимает лапшу, лапша уходит в рот, потом жуём =====
 const EAT_T = 2.9; // один укус, секунды
 function eatStart(a, off = 0) { a.eat = { t: -off, n: 0, was: -1 }; a.hold = 'eat0'; a.gest = null; a.idle = false; }
-function eatStop(a) { a.eat = null; if (/^eat/.test(a.hold || '')) a.hold = 'eat4'; }
+function eatStop(a) { a.eat = null; if (/^eat/.test(a.hold || '')) { a.hold = 'pl4' + (a.under || 0); a.under = 0; } } // доел: пустая тарелка остаётся в руках
 frameHooks.add(dt => {
   if (!scene || mode === 'mini') return;
   for (const a of actors) { const e = a.eat; if (!e || a.hidden) continue;
@@ -11678,7 +11727,7 @@ drawActor = function (g, a, cx) {
   const emo = pxEmo(a), blink = !face && (T + pxId(a).length) % 3.6 < .14 ? 'b' : '', f = face || blink;
   drawMan(g, a.look, (sit ? 'sit' : 'stand') + '+eatb' + (f || emo ? '~' + f + (emo && !(face === 'o' && !talk) ? '~' + emo : '') : ''), d, x - 9, Y - 27, 1);
   // дальняя рука согнута в локте и держит тарелку снизу, тарелка у груди
-  const PX = x + d * 6.5, PY = Y - 8; pxLimb(g, [[x + d * 2, Y - 8.5], [x + d * 3, Y - 6.5], [x + d * 5, Y - 5.5]], a.look); eatPlate(g, PX, PY, lv);
+  const PX = x + d * 6.5, PY = Y - 8; pxLimb(g, [[x + d * 2, Y - 8.5], [x + d * 3, Y - 6.5], [x + d * 5, Y - 5.5]], a.look); for (let u = 0; u < (a.under || 0); u++) eatPlate(g, PX, PY + 1 - u, 4); eatPlate(g, PX, PY + 1 - (a.under || 0) - (a.under ? 0 : 1), lv);
   const [hx, hy] = L(A[0], B[0], q), [tx, ty] = L(A[1], B[1], q), H = [x + d * hx, Y + hy], Z = [x + d * tx, Y + ty];
   if (str && lv < 4) { // лапша свисает с вилки волнистыми нитями и укорачивается, когда её втягивают
     const len = (k < .32 ? Math.min(4.5, 1 + q * 4.5) : 4.5) * (1 - slurp); for (const o of [1, 0]) for (const i of [-1, 0, 1]) for (let v = 0; v < len - Math.abs(i) * .5; v += .5) { const X = Z[0] + i + Math.sin(v * 1.8 + T * 9 + i * 2) * .4, V = Z[1] + v; if (o) F(g, X - .5, V, 1.5, 1, '#b87a2c'); else F(g, X, V, .5, .5, i ? '#ffd868' : '#ffeeb0'); } }
@@ -11686,6 +11735,30 @@ drawActor = function (g, a, cx) {
   for (const o of [1, 0]) for (let i = 0; i <= 10; i++) { const u = i / 10, X = Q2(H[0] + (Z[0] - H[0]) * u), V = Q2(H[1] + (Z[1] - H[1]) * u); if (o) F(g, X - .5, V - .5, 1.5, 1.5, HD_OUT); else F(g, X, V, .5, .5, u > .7 ? '#ffffff' : '#c8d0e4'); }
   // ближняя рука: плечо, согнутый локоть у бока, кисть держит вилку
   pxLimb(g, [[x - d * 2.5, Y - 8.5], [x + d * (hx - 2.5) * .5 - d * .5, Y + (hy - 8.5) / 2 + 2], H], a.look);
+};
+// ===== Пьём из баночки: щёлкнули колечком, поднесли ко рту, запрокинули, глотаем и опускаем =====
+const DRINK_OPEN = .75, DRINK_SIP = 2.1;
+async function drinkCan(a, sips = 2) {
+  if (skipTo != null) { a.hold = 'can'; return; }
+  a.idle = false; a.gest = null; a.pz = null; a.pose = 'stand'; a.hold = 'can'; a.drink = { t: 0 }; const e = a.drink, sc = scene, was = new Set(), p = () => panAt(a.x) * .5, once = (k, f) => { if (!was.has(k)) { was.add(k); f(); } };
+  await new Promise(res => { const f = dt => {
+    e.t += dt; if (skipTo != null || scene !== sc || e.t >= DRINK_OPEN + sips * DRINK_SIP) { frameHooks.delete(f); a.drink = null; return res(); }
+    if (e.t > .4) once('open', () => { sfx('can', { p: p(), vary: 0 }); for (let i = 0; i < 9; i++) pxaAdd({ x: a.x + a.dir * 5, y: a.y - 11, vx: a.dir * (4 + Math.random() * 12) * (i % 3 ? 1 : -.4), vy: -14 - Math.random() * 16, g: 70, d: .3 + Math.random() * .25, s: .5 + (i % 2) * .5, c: i % 2 ? '#e8f4ff' : '#c89a78' }); });
+    const n = Math.floor((e.t - DRINK_OPEN) / DRINK_SIP), k = (e.t - DRINK_OPEN) / DRINK_SIP - n; if (n >= 0) for (let i = 0; i < 3; i++) if (k > .24 + i * .15) once(n + '_' + i, () => sfx('pour', { v: .45, p: p() }));
+  }; frameHooks.add(f); });
+}
+const _drinkDraw = drawActor;
+drawActor = function (g, a, cx) {
+  if (!a.drink || a.draw || a.isMoving) return _drinkDraw(g, a, cx);
+  const x = Math.round((a.x - cx) * 2) / 2, d = a.dir, Y = Math.round(a.y), S = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, u = a.drink.t - DRINK_OPEN, k = u < 0 ? 0 : u % DRINK_SIP / DRINK_SIP;
+  if (!a.noShadow) { g.fillStyle = 'rgba(20,8,40,.34)'; g.fillRect(x - 7, Y - .5, 14, 1.5); g.fillRect(x - 5, Y - 1, 10, 2.5); }
+  const up = u < 0 ? 0 : S(k / .16) * (1 - S((k - .74) / .14)), tilt = u < 0 ? 0 : S((k - .1) / .14) * (1 - S((k - .68) / .12)), gulp = tilt > .95 && (k * DRINK_SIP * 3.2) % 1 < .35 ? .5 : 0, sip = up > .85;
+  drawMan(g, a.look, 'stand+eatb' + (sip ? '~b' : u > 0 && k > .84 ? '~~happy' : ''), d, x - 9, Y - 27, 1);
+  const CX = x + d * (6 - .6 * tilt), CY = Y - 8.5 - 4 * up - 1.2 * tilt + gulp, ph = Math.round(tilt * 3) * .5 * -d;
+  pxaItemAt(g, 'can', CX, CY, ph);
+  pxLimb(g, [[x + d * 2.5, Y - 8.5], [x + d * (4.5 + up * .5), Y - 5.5 - up], [CX, CY + 1]], a.look); // передняя рука держит банку
+  const q = u < 0 ? S(a.drink.t / .25) : 1 - S(u / .25), pull = u < 0 && a.drink.t > .4 ? 1 : 0, sx = x - d * 3; // вторая тянет колечко, потом опускается
+  pxLimb(g, [[sx, Y - 8.5], [lerp(sx - d * .5, x, q), Y - 6], [lerp(sx - d * .3, x + d * (5 - pull), q), lerp(Y - 3.5, Y - 11 - pull * .5, q)]], a.look);
 };
 // белая глубокая тарелка с лапшой: середина и верхний край, lv — сколько уже съедено
 function eatPlate(g, cx, top, lv) {
@@ -11696,8 +11769,22 @@ function eatPlate(g, cx, top, lv) {
 }
 // пар над горячей тарелкой
 function eatSteam(g, cx) { for (const a of actors) { if (a.hidden || !(a.hold === 'plate' || /^eat[012]$/.test(a.hold || ''))) continue; const x = a.x - cx + a.dir * 6.5, y = a.y - 10 + (a.pose === 'sit' ? 3 : 0); for (let i = 0; i < 3; i++) { const u = (T * .45 + i / 3 + a.x * .13) % 1; g.fillStyle = `rgba(255,250,240,${(.42 * Math.sin(u * Math.PI)).toFixed(2)})`; g.fillRect(Q2(x + (i - 1) * 2 + Math.sin(u * 6 + i) * 1.2), Q2(y - u * 9), 1, 1.5); } } }
-// доел: подходит и отдаёт пустую тарелку, хозяйка ставит её под свою
-async function eatGive(a, to) { eatStop(a); if (Math.abs(a.x - to.x) > 24) await walkTo(a, to.x + (a.x < to.x ? -20 : 20), 46); face(a, to); await wait(.2); a.hold = null; sfx('clunk', { v: .6, p: panAt(to.x) * .5 }); await wait(.25); }
+// Настя подходит и забирает пустую тарелку: рука протягивает её, тарелка встаёт в стопку, своя тарелка всё время остаётся в руках
+async function eatTake(n, a, gap = 18) {
+  eatStop(a); const e = n.eat; n.eat = null; const side = Math.sign(n.x - a.x) || 1, add = () => { if (/^pl4/.test(n.hold || '')) n.hold = 'pl4' + (+n.hold[3] + 1); else n.under = (n.under || 0) + 1; };
+  await walkTo(n, a.x + side * gap, 44); face(a, n); face(n, a); await wait(.15);
+  if (skipTo != null) { a.hold = null; add(); n.eat = e; return; }
+  const sc = scene; let t = 0, q = null, put = false;
+  await new Promise(res => {
+    const hook = (g, cx) => { if (scene === sc && q) pxaItemAt(g, 'pl40', q[0] - cx, q[1], 0, q[2]); };
+    const end = () => { frameHooks.delete(f); if (itemHook === hook) itemHook = null; pxaRest(a); if (!put) add(); res(); };
+    const f = dt => { t += dt; q = null; if (skipTo != null || scene !== sc) return end();
+      if (t < .62) { const h = pxaArm(a, 'give', t < .14 ? 0 : 1, 'pl40'); if (h) q = [...h, true]; }
+      else if (t < .86) { pxaArm(a, 'give', 1); const k = (t - .62) / .24, A = pxaHand(a, 'give', 1), B = [n.x + n.dir * 6, n.y - 9]; q = [lerp(A[0], B[0], k), lerp(A[1], B[1], k) - Math.sin(k * Math.PI) * 1.5, false]; }
+      else { if (!put) { put = true; add(); sfx('clunk', { v: .6, p: panAt(n.x) * .5 }); } if (t < .98) pxaArm(a, 'give', 0); else return end(); } };
+    itemHook = hook; frameHooks.add(f); });
+  await wait(.2); n.eat = e;
+}
 // крупный план: та же картинка вдвое крупнее, ровными пикселями. z.k — от 0 до 1
 function eatZoom(z) { return g => { if (z.k <= 0) return; const c = g.canvas, q = c.width / W, s = 1 + z.k, w = W / s, h = H / s, x = clamp((z.x - w / 2) * z.k, 0, W - w), y = clamp(z.y * z.k, 0, H - h), e = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; if (!z.c) z.c = document.createElement('canvas'); if (z.c.width !== c.width) { z.c.width = c.width; z.c.height = c.height; } z.c.getContext('2d').drawImage(c, 0, 0); g.drawImage(z.c, Q2(x) * q, Q2(y) * q, w * q, h * q, 0, 0, W, H); g.imageSmoothingEnabled = e; }; }
 // осенний лист в руке: x, y — черешок в пальцах, острый край к мордочке; e — сколько уже съедено, край обкусан
@@ -12152,7 +12239,7 @@ async function ch2() {
   if (pc === 1) await talk([['Настя', 'Ну и жадина.', 'angry'], ['Я', 'Ладно-ладно, держи. Я не жадина.', 'shame']]);
   else await talk([['Я', 'Держи.', 'shy']]);
   await passThing(me, nst, 'can');
-  nst.holdUp = true; sfx('can', { p: panAt(nst.x) * .5, vary: 0 }); await wait(0.9); nst.holdUp = false; await wait(0.3); nst.holdUp = true; sfx('pour'); await wait(0.6); nst.holdUp = false;
+  await drinkCan(nst, 2);
   emote(nst, 'note', 1.2);
   await wait(0.8);
   await talk([['Настя', 'Спасибо. Не жадина. Запомню.', 'happy']]);
@@ -12456,9 +12543,11 @@ async function ch3() {
     [['nastya', -18, 1], ['ksyusha', -36, 1], ['brother', -54, 1], ['danik', 64, -1], ['vlad', 81, -1], ['tema', 98, -1], ['dasha', 115, -1], ['fedya', 132, -1]].forEach(([id, dx, dr]) => { const q = A(id); if (!q) return; q.follow = null; q.idle = false; q.tx = null; q.pose = 'stand'; q.x = bx + dx; q.dir = dr; q.hidden = false; q.y = GROUND + (dx % 3) - 1; }); }
   await fade(0, false, 0.3);
   await talk([['Данила', 'А можно я тоже?', 'shy'], ['Федя', 'Конечно! Нам как раз не хватало человека.'], ['Ксюша', 'Тогда ты с нами: я, Настя, Андрей и ты — против них.', 'happy'], ['Федя', 'Готовьтесь проигрывать!', 'smirk'], ['Тёма', 'Сегодня без пощады. Я подаю!', 'smirk']]);
+  const pack = await packOff(A('brother'), -15); // рюкзак в сторону, чтобы не мешал играть
   music('game');
   const caught = await runMini(ballGame(true));
   music('summer');
+  await packOn(A('brother'), pack);
   await talk([
     caught >= 6 ? ['Ксюша', 'Мы их сделали!'] : ['Федя', 'Мы почти сравняли… ну почти.', 'sad'],
     ['Данила', 'Я завтра тоже выйду. Можно?', 'shy'],
@@ -13552,15 +13641,15 @@ async function ch6() {
     ['Настя', 'Пока!'],
   ]);
   closeDlg(); await animT(.7, k => { zm.k = 1 - k * k * (3 - 2 * k); });
-  await eatGive(d, n); // пустую тарелку отдаёт хозяйке
-  await walkTo(d, 151, 60); sfx('door_metal', { d: 3.6, v: .35, far: 900 }); await stairsWalk(d, 1); d.hidden = true; // спускается по лестнице вниз
+  await eatTake(n, d); // Настя забирает у Даши пустую тарелку и ставит под свою
+  await walkTo(d, 151, 60); sfx('door_metal', { d: 3.6, v: .35, far: 900 }); await stairsWalk(d, 1); d.hidden = true; face(n, m); // спускается по лестнице вниз
   await wait(1.6);
   await talk([[null, 'Мы остались вдвоём и доели.']]);
-  closeDlg(); eatStop(m); eatStop(n); await wait(.3); await walkTo(n, m.x + 22, 44); await eatGive(m, n); overlayHook = null;
-  // пустые тарелки Настя сразу уносит домой, на площадке ничего не остаётся
-  await walkTo(n, 254, 58); await goInto('stairs', n); sfx('clunk', { v: .35, d: .3 }); n.hold = null; await wait(1); await comeOut('stairs', n);
+  closeDlg(); eatStop(m); eatStop(n); await wait(.4); await eatTake(n, m, 20); overlayHook = null;
+  // стопку из трёх тарелок Настя уносит домой, ставит в раковину, выходит с пустыми руками и подходит ко мне
+  await walkTo(n, 254, 46); await goInto('stairs', n); for (const [q, v] of [[.35, .4], [.6, .3], [.95, .22]]) sfx('clunk', { v, d: q }); n.hold = null; n.under = 0; await wait(1.8); await comeOut('stairs', n);
+  await walkTo(n, m.x + 24, 40); face(n, m); await wait(.2);
   await talk([[null, 'Настя подошла и встала рядом.']]);
-  await walkTo(n, m.x + 24, 40); face(n, m);
   await talk([
     ['Настя', 'Вкусный был Дошик, правда?', 'happy'],
     ['Я', 'Лучший. Особенно когда голодный.', 'happy'],
