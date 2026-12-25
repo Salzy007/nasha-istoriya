@@ -12186,7 +12186,7 @@ async function ch1() {
   await chapterCard('Глава 1', 'Новенький', 'Малиновка. Мне 11.');
   setScene(rich(sceneHome(), 'day'));
   let me = addActor('me', LOOKS.me, 30);
-  addActor('granny', LOOKS.granny, 339, { y: 159, pose: 'sit', dir: -1 }); // по центру лавочки
+  addActor('granny', LOOKS.granny, 339, { y: 155.5, pose: 'sit', dir: -1 }); // по центру лавочки, попой на досках
   catActor(190);
   music('day');
   await fade(0);
@@ -12240,7 +12240,7 @@ async function ch1() {
   // --- май: лавочка во дворе
   await fade(1); closeDlg();
   setScene(rich(sceneHome(), 'day')); scene.wl = 'spring';
-  me = addActor('me', LOOKS.me, 339, { y: 159, pose: 'sit', dir: -1 }); // по центру лавочки
+  me = addActor('me', LOOKS.me, 339, { y: 155.5, pose: 'sit', dir: -1 }); // по центру лавочки
   catActor(300);
   music('day');
   focus(me);
