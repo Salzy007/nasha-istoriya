@@ -4757,9 +4757,10 @@ function pixRoomBack() {
 function pixSideWall(g, F, WALL) {
   const VX = 107, VY = 50, CX = 191, P = (x, y, s) => [VX + (x - VX) * s, VY + (y - VY) * s];
   for (let x = CX; x < PIX_W; x++) { const s = (x + .5 - VX) / (CX - VX), c = Math.round(VY - 45 * s), b = Math.round(VY + 41 * s), f = Math.round(VY + 45 * s);
-    F(x, 0, 1, f, pixTone('#b4a0a4', -1)); if (c > 0) F(x, c - 1, 1, 1, HD_OUT); for (let y = Math.max(0, c); y < b; y++) F(x, y, 1, 1, roomWall(x, y, .42 + Math.max(0, (86 - y) / 80) + (x - CX) / 90, 1));
+    F(x, 0, 1, f, pixTone('#b4a0a4', 0)); if (c > 0) F(x, c - 1, 1, 1, HD_OUT); for (let y = Math.max(0, c); y < b; y++) F(x, y, 1, 1, roomWall(x, y, .42 + Math.max(0, (86 - y) / 80) + (x - CX) / 90, 1));
+    if (c > 0) { F(x, c, 1, 1, pixTone(WALL, 1)); F(x, c + 1, 1, 1, pixTone(WALL, -2)); } // светлая полоса под потолком поворачивает вместе со стеной
     F(x, b - 1, 1, 1, HD_OUT); F(x, b, 1, f - b, pixTone('#dccac4', -1)); F(x, b, 1, 1, pixTone('#dccac4', 1)); F(x, f, 1, 1, HD_OUT); }
-  F(CX, 4, 1, 87, pixTone(WALL, -3));
+  F(CX, 7, 1, 84, pixTone(WALL, -3)); // угол начинается под полосой и не рвёт линию потолка
   // заломы на обоях: тонкие ветвящиеся складки сверху вниз, светлый гребень и тень рядом
   for (const [x0, y0, n, d] of [[196, 6, 40, .06], [207, 2, 28, -.1], [210, 34, 30, .05], [199, 48, 16, -.08]]) for (let i = 0, x = x0; i < n; i++) { x += d + (_hs(i, x0, 651) - .5) * .9 * (i % 3 === 0); const X = Math.round(x); if (X <= CX || X >= PIX_W || y0 + i > 78) continue; F(X, y0 + i, 1, 1, 'rgba(255,250,246,.5)'); if (i % 4 !== 3) F(X + 1, y0 + i, 1, 1, 'rgba(120,80,104,.22)'); if (i % 13 === 9) for (let q = 1; q < 5; q++) F(X - Math.sign(d) * q, y0 + i + q, 1, 1, 'rgba(255,250,246,.6)'); }
   // бра на этой стене: такой же матовый плафон, повёрнутый вместе со стеной
