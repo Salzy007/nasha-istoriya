@@ -2907,9 +2907,9 @@ function sceneHome(o = {}) {
   // мой дом и беседка слева (0–600), дальше — тот же двор 18-го дома, школа и Виталюр, что и в других главах (сдвиг +600)
   const nt = !!o.night, lamps = [];
   const sc = makeScene({
-    w: 1940 + SHOP_DX, skyTop: nt ? '#090c26' : (o.skyTop || '#4f8fdc'), skyBot: nt ? '#2b2552' : (o.skyBot || '#cfe4f6'), clouds: nt ? 0 : (o.clouds ?? 6), cloudC: o.cloudC, sun: o.sun, stars: nt ? 60 : 0, moon: nt ? [250, 26] : null, dark: nt ? 0.5 : 0,
+    w: o.own ? 1000 : 1940 + SHOP_DX, skyTop: nt ? '#090c26' : (o.skyTop || '#4f8fdc'), skyBot: nt ? '#2b2552' : (o.skyBot || '#cfe4f6'), clouds: nt ? 0 : (o.clouds ?? 6), cloudC: o.cloudC, sun: o.sun, stars: nt ? 60 : 0, moon: nt ? [250, 26] : null, dark: nt ? 0.5 : 0,
     far: (g, w) => farTowers(g, w, nt ? { c: '#151935', base: 142, minH: 30, varH: 40, win: '#c9a25a', lit: 0.12, seed: 3 } : { c: '#b7c6da', base: 142, minH: 30, varH: 40, seed: 3 }),
-    things: [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 600 + SHOP_X, h: 46, hidden: true }],
+    things: o.own ? [{ id: 'gazebo', x: 540, h: 40, hidden: true }] : [{ id: 'school', x: 1583, h: 44 }, { id: 'house18', x: 860, h: 50, hidden: true }, { id: 'gazebo', x: 540, h: 40, hidden: true }, { id: 'climbtree', x: 470, h: 60, hidden: true }, { id: 'shop', x: 600 + SHOP_X, h: 46, hidden: true }],
     draw: g => {
       building(g, 6, 142, 66, 124, { night: nt, lit: .5, bands: [{ f: .2, c: '#a8443c' }, { f: .8, c: '#ece7de' }], balc: 2, seed: 1, roofBumps: 1 });
       building(g, 72, 142, 54, 108, { night: nt, lit: .5, bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], seed: 2 });
@@ -2917,6 +2917,12 @@ function sceneHome(o = {}) {
       building(g, 218, 142, 62, 100, { night: nt, lit: .5, bands: [{ f: .4, c: '#b5473f' }, { f: .6, c: '#f0ebe2' }], seed: 4 });
       building(g, 280, 142, 124, 88, { night: nt, lit: .5, bands: [{ f: .35, c: '#a8443c' }, { f: .65, c: '#e8d6b8' }], balc: 2, seed: 5 });
       building(g, 404, 142, 70, 66, { night: nt, lit: .5, bands: [{ f: 1, c: '#d8cfbf' }], seed: 6 });
+      if (o.own) { // мой квартал продолжается за беседкой
+        building(g, 598, 142, 92, 108, { night: nt, lit: .5, bands: [{ f: .3, c: '#b5473f' }, { f: .7, c: '#e5cba6' }], balc: 2, seed: 7 });
+        building(g, 690, 142, 78, 126, { fh: 6.5, night: nt, lit: .5, bands: [{ f: .22, c: '#9e3f39' }, { f: .48, c: '#f0ebe2' }, { f: .3, c: '#dcb68c' }], balc: 3, seed: 8, roofBumps: 2 });
+        building(g, 768, 142, 128, 84, { night: nt, lit: .5, bands: [{ f: .4, c: '#a8443c' }, { f: .6, c: '#ece7de' }], balc: 2, seed: 9 });
+        building(g, 896, 142, 104, 104, { night: nt, lit: .5, bands: [{ f: .35, c: '#b5473f' }, { f: .65, c: '#e8d6b8' }], seed: 10, roofBumps: 1 });
+      }
       // от нас к дому: дорожка, газон, проезд с машинами, отмостка у самых подъездов
       yardGround(g, 0, 600, !nt);
       for (const [x, n, st, t] of [[146, 3, 26, 0], [246, 2, 26, 0], [398, 2, 26, 0], [562, 1, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
@@ -2929,8 +2935,16 @@ function sceneHome(o = {}) {
       // беседка у моего дома
       gazebo(g, 520, 162);
       if (nt) { lamps.push(lamp(g, 300, 162, LAMP_H), lamp(g, 440, 162, LAMP_H), lamp(g, 560, 162, LAMP_H)); }
-      // дальше — двор 18-го дома, школа, Виталюр
-      g.save(); g.translate(600, 0); yardDraw(g, !nt, lamps); g.restore();
+      // дальше — двор 18-го дома, школа, Виталюр; в сценах у беседки (own) двор только мой
+      if (!o.own) { g.save(); g.translate(600, 0); yardDraw(g, !nt, lamps); g.restore(); }
+      else {
+        yardGround(g, 600, 400, !nt);
+        for (const [x, n, st, t] of [[640, 2, 26, 0], [770, 3, 26, 0], [920, 2, 26, 0]]) yardLines(g, x - 1, 144.5, n, st, t);
+        for (const [x, view, c] of [[641, 'rear', '#3a78c8'], [771, 'front', '#e4e4f0'], [823, 'rear', '#4a8a6a'], [921, 'front', '#d8d4de']]) car(g, x, 151.5, c, { view, night: nt });
+        lawn(g, 600, 400, !nt, 1); birch(g, 622, 153, 48, '#b5c24a'); birch(g, 735, 153, 44, '#c9c24a'); birch(g, 880, 153, 50, '#a9b84a');
+        bench(g, 690, 162); bench(g, 840, 162);
+        if (nt) lamps.push(lamp(g, 660, 162, LAMP_H), lamp(g, 790, 162, LAMP_H), lamp(g, 920, 162, LAMP_H));
+      }
     },
   });
   if (nt) sc.lights = lamps.map(l => ({ street: true, x: l.x, y: l.y, base: l.base, r: 48, glow: 'rgba(255,190,110,.22)', flicker: true }));
@@ -7451,6 +7465,7 @@ function pxEmo(a) {
   const id = pxId(a); if (!id) return '';
   if (id === dlg.speaker) return m;
   const sp = a.id ? A(dlg.speaker) : a; if (!sp || Math.abs(sp.x - a.x) > 110 || T - pxLine.t < .45) return '';
+  if (scene.allSad) return 'sad'; // расставание: все просто расстроены
   const r = PX_ECHO[m], e = r ? r[Math.floor(_hs(id.length * 7 + id.charCodeAt(0), dlg.full.length) * 3)] : '';
   if (scene.girlsFear && e === 'scared' && !/^(nastya|dasha|ksyusha)$/.test(id)) return id === 'me' ? 'smirk' : 'happy'; // на дереве страшно только девочкам
   const tr = (AC ? curTrack : pendingTrack) || ''; return (tr === 'sad' || tr === 'tense') && /happy|laugh|smirk|awe/.test(e) ? '' : e; // в грустных сценах никто не улыбается за компанию
@@ -12732,7 +12747,7 @@ async function ch4() {
   me.moving = false;
   // беседка у моего дома
   await fade(1, false, 0.5); closeDlg();
-  setScene(rich(sceneHome({ skyTop: '#ff8a4a', skyBot: '#ffd37a', clouds: 3, cloudC: '#ffc89a', sun: [250, 60, '#fff2b0'] }), 'gold2'), 380);
+  setScene(rich(sceneHome({ skyTop: '#ff8a4a', skyBot: '#ffd37a', clouds: 3, cloudC: '#ffc89a', sun: [250, 60, '#fff2b0'], own: true }), 'gold2'), 380);
   scene.weather = null;
   const hm = addActor('me', LOOKS.me, 520, { dir: 1 });
   const hn = addActor('nastya', LOOKS.nastya, 540, { dir: -1 });
@@ -12785,8 +12800,8 @@ async function ch4() {
   // телефон
   await phoneScene();
   // расставание: та же беседка у моего дома, вся компания рядом
-  setScene(rich(sceneHome({ night: true }), 'night'), 380);
-  scene.weather = makeWeather('leaves');
+  setScene(rich(sceneHome({ night: true, own: true }), 'night'), 380);
+  scene.weather = makeWeather('leaves'); scene.allSad = true;
   const bm = addActor('me', LOOKS.me, 526, { dir: 1 });
   const bn = addActor('nastya', LOOKS.nastya, 552, { dir: -1 });
   const bg = [['danik', 470], ['vlad', 446], ['tema', 600], ['ksyusha', 622], ['dasha', 580], ['fedya', 424]];
@@ -12800,20 +12815,20 @@ async function ch4() {
   ]);
   emote(bn, '!', 1.5); sfx('bad');
   await talk([
-    ['Настя', 'Да хватит уже! Я так больше не могу!', 'angry'],
+    ['Настя', 'Да хватит уже! Я так больше не могу!', 'sad'],
     ['Я', 'Насть, давай спокойно. Не при всех.', 'sad'],
-    ['Настя', 'А мне всё равно, кто тут! Всё, понял? Всё!', 'angry'],
+    ['Настя', 'А мне всё равно, кто тут! Всё, понял? Всё!', 'sad'],
   ]);
   for (const [id] of bg) { const a = A(id); face(a, bn); emote(a, '…', 2.5); }
-  await talk([['Ксюша', 'Эй, вы чего…', 'scared'], ['Даник', 'Тихо. Не лезь.', 'angry']]);
+  await talk([['Ксюша', 'Эй, вы чего…', 'sad'], ['Даник', 'Тихо. Не лезь.', 'sad']]);
   const bc = await choose(['Ладно. Если ты так хочешь.', 'Подожди, давай поговорим…']);
-  await talk(bc === 0 ? [['Настя', 'Да! Хочу!', 'angry']] : [['Настя', 'Не о чем говорить!', 'angry']]);
-  emote(bn, 'sweat', 2);
+  await talk(bc === 0 ? [['Настя', 'Да! Хочу!', 'sad']] : [['Настя', 'Не о чем говорить!', 'sad']]);
+  emote(bn, '…', 2);
   closeDlg();
   walkTo(bn, 1140, 80).then(() => bn.hidden = true);
   await wait(0.6);
   const ds = A('dasha'), ks = A('ksyusha');
-  await talk([['Даша', 'Настя, подожди!', 'scared']]);
+  await talk([['Даша', 'Настя, подожди!', 'sad']]);
   walkTo(ds, 1140, 80).then(() => ds.hidden = true); walkTo(ks, 1140, 70).then(() => ks.hidden = true);
   await wait(1.2);
   bm.pose = 'sad';
