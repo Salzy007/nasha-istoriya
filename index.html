@@ -6133,7 +6133,8 @@ function typoRoom(g) {
   for (const [fx, fw, sd] of [[236, 46, 0], [290, 50, 4]]) { wallSh(fx, 38, fw, 52); obj(g, fx - 1, 34, fw + 6, 58, s => { px3(s, fx, 90, 0, 0, 0, fw, 3, 52, '#8a5434'); F(s, fx + 2, 40, fw - 4, 48, '#3a2a44'); F(s, fx + 2, 40, fw - 4, 1, '#3a2a44', -2); let i = sd; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) face(s, fx + 3.5 + q * (fw - 18) / 2, 42.5 + r * 15.5, i++); for (let q = 0; q < 14; q += .5) F(s, fx + fw - 8 - q * .6, 42 + q, 1.5, .5, 'rgba(255,255,255,.16)'); }); }
   // прайс на стене и часы
   wallSh(160, 42, 24, 34); obj(g, 158, 38, 30, 42, s => { px3(s, 160, 76, 0, 0, 0, 24, 2, 34, '#fff6e4'); F(s, 160.5, 42.5, 23, 7, '#e0502a'); text(s, 'ЦЕНЫ', 163, 49, '#ffffff', 8); for (let r = 0; r < 6; r++) { F(s, 163, 53 + r * 3.5, 9 + _hs(r, 1, 681) * 3, 1, '#6a5a78'); F(s, 177, 53 + r * 3.5, 4, 1, '#e0502a'); } });
-  wallSh(204, 45, 14, 14); obj(g, 202, 42, 20, 20, s => { circ(s, 211, 51.5, 7.5, '#4a4660'); circ(s, 211, 51.5, 6.2, '#fffaf0'); for (let i = 0; i < 12; i++) F(s, Q2(211 + Math.sin(i * .5236) * 5.2) - .25, Q2(51.5 - Math.cos(i * .5236) * 5.2), .5, .5, '#4a4660'); line(s, 211, 51.5, 211, 47.5, '#2a2440'); line(s, 211, 51.5, 214, 53, '#2a2440'); F(s, 210.5, 51, 1, 1, '#e0502a'); });
+  for (let y = -7.5; y < 7.5; y += .5) { const w = Q2(Math.sqrt(Math.max(0, 57 - (y + .25) ** 2))); F(g, 212.5 - w, 53.5 + y, w * 2, .5, 'rgba(60,20,50,.28)'); } // круглая тень круглых часов
+  obj(g, 202, 42, 20, 20, s => { circ(s, 211, 51.5, 7.5, '#4a4660'); circ(s, 211, 51.5, 6.2, '#fffaf0'); for (let i = 0; i < 12; i++) F(s, Q2(211 + Math.sin(i * .5236) * 5.2) - .25, Q2(51.5 - Math.cos(i * .5236) * 5.2), .5, .5, '#4a4660'); line(s, 211, 51.5, 211, 47.5, '#2a2440'); line(s, 211, 51.5, 214, 53, '#2a2440'); F(s, 210.5, 51, 1, 1, '#e0502a'); });
   // стол с фотопринтером: столешница с глубиной, принтер стоит на ней, лоток и отпечаток спереди
   put(231, 38, 14, 46, (s, X, B) => { const C = '#d8a040'; for (const u of [1, 35]) px3(s, X, B, u, 12, 0, 2, 2, 20, C, -2); px3(s, X, B, 2, 12.5, 6, 34, 1, 1.5, C, -2); px3(s, X, B, 0, 0, 20, 38, 14, 2.5, C); for (const u of [1, 35]) px3(s, X, B, u, .5, 0, 2, 2, 20, C); F(s, X + 1, B - 20, 36, .5, C, -3); for (let q = 0; q < 5; q++) F(s, X + 6 + q * 6, B - 23.5 - q % 3, 5, .5, C, 3);
     const Y = B - 24; F(s, X + 6, Y, 27, 1, 'rgba(60,30,20,.5)'); px3(s, X + 6, Y, 0, 0, 0, 26, 9, 13, '#f0ecf8'); px3(s, X + 9, Y - 13, 0, 2, 0, 20, 6, 2, '#c8c0d8'); F(s, X + 8, Y - 11.5, 13, 4.5, '#2e2a40'); F(s, X + 9, Y - 10.5, 8, 2.5, '#5ad8ff'); F(s, X + 9, Y - 10.5, 8, .5, '#c8f4ff'); for (const [q, c] of [[0, '#3ad87a'], [2.5, '#ffd23a'], [5, '#ff5a5a']]) F(s, X + 23 + q, Y - 10.5, 1.5, 1.5, c); F(s, X + 9, Y - 5.5, 18, 2.5, '#3a3650'); for (let q = 0; q < 5; q += .5) F(s, X + 11 - q * .3, Y - 4 + q, 14, .5, '#ffffff'); F(s, X + 11.5, Y - 3, 11, 2.5, '#ff9a5a'); F(s, X + 13, Y - 2, 3, 1.5, '#5a9ad8'); });
@@ -10273,7 +10274,7 @@ pxSprite = (old => function (L, pose, dir) { return old(L, typeof pose === 'stri
 // ---------- жесты ----------
 // каждый кадр: [левая рука, правая рука], у руки локоть и кисть в сетке тела; null — рука опущена, как в покое
 const PXA_J = [[[3, 9, 1, 11], [21, 9, 23, 11]], [[3, 9, 1, 11], [21, 9, 23, 11]], [[4, 10, 3, 13], [20, 10, 21, 13]]]; // взлёт, полёт вниз, приземление
-const PXA_CARRY = [3, 11, 12, 15]; // на этой руке сидит питомец, жесты делает другая
+const PXA_CARRY = [6, 11, 12, 13]; // на этой руке сидит питомец, жесты делает другая
 const PXA_K = { // f — кадры, s — секунд на кадр, loop — повторять
   wave: { f: [[null, [22, 7, 24, 1]], [null, [22, 7, 26, 1]], [null, [22, 7, 27, 3]], [null, [22, 7, 26, 1]]], s: .11, loop: 1 },
   talk: { f: [[null, [20, 10, 24, 8]], [null, [20, 10, 24, 10]]], s: .34, loop: 1 },
@@ -10469,10 +10470,16 @@ function pxaShow(a, kind, sec) {
   });
 }
 // питомец сидит на согнутой руке у груди: предплечье и ладонь держат его снизу, вторая рука свободна
-function pxaPet(g, a, cx, t, o = {}) { // Ерик прижат к груди, рука лежит поверх него: плечо, локоть у спинки, ладонь на грудке
+// согнутая рука по пикселям: плечо прижато к боку, локоть у пояса, предплечье ровно держит снизу, видны манжета и пальцы
+const PX_BENT = ['..ooo..............', '.oabbo.............', '.oabbo.............', 'oabbco.............', 'oabbco.............', 'oabbcooooooooooo...', 'oabbbaaaaaaaecohho.', 'oabbbbbbbbbbecohsho', '.ocbbbbbbbbcecossso', '..occcccccccecokkso', '...ooooooooooooooo.'];
+function pxBentArm(g, x, y, L, d) { // x — середина героя, y — верх плеча
+  const C = pxCloth(L), bare = !(L.winter || L.sleeves === 'long'), H = PX_HAND, M = { o: HD_OUT, a: C[0], b: C[1], c: C[2], e: C[3], h: H[0], s: H[1], k: H[2] }, B = { a: H[0], b: H[1], c: H[2], e: H[1] };
+  PX_BENT.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const q = r[i]; if (q === '.') continue; const c = bare && q !== 'o' && j > 4 && B[q] ? B[q] : bare && q !== 'o' && j === 4 ? C[3] : M[q], X = -4.5 + i * .5; F(g, d > 0 ? x + X : x - X - .5, y + j * .5, .5, .5, c); } });
+}
+function pxaPet(g, a, cx, t, o = {}) { // Ерик сидит на согнутой руке у груди
   const d = a.dir, X = Math.round((a.x - cx) * 2) / 2, Y = Math.round(a.y), b = a.isMoving ? 0 : Math.round(Math.sin(t * 2)) * .5;
-drawYorik(g, X + (2 + (o.lean || 0)) * d, Y - 3.5 - b, t, Object.assign({ k: .47, lite: 1 }, o, { dir: d, hop: false })); if (o.cut) g.globalCompositeOperation = 'destination-out';
-  pxLimb(g, [[X - 3 * d, Y - 9.5], [X - 4 * d, Y - 5], [X + 3 * d, Y - 5.5 - b]], a.look);
+  drawYorik(g, X + (2.5 + (o.lean || 0)) * d, Y - 4 - b, t, Object.assign({ k: .47, lite: 1 }, o, { dir: d, hop: false })); if (o.cut) g.globalCompositeOperation = 'destination-out';
+  pxBentArm(g, X, Y - 9.5, a.look, d);
   g.globalCompositeOperation = 'source-over';
 }
 // закатный свет красит серую шерсть в песочную: возвращаю Ерику его тёмно-серый цвет, рукав и ладонь не трогаю
@@ -12841,7 +12848,7 @@ async function yorikScene() {
   // кормлю листиками: беру лист, протягиваю к мордочке, Ерик откусывает по кусочку, крошки падают
   const leaf = { on: false, c: '', bite: 0, k: 0 }, crumbs = [], zm = { k: 0, x: 0, y: 88 }, zoom = eatZoom(zm);
   const petO = () => ({ noLeaf: true, chew: yk.chew, joy: yk.joy, lean: yk.lean });
-  const handAt = () => { const k = leaf.k * leaf.k * (3 - 2 * leaf.k); return [lerp(fm.x + 5, fn.x - 11.5 + leaf.bite * 3, k), lerp(fm.y - 4.5, fn.y - 5.5, k)]; };
+  const handAt = () => { const k = leaf.k * leaf.k * (3 - 2 * leaf.k); return [lerp(fm.x + 5, fn.x - 11.5 + leaf.bite * 3, k), lerp(fm.y - 4.5, fn.y - 6, k)]; };
   overlayHook = (g, cx) => {
     pxaPetGrey(g, fn, cx, tt, petO(), .72);
     if (leaf.on) { const [x, y] = handAt(); feedLeaf(g, x - cx, y, leaf.c, leaf.bite); }
