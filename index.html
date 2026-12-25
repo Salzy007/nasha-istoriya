@@ -293,7 +293,8 @@ body.port #pad .lr span{width:82px;height:76px}body.port #pad .a{width:90px;heig
 body.port #pad .lr,body.port #pad .a{bottom:max(26px,calc(var(--sb) + 10px))}body.port #pad .j{bottom:calc(max(26px,var(--sb) + 10px) + 66px)}
 @media (hover:none){.btn:hover:not(.sel){border-image-source:var(--plank);color:var(--ink)}}
 #menu:has(.third){grid-template-columns:4fr 5fr 4fr}#menu .btn.third{padding-left:.4em;padding-right:.4em;justify-content:center;text-align:center;white-space:nowrap}#menu .btn.third::before{display:none}
-#boot{position:absolute;inset:0;z-index:50;background:#0a0920}#boot canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+html:has(#boot),html:has(#boot) :is(body,#app,#screen){background:#000!important}
+#boot{position:absolute;inset:0;z-index:50;background:#000}#boot canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 </style>
 </head>
 <body>
@@ -370,19 +371,21 @@ window.bootDone = new Promise(done => {
     const ty = bar + 27 + (port ? 14 : 0);
     if (met && ready) { if ((t - met) % 1.1 < .75) say(matchMedia('(hover:none)').matches ? 'Коснись экрана' : 'Нажми любую клавишу', cx, ty, '#ffe88a'); }
     else if (port) say(TIPS[tip] + '…', cx, ty, '#e8e0ff'); else { say(TIPS[tip] + '…', cx, ty, '#e8e0ff'); }
-    if (out) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (t - out) / .45)})`; g.fillRect(0, 0, W, H); } else if (t < .4) { g.fillStyle = `rgba(0,0,0,${1 - t / .4})`; g.fillRect(0, 0, W, H); }
+    if (out) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (t - out) / .45)})`; g.fillRect(0, 0, W, H); } else if (t < .8) { const k = 1 - t / .8; g.fillStyle = `rgba(0,0,0,${k * k * (3 - 2 * k)})`; g.fillRect(0, 0, W, H); }
   }
   function heart(x, y, z) { const w = Math.round(30 * z), h = Math.round(28 * z); g.drawImage(IM.heart, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
   function flake(s) { const v = (s.y + t * (.05 + s.z * .035)) % 1, x = (s.x + Math.sin(t * .7 + s.s) * .012 + t * .008 * s.z) % 1; R(x * W, v * H, 1 + (s.z > 0), 1 + (s.z > 0), s.z > 1 ? '#ffffff' : '#b8bce8'); }
   function step(now) {
+    size(); if (left > 0 || hold) { last = now; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); requestAnimationFrame(step); return; } // пока картинки и игра не готовы, экран ровно чёрный
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt;
     const cap = ready ? 1 : .86; if (t > .5) p = Math.min(cap, p + dt * fast * (p > .8 && ready ? .34 : .24)); // дальше 86 % идём, только когда игра готова
     if ((tipT += dt) > 1.35) { tipT = 0; tip = (tip + 1) % TIPS.length; }
     if (p >= 1 && !met) { met = t; const cx = W / 2, y = (port ? Math.round(H * .5) - 60 : 0) + 255; for (let i = 0; i < 16; i++) pops.push({ t: t + i * .06, d: 1.3 + Math.random() * .8, x: cx - 4 + (Math.random() - .5) * 26, y, vx: (Math.random() - .5) * 110, vy: 40 + Math.random() * 70, z: i % 3 ? 1 : 2, c: ['#ff5a78', '#ff8fa3', '#ffd35c'][i % 3] }); }
-    size(); if (left <= 0) draw();
+    draw();
     if (out && t - out > .5) { box.remove(); setTimeout(() => { for (const e of EV) removeEventListener(e, hit, true); }, 350); done(); return; }
     requestAnimationFrame(step);
   }
+  let hold = !!window.NASHA_PC; if (hold) addEventListener('load', () => setTimeout(() => { hold = false; }, 120)); // в программе проявляемся, когда всё уже разобрано: без рывка на первых кадрах
   const EV = ['keydown', 'pointerdown'];
   function hit(e) { if (e.type === 'keydown' && /^(F\d+|Alt|Control|Shift|Meta|Tab)/.test(e.key)) return; e.stopImmediatePropagation(); if (e.type === 'keydown') e.preventDefault(); if (out || e.repeat) return; if (met && ready) { out = t; try { unlockAudio(); } catch (_) { } } else fast = 3; }
   for (const e of EV) addEventListener(e, hit, true);
