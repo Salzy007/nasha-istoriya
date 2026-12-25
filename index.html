@@ -5325,10 +5325,14 @@ function pxSprite(L, pose, dir) {
     if (base === 'fedya') { D(9, 6, '#fff2d8', 7, 2); D(11, 6, '#c8602a', 3, 2); }
     if (base === 'vlad' || (base === 'me' && L.id === 'me')) { D(10, 5, '#6a6880', 5); D(11, 6, '#8a88a4', 3); D(12, 7, '#6a6880'); }
     if (base === 'egor') { D(9, 5, T2, 2, 2); D(14, 7, T1, 2, 2); D(10, 9, T1, 3); D(12, 4, T1, 1, 7); }
-    if (L.id === 'me_mud' || L.id === 'me_mud2') for (const [x, y, w] of [[9, 5, 3], [14, 8, 2], [6, 6, 2], [11, 10, 3], [17, 9, 2]]) D(x, y, '#3a2616', w);
   }
   if (L.winter && !back) { const T1 = _pxRich(M.top, -3), T2 = _pxRich(M.top, 2); const D = (x, y, col, w = 1, h = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (['top', 'arm'].includes(mat(bx + x + i, by + y + j))) dot(bx + x + i, by + y + j, col); }; D(12, 3, T1, 1, 10); D(13, 4, '#d8d8e0', 1, 8); D(7, 7, T1, 12); D(7, 8, T2, 12); D(7, 11, T1, 12); D(5, 9, T1, 3); D(17, 9, T1, 3); }
-  if ((L.id === 'me_mud' || L.id === 'me_mud2') && !back) { dot(X(12), Y(19), '#5a4028', 3); dot(X(21), Y(13), '#5a4028', 2); dot(X(8), Y(6), '#5a4028', 4, 2); }
+  if (L.id === 'me_mud' || L.id === 'me_mud2') { // грязь пятнами: спина и ноги почти сплошь, на руках, лице и волосах брызги
+    const less = L.id === 'me_mud2' ? .2 : 0, Q = { top: .45, arm: .5, pants: .36, shoe: .3, skin: .7, hair: .68 }, MC = ['#3a241a', '#523522', '#684628', '#8a6440'];
+    for (let y = 0; y < HH; y++) for (let x = 0; x < WW; x++) { const m = mat(x, y), q = Q[m]; if (q == null) continue; const u = x - hx, v = y - hy, n = _rv(u / 3.1 + 7, v / 2.6 + 3, 77); if (n < q + less) continue; if (m === 'skin' && !back && v > 11 && v < 17) continue; // глаза видно
+      dot(x, y, MC[Math.min(3, Math.floor(1 + (n - q) * 2.4 + (_rv(u / 1.4, v / 1.4, 78) - .5) * 2.2))] || MC[0]); }
+    if (!back && !less) { dot(X(12), Y(18), '#684628', 3); dot(X(13), Y(19), '#523522', 2); dot(X(21), Y(17), '#684628', 2); }
+  }
   if (L.id === 'me_wet' && !back) { dot(X(9), Y(4), '#c8e8ff', 1, 2); dot(X(23), Y(9), '#c8e8ff', 1, 2); dot(bx + 7, by + 9, '#c8e8ff', 1, 2); }
   if (item && !back) { // сам предмет и пальцы поверх него
     const up = raise ? 3 : 0, x = gh ? bx + gh[2] - 3 : bx + 21, y = gh ? by + gh[3] - 6 : by + 4 - up, skin = _pxRich(M.skin, 0);
@@ -7386,7 +7390,22 @@ function pxLiftCloseup(g, gap, sh) {
   }
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(_liftC, 0, 0, W, H); g.imageSmoothingEnabled = sm;
 }
-function pxMudRing(g, x, y, r) { for (let i = -4; i <= 4; i += .5) { const w = r * Math.sqrt(1 - (i / 4.6) ** 2); F(g, x - w, y + 1 + i * .8, w * 2, .5, '#6a4428', i < -2.5 ? 2 : i > 2 ? -2 : 0); } F(g, x - r * .5, y - .5, r * .6, .5, '#c89a70'); F(g, x + r * .1, y + 1.5, r * .5, .5, '#c89a70'); }
+// падение в грязь: брызги летят на асфальт и остаются там пятнами, сама лужа одна и та же
+function pxMudDrops(x, gy) { // [откуда, куда по x, куда по y, высота дуги, время полёта, размер]
+  return Array.from({ length: 24 }, (_, i) => { const s = i % 2 ? 1 : -1, far = _hs(i, 1, 91); return { x0: x + s * (4 + _hs(i, 2, 91) * 12), x1: x + s * (22 + far * 26), y1: gy - 1 + _hs(i, 3, 91) * 13, h: 8 + _hs(i, 4, 91) * 20, d: .32 + far * .3, r: .5 + Math.floor(_hs(i, 5, 91) * 3) * .5, t0: _hs(i, 6, 91) * .08 }; });
+}
+function pxMudFly(g, cx, gy, L, t) { // капли в воздухе, вытянуты по ходу полёта
+  for (const d of L) { const k = (t - d.t0) / d.d; if (k <= 0 || k >= 1) continue; const X = Q2(d.x0 + (d.x1 - d.x0) * k - cx), Y = Q2(gy - 2 + (d.y1 - gy + 2) * k - Math.sin(k * Math.PI) * d.h), up = Math.abs(k - .5) > .25; F(g, X, Y - (up ? 1 : 0), d.r, d.r + (up ? 1.5 : .5), '#523522'); F(g, X - .5, Y, d.r + 1, d.r, '#6a4428'); F(g, X, Y, .5, .5, '#b98a5a'); }
+}
+function pxMudSpots(g, cx, L, t) { // пятна на асфальте: плоские, с рваным краем и мелкими точками рядом
+  for (const [i, d] of L.entries()) { if (t < d.t0 + d.d) continue; const X = Q2(d.x1 - cx), Y = Q2(d.y1), w = 1.5 + d.r * 2.6, dir = Math.sign(d.x1 - d.x0); F(g, X - w / 2, Y, w, 1, '#4a3022'); F(g, X - w / 2 + .5, Y - .5, w - 1, 2, '#523522'); F(g, X - w / 2 + 1, Y - .5, Math.max(.5, w * .4), .5, '#8a6440'); F(g, X + dir * (w / 2 + 1), Y + (i % 3 - 1) * .5, 1, .5, '#4a3022'); }
+}
+function pxMudWave(g, x, y, t) { // круги по самой луже, за её край не выходят
+  for (const o of [0, .16]) { const k = (t - o) / .5; if (k <= 0 || k >= 1) continue; const rx = 6 + 16 * k, ry = 1.2 + 2.8 * k; for (let a = 0; a < 6.28; a += .5 / rx) if (Math.sin(a * 5 + o * 20) > -.4) F(g, Q2(x + Math.cos(a) * rx), Q2(y + Math.sin(a) * ry), .5, .5, Math.sin(a) < 0 ? '#2a1a1c' : '#a07a4e'); }
+}
+function pxFallMan(g, x, y, ang, L, dir, pose, arms) { // тело летит целым спрайтом, руки отдельно: [кисть ближняя, кисть дальняя]
+  g.save(); g.translate(Q2(x), Q2(y)); g.rotate(ang); const [a, b] = arms; pxArm(g, dir * 2.5, 3.5, dir * a[0], a[1], L, -2); drawMan(g, L, pose, dir, -9, -14); pxArm(g, -dir * 2.5, 3.5, dir * b[0], b[1], L, 2); g.restore();
+}
 // ---- титульный экран: мы на лавочке со спины ----
 let _pairC = null;
 function pxPairBack() { // отдельный рисунок крупным пикселем: круглая голова Насти на моём плече, пряди проведены вручную кривыми
@@ -13516,7 +13535,7 @@ async function ch5() {
 
 // ---------- Глава 6 ----------
 // ---------- Весна: брусья и грязь ----------
-const MUDDY = Object.assign({}, LOOKS.me, { id: 'me_mud', top: '#5a4028', pants: '#4a3420', shoe: '#6a5038' });
+const MUDDY = Object.assign({}, LOOKS.me, { id: 'me_mud' });
 const WET = Object.assign({}, LOOKS.me, { id: 'me_wet', top: '#0c0c12', pants: '#0a0a0e', shoe: '#b8b8b8' });
 async function mudScene() {
   await chapterCard('', 'Весна', 'Мы с Настей уже расстались. Но гуляли всё так же.');
@@ -13564,53 +13583,31 @@ async function mudScene() {
   await press(gy - 13, gy - 20, .2); me.gest = { near: [me.x - 9, gy - 31], far: [me.x + 6, gy - 23] }; await wait(0.2); // рука сорвалась с перил
   toast('Рука соскользнула!', 1.1); sfx('bars', { v: 1.3 }); sfx('gasp');
   emote(me, '!', 1);
-  const mudFx = { t: -1, drops: [], ring: 0 };
-  let ph = 'slip', pt = 0, ang = 0, cy = gy - 32, offx = 0, vyy = 0, shown = true;
+  // рука сорвалась: заваливаюсь назад, ноги подлетают, шлёпаюсь попой, потом спиной; брызги остаются на асфальте
+  const fall = { ph: 'slip', t: 0, hit: -1, drops: pxMudDrops(sx - dirF * 6, gy) }, sc0 = scene, anim0 = scene.anim, LX = sx - dirF * 7;
+  sc0.anim = (g, cx, t) => { if (anim0) anim0(g, cx, t); if (fall.hit >= 0) { pxMudWave(g, Q2(341 - cx), 162, T - fall.hit); pxMudSpots(g, cx, fall.drops, T - fall.hit); } };
   me.hidden = true; me.gest = null; me.noShadow = false;
+  const HALF = Math.PI / 2;
   overlayHook = (g, cx) => {
-    const x = Math.round(sx - cx);
-    if (shown) {
-      const lk = ph === 'lie' || ph === 'land' ? MUDDY : LOOKS.me;
-      g.save(); g.translate(x + Math.round(offx), Math.round(cy)); g.rotate(ang);
-      if (ph === 'slip' || ph === 'fall') { // руками взмахиваю, пытаясь удержаться
-        const w = Math.sin(pt * 22 + (ph === 'fall' ? 2 : 0)) * 2.5;
-        pxArm(g, dirF * 2.5, 4, dirF * 9, -1 + w, lk, -2);
-        drawMan(g, lk, 'hang', dirF, -9, -14);
-        pxArm(g, -dirF * 2.5, 4, -dirF * 9, -1 - w, lk, 2);
-      } else drawMan(g, lk, 'stand', dirF, -9, -14);
-      g.restore();
-      if (ph === 'slip' || ph === 'fall' && cy < gy - 24) rail(g, cx);
-    }
-    if (mudFx.ring > 0) { const r = mudFx.ring; pxMudRing(g, x, gy, r); }
-    for (const d of mudFx.drops) if (d.t < 1.1) { const X = d.x - cx;
-      if (d.y >= gy - .5) F(g, X - .5, gy, d.big ? 3 : 2, .5, '#6a4428');
-      else if (d.big) { F(g, X, d.y - .5, 1, 2.5, '#6a4428'); F(g, X - .5, d.y, 2, 1.5, '#6a4428'); F(g, X, d.y, .5, .5, '#c89a70'); }
-      else F(g, X, d.y, 1, 1, '#7a5030'); }
+    const { ph, t } = fall, w = Math.sin(t * 24) * 2.5;
+    if (ph === 'slip') { const k = Math.min(1, t / .28); pxFallMan(g, sx - cx - dirF * 2 * k, gy - 34 + k * k, -dirF * .4 * k * k, LOOKS.me, dirF, 'hang', [[9, -2 + w], [-9, -2 - w]]); rail(g, cx); }
+    else if (ph === 'fall') { const k = Math.min(1, t / .42); pxFallMan(g, sx - cx - dirF * (2 + 5 * k), gy - 33 + 24 * k * k, -dirF * (.4 + (HALF + .12 - .4) * k), LOOKS.me, dirF, 'hang', [[9, -3 + w], [-8, -5 - w]]); if (k < .45) rail(g, cx); }
+    else if (ph === 'lie') { const b = t < .34 ? Math.sin(t / .34 * Math.PI) : 0; pxFallMan(g, LX - cx, gy - 7 - b * 3, -dirF * (HALF + .1 * b), MUDDY, dirF, 'hang', [[8, -1], [-6.5, -4]]); } // отскочил раз и растянулся
+    if (fall.hit >= 0) pxMudFly(g, cx, gy, fall.drops, T - fall.hit);
   };
   const anim = dt => {
-    pt += dt;
-    if (ph === 'slip') { ang = -dirF * Math.min(0.5, pt * 1.6); if (pt > 0.3) { ph = 'fall'; pt = 0; vyy = 0; } }
-    else if (ph === 'fall') {
-      vyy += 150 * dt; cy += vyy * dt; offx = -dirF * Math.min(9, pt * 24);
-      ang = -dirF * Math.min(Math.PI / 2, 0.5 + pt * 2.6); // назад: сначала попа, потом спина
-      if (cy >= gy - 8) { cy = gy - 8; ph = 'land'; pt = 0; ang = -dirF * Math.PI / 2; sfx('mudsplat');
-        for (let i = 0; i < 26; i++) mudFx.drops.push({ x: sx - dirF * 6, y: gy - 3, vx: (Math.random() * 2 - 1) * 70, vy: -40 - Math.random() * 70, t: 0, big: i % 3 === 0 }); }
-    }
-    else if (ph === 'land') {
-      mudFx.ring = Math.min(24, mudFx.ring + dt * 70);
-      for (const d of mudFx.drops) { d.t += dt; d.x += d.vx * dt; d.vy += 190 * dt; d.y = Math.min(gy, d.y + d.vy * dt); }
-      if (pt > 0.1 && !mudFx.sp) { mudFx.sp = true; toast('ШЛЁП!', 1); sfx('splash', { v: .5, r: .75 }); }
-      if (pt > 0.9) { ph = 'lie'; pt = 0; }
-    }
-    else if (ph === 'lie') { for (const d of mudFx.drops) { d.t += dt; d.x += d.vx * dt * 0.2; d.vy += 190 * dt; d.y = Math.min(gy, d.y + d.vy * dt); } }
+    fall.t += dt;
+    if (fall.ph === 'slip' && fall.t > .28) { fall.ph = 'fall'; fall.t = 0; sfx('whoosh', { v: .6 }); }
+    else if (fall.ph === 'fall' && fall.t >= .42) { fall.ph = 'lie'; fall.t = 0; fall.hit = T; sfx('mudsplat'); sfx('thud', { v: .6 }); sfx('splash', { d: .1, v: .5, r: .75 }); toast('ШЛЁП!', 1); }
   };
   frameHooks.add(anim);
-  await new Promise(r => { const f = () => { if (ph === 'lie' && pt > 0.9) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
+  await new Promise(r => { const f = () => { if (fall.ph === 'lie' && fall.t > 1.5) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   emote(nas, 'note', 3); emote(das, 'note', 3);
   await talk([[null, 'Я лежал на спине в луже. Вся спина и всё, что ниже, в грязи.']]);
-  // встаю
-  ph = 'up'; sndStep('mud', { v: 1.2 }); sfx('cloth'); shown = false; me.hidden = false; me.look = MUDDY; me.y = gy; me.x = sx; me.dir = dirF; me.pose = 'stand';
-  frameHooks.delete(anim); overlayHook = null;
+  // встаю: сначала сажусь, потом поднимаюсь на ноги
+  sndStep('mud', { v: 1.2 }); sfx('cloth'); frameHooks.delete(anim); overlayHook = null;
+  me.look = MUDDY; me.x = LX; me.dir = dirF; me.y = gy; me.pose = 's1'; me.hidden = false; await wait(.45);
+  sndStep('mud'); me.pose = 'j2'; await wait(.16); me.pose = 'stand'; await walkTo(me, sx, 40); me.dir = dirF;
   emote(me, 'sweat', 2);
   await talk([
     ['Настя', 'Ха-ха-ха! Ты… ты весь в грязи!', 'laugh'],
@@ -13636,7 +13633,7 @@ async function mudScene() {
     objective(`Оттирай грязь водой и бумагой — жми Пробел (${6 - k})`);
     await waitPress(); sfx('scrub'); if (k % 2) sfx('splash', { v: .3, r: 1.3 }); emote(wm, 'sweat', 0.5);
     await new Promise(r => { let t = 0; const f = dt => { t += dt / .45; const w = Math.sin(t * 19); wm.gest = { near: [wm.x + 2 + w * 3, wm.y - 7 + w * 1.5], far: [wm.x + 3, wm.y - 3] }; if (t >= 1) { frameHooks.delete(f); wm.gest = null; r(); } }; frameHooks.add(f); });
-    if (k === 2) wm.look = Object.assign({}, MUDDY, { id: 'me_mud2', top: '#3a2c22', pants: '#2a2018' });
+    if (k === 2) wm.look = Object.assign({}, MUDDY, { id: 'me_mud2' });
   }
   objective(null); overlayHook = null;
   wm.look = WET;
