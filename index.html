@@ -6467,11 +6467,13 @@ function pxSand(g, [al, ar, ay], [bl, br, by], cut = 0, pad = 0) { // pad — н
 // сетка поперёк площадки: дальний столб меньше ближнего
 function pxNet(g, [fx, fy, fh], [nx, ny, nh]) {
   const w = fx - nx, pole = (x, y, h) => { for (let i = 0; i < h * .55; i += .5) F(g, x + 1 + i, y - .5 - i * .06, .5, 1, 'rgba(60,24,50,.22)'); obj(g, x - 4, y - h - 2, 10, h + 4, s => { F(s, x, y - h, 2, h, '#e4e0ec'); F(s, x, y - h, .5, h, '#ffffff'); F(s, x + 1.5, y - h, .5, h, '#e4e0ec', -2); for (let q = y - h + 2; q < y - 3; q += 8) F(s, x, q, 2, 3.5, '#e8404a'); BV(s, x - 1, y - 1.5, 4, 1.5, '#b88a58'); }); };
-  pole(fx, fy, fh);
-  for (let i = 2; i < w; i += .5) { const t = i / w, top = ny - nh + 2 + (fy - fh + 1.5 - ny + nh - 2) * t, h = nh * .36 + (fh - nh) * .36 * t, x = nx + i; // верхняя лента, ячейки и нижний шнур
-    if ((i * 2) % 4 === 0) F(g, x, Q2(top), .5, Q2(h), 'rgba(255,255,255,.8)'); for (let k = 1; k < 5; k++) F(g, x, Q2(top + h * k / 5), .5, .5, 'rgba(255,255,255,.7)');
-    F(g, x, Q2(top) - .5, .5, 2.5, HD_OUT); F(g, x, Q2(top), .5, 1.5, '#ffffff'); F(g, x, Q2(top + h), .5, .5, '#ffffff'); }
-  pole(nx, ny, nh);
+  pole(fx, fy, fh); pole(nx, ny, nh);
+  // сетка натянута вплотную от столба до столба: края подвязаны петлями прямо к стойкам
+  const X0 = nx + 1.5, X1 = fx + .5, at = x => { const t = (x - X0) / (X1 - X0); return [ny - nh + 2 + (fy - fh + 2 - ny + nh - 2) * t, nh * .38 + (fh - nh) * .38 * t]; };
+  for (let x = X0; x <= X1; x += .5) { const [top, h] = at(x), n = Math.round((x - X0) * 2), edge = x === X0 || x === X1;
+    if (edge || n % 4 === 0) F(g, x, Q2(top), .5, Q2(h), edge ? '#ffffff' : 'rgba(255,255,255,.8)'); for (let k = 1; k < 5; k++) F(g, x, Q2(top + h * k / 5), .5, .5, 'rgba(255,255,255,.75)');
+    F(g, x, Q2(top) - .5, .5, 2.5, HD_OUT); F(g, x, Q2(top), .5, 1.5, '#ffffff'); F(g, x, Q2(top + h), .5, 1, HD_OUT); F(g, x, Q2(top + h), .5, .5, '#ffffff'); }
+  for (const [px, x] of [[nx, X0], [fx, X1]]) { const [top, h] = at(x); for (const y of [top, top + h * .5, top + h - .5]) { F(g, px - .5, Q2(y) - .5, 3, 2, HD_OUT); F(g, px - .5, Q2(y), 3, 1, '#ffffff'); F(g, px + 1.5, Q2(y), 1, 1, '#c4bcd4'); } } // петли на стойках
 }
 sceneSummer = function (o = {}) {
   const ev = !!o.evening, sc = makeScene({ // evening — тёплый вечер 6-й главы
