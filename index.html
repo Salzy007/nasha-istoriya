@@ -7230,7 +7230,44 @@ function pxFly(g, kind, x, y, sp) {
   else objC('fcup', g, x - 1, y - 1, 7, 8, s => { for (let i = 0; i < 6; i += .5) F(s, .5 + i * .15, 1.5 + i, 6 - i * .3, .5, i < 1 || i > 4.5 ? '#fff2d8' : '#f0a020', 0); F(s, 1, 3.5, 5, 1.5, '#e0343c'); BV(s, 0, 0, 7, 1.5, '#fff2d8', 1); });
 }
 function pxHatFly(g, x, y) { objC('hatf', g, x - 6, y - 7, 12, 9, s => { const C = '#3a78c8'; for (let i = 0; i < 5; i += .5) { const w = 5.2 * Math.sqrt(1 - Math.pow((5 - i) / 5.6, 2)); F(s, 6 - w, 2 + i, w * 2, .5, C, i < 1.5 ? 2 : 0); } for (let i = 3; i < 10; i += 2) F(s, i, 4, .5, 3, C, -2); BV(s, .5, 6, 11, 2, C, 1); circ(s, 5.5, 1.2, 1.4, '#ffffff'); }); }
-function pxBalloon(g, x, y, c) { objC('bal' + c, g, x - 5, y - 5, 10, 12, s => { for (let i = 0; i < 10; i += .5) { const w = 4.4 * Math.sqrt(1 - Math.pow((i - 4.6) / 5.2, 2)) * (i > 5 ? 1 - (i - 5) * .05 : 1); if (w > 0) { F(s, 5 - w, i, w * 2, .5, c, i > 7.5 ? -2 : 0); F(s, 5 + w * .4, i, w * .6, .5, c, -1); } } F(s, 2.5, 2, 1.5, 2.5, '#ffffff'); F(s, 4, 9.5, 2, 1.5, c, -2); }); }
+function pxBalloon(g, x, y, c) { objC('bal' + c, g, x - 5, y - 5, 10, 12, s => { for (let i = 0; i < 10; i += .5) { const w = 4.4 * Math.sqrt(1 - Math.pow((i - 4.6) / 5.2, 2)) * (i > 5 ? 1 - (i - 5) * .05 : 1); if (w > 0) { F(s, 5 - w, i, w * 2, .5, c, i > 7.5 ? -2 : 0); F(s, 5 + w * .4, i, w * .6, .5, c, -1); } } if (_hexHsl(c)[2] < .2) for (let i = 2; i < 9; i += .5) { const w = 4.4 * Math.sqrt(1 - Math.pow((i - 4.6) / 5.2, 2)); F(s, 5 + w - .5, i, .5, .5, '#6a6c94'); F(s, 5 - w, i, .5, .5, '#3c3a54'); } F(s, 2.5, 2, 1.5, 2.5, '#ffffff'); F(s, 4, 9.5, 2, 1.5, c, -2); }); }
+// верёвка с тёмным контуром: точки по ломаной
+function pxRope(g, L, c = '#d8b880', o = true) { for (const w of o ? [1, 0] : [0]) for (let k = 0; k < L.length - 1; k++) { const [x0, y0] = L[k], [x1, y1] = L[k + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2)); for (let i = 0; i <= n; i++) { const x = Q2(x0 + (x1 - x0) * i / n), y = Q2(y0 + (y1 - y0) * i / n); if (w) F(g, x - .5, y - .5, 1.5, 1.5, HD_OUT); else F(g, x, y, .5, .5, c, i % 3 ? 0 : 2); } } }
+// портрет в трубе: ржавый крюк вбит в кольцо сверху, верёвка перекинута через него и продета в дырки листа; всё качается вокруг крюка
+function pxPipePoster(g, x, t) {
+  const hy = 92, a = Math.sin(t * 1.5) * .05 + Math.sin(t * .63) * .025, R = '#8a5238', at = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), hy + u * Math.sin(a) + v * Math.cos(a)];
+  g.save(); g.beginPath(); for (let v = -21; v < 14; v += .5) { const w = Math.sqrt(21.5 * 21.5 - v * v); g.rect(Q2(x - w), 112 + v, Q2(w * 2), .5); } g.clip(); // тень на задней стенке трубы не вылезает за кольцо
+  g.translate(x + 2.5, hy + 2.5); g.rotate(a * .8); g.fillStyle = 'rgba(4,2,12,.5)'; g.fillRect(-9.5, 8, 20, 27); g.restore();
+  g.save(); g.translate(x, hy); g.rotate(a); g.translate(-8, 9.5); g.scale(.555, .555); jeffPoster(g, 0, 0); g.restore();
+  for (const d of [-1, 1]) { const [px, py] = at(d * 7.5, 8.8); pxRope(g, [[x + d * .5, hy + .5], [px, py]]); F(g, Q2(px) - 1, Q2(py) - .5, 2.5, 2, HD_OUT); F(g, Q2(px) - .5, Q2(py), 1.5, 1, '#e8cc94'); const [qx, qy] = at(d * 8.3, 11.6 + d * .5); pxRope(g, [[px, py + 1], [qx, qy]], '#b8945c', false); } // узлы у дырок и короткие хвостики
+  // крюк: пластина на болтах сидит на кольце, прут выходит из неё и загнут вверх
+  F(g, x - 3, 86, 6.5, 4, HD_OUT); F(g, x - 2.5, 86.5, 5.5, 3, R); F(g, x - 2.5, 86.5, 5.5, .5, R, 2); F(g, x - 2.5, 89, 5.5, .5, R, -2); for (const d of [-2, 2]) F(g, x + d, 87.5, .5, 1, '#e0b098');
+  F(g, x - .5, 89, 2, 4.5, HD_OUT); F(g, x - .5, 92, 4, 2, HD_OUT); F(g, x + 2, 90, 1.5, 3.5, HD_OUT); F(g, x, 89, 1, 4, R, 1); F(g, x, 92.5, 3, 1, R); F(g, x + 2.5, 90.5, .5, 2.5, R, 1); F(g, x + 1, 90, .5, 6, R, -3);
+  F(g, x - 1, hy, 3, 1, '#e8cc94'); F(g, x - 1, hy + 1, 3, .5, '#a8824c'); // верёвка перекинута через крюк
+}
+// шарик на нитке под сводом: без гелия висит узелком вверх и качается; лопнул — на нитке остаётся лоскут
+function pxBalloonHang(g, x, y, c, t, alive = true) {
+  if (x < -14 || x > W + 14) return; const top = 13, L = y - top, a = Math.sin(t * 1.25 + y) * .05 + Math.sin(t * .7 + y * 2) * .03, kx = x + Math.sin(a) * L, ky = top + Math.cos(a) * L, R = '#8a5238';
+  F(g, x - 3, 8, 6.5, 2.5, HD_OUT); F(g, x - 2.5, 8.5, 5.5, 1.5, R); F(g, x - 2.5, 8.5, 5.5, .5, R, 2); // пластина и кольцо в бетоне
+  for (const [o, q] of [[.5, HD_OUT], [0, R]]) { F(g, x - 1.5 - o, 10 - o, 3.5 + o * 2, 1 + o * 2, q); F(g, x - 1.5 - o, 12.5 - o, 3.5 + o * 2, 1 + o * 2, q); for (const d of [-1.5, 1]) F(g, x + d - o, 10 - o, 1 + o * 2, 3.5 + o * 2, q); }
+  for (let v = 0; v <= L; v += .5) F(g, Q2(x + (kx - x) * v / L + Math.sin(v / L * Math.PI) * a * 14), Q2(top + (ky - top) * v / L), .5, .5, Math.floor(v * 2) % 3 ? '#d8d4ec' : '#9a94b8');
+  F(g, x - 1, 12, 2.5, 2, HD_OUT); F(g, x - .5, 12.5, 1.5, 1, '#e8e4f4'); F(g, x + 1, 14, .5, 2.5, '#b0a8cc'); // узел на кольце и хвостик
+  const X = Q2(kx), Y = Q2(ky);
+  if (!alive) { F(g, X - 1.5, Y - .5, 3.5, 4.5, HD_OUT); F(g, X - 1, Y, 2.5, 1.5, c); F(g, X - .5, Y + 1.5, 1, 2, c, -2); F(g, X + 1, Y + 1.5, .5, 1, c, -1); return; }
+  objC('balh' + c, g, X - 5, Y - 1, 10, 13, s => { for (let i = 0; i < 10; i += .5) { const w = 4.4 * Math.sqrt(1 - Math.pow((i - 5.2) / 5.4, 2)) * (i < 4 ? .72 + i * .07 : 1); F(s, 5 - w, 2 + i, w * 2, .5, c, i > 8 ? -2 : i < 1 ? -1 : 0); F(s, 5 + w * .4, 2 + i, w * .6, .5, c, -1); if (_hexHsl(c)[2] < .2 && i > 1.5) { F(s, 5 + w - .5, 2 + i, .5, .5, '#6a6c94'); F(s, 5 - w, 2 + i, .5, .5, '#3c3a54'); } } F(s, 2.5, 5, 1.5, 2.5, '#ffffff'); F(s, 4, .5, 2, 1, c, -1); F(s, 4.5, 1.5, 1, .5, c, -3); });
+  F(g, X - 1, Y - .5, 2, .5, '#e8e4f4'); // нитка затянута под узелком
+}
+// шарики в трубе: нитки собраны в узел на ржавой скобе в нижнем кольце, связка тянется вверх и гуляет на сквозняке
+function pxPipeBalloons(g, x, t, C) {
+  const kx = x, ky = 132.5, R = '#8a5238', lean = Math.sin(t * .8) * 1.6 + Math.sin(t * 1.9) * .5;
+  const B = [[-4, 98.5, 0], [6, 99.5, 1], [-11, 106, 2], [12.5, 106.5, 3], [1, 108, 0]].slice(0, 5).map(([d, h, c], i) => [kx + d + lean * (1 - (h - 98) * .02) + Math.sin(t * 1.3 + i * 2.1) * .7, h + Math.sin(t * 1.7 + i * 1.6) * .6, C[(c + (i === 4 ? 2 : 0)) % C.length], i]);
+  const gx = kx + lean * .15, gy = ky - 5; // выше узла нитки перевиты в один жгут
+  for (const [bx, by, c, i] of B) { const y0 = by + 6, n = Math.ceil((gy - y0) * 2.4); for (let q = 0; q <= n; q++) { const u = q / n, e = 1 - (1 - u) ** 1.7, X = bx + (gx - bx) * e + Math.sin(u * Math.PI * 2 + t * 1.2 + i) * .35 * (1 - u); F(g, Q2(X), Q2(y0 + (gy - y0) * u), .5, .5, i % 2 ? '#d8d4ec' : '#b0a8cc'); } pxBalloon(g, Q2(bx), Q2(by), c); F(g, Q2(bx) - .5, Q2(by) + 5.5, 1, .5, '#e8e4f4'); }
+  // скоба: прут вбит в бетон двумя концами
+  for (const [o, c] of [[.5, HD_OUT], [0, R]]) { F(g, kx - 4 - o, ky + .5 - o, 8.5 + o * 2, 1 + o * 2, c); for (const d of [-4, 3.5]) F(g, kx + d - o, ky + 1 - o, 1 + o * 2, 3 + o * 2, c); } F(g, kx - 4, ky + .5, 8.5, .5, R, 2); for (const d of [-4.5, 3]) F(g, kx + d, ky + 3.5, 2, 1, '#2a2040');
+  pxRope(g, [[gx, gy], [kx, ky - .5]], '#e8e4f4'); F(g, kx - 1.5, ky - 1, 4, 3.5, HD_OUT); F(g, kx - 1, ky - .5, 3, 2.5, '#e8e4f4'); F(g, kx - 1, ky + .5, 3, .5, '#9a92b8'); F(g, kx - 1, ky + 1.5, 3, .5, '#9a92b8'); // жгут обмотан вокруг скобы
+  for (const [d, l] of [[-1, 4], [1, 5.5]]) for (let q = 0; q < l; q += .5) F(g, Q2(kx + .5 + d * (1 + q * .35) + Math.sin(t * 1.4 + q * .6) * .3), ky + 2 + q, .5, .5, '#d8d4ec'); // хвостики узла
+}
 function pxThread(g, x0, y0, x1, y1, sag) { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2); for (let i = 0; i <= n; i++) { const t = i / n; F(g, x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * sag * 8, y0 + (y1 - y0) * t, .5, .5, '#e8e4f4'); } }
 function pxString(g, x, y, l) { for (let i = 0; i < l; i += .5) F(g, x + Math.sin(i * .6) * .6, y + i, .5, .5, '#e8e4f4'); }
 function pxSignTag(g, x, y) { objC('sgn', g, x, y, 11, 8, s => { BV(s, 0, 0, 11, 8, '#fff6e0'); F(s, 1.5, 2, 8, 1, '#e0202c'); F(s, 1.5, 4.5, 8, 1, '#e0202c'); F(s, 1.5, 6, 4, .5, '#e0202c'); F(s, 5, .5, 1, 1, '#8a88a4'); }); }
@@ -13037,20 +13074,13 @@ async function pipesQuest() {
   me.follow = null; dn.follow = 'me'; fd.follow = 'danik';
   await walkTo(me, 232, 30);
   const prep = { poster: false, signs: 0, balloons: false };
-  overlayHook = (g, cx) => {
-    if (prep.poster) { // картинка висит в трубе на двух нитках, прихваченных скотчем к верху кольца, и чуть покачивается
-      const x = 262 - cx, sw = Math.sin(T * 1.6) * .045, px = 250 + 12 - cx, py = 98;
-      for (const d of [-1, 1]) { pxThread(g, x + d * 9, 91, x + d * 8.5 + sw * 20, py + 1, 0); F(g, x + d * 9 - 2, 89.5, 4, 2, 'rgba(232,208,112,.95)'); }
-      g.save(); g.translate(x, py - 2); g.rotate(sw); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(-9, 4, 22, 29); g.translate(-9, 3); g.scale(.62, .62); jeffPoster(g, 0, 0); g.restore();
-      for (const d of [-1, 1]) F(g, x + d * 8.5 + sw * 20 - 1.5, py - .5, 3.5, 2.5, 'rgba(232,208,112,.95)');
-    }
+  // всё, что мы развесили, рисуется вместе с трубой: люди проходят перед ним, лианы свисают поверх, свет общий
+  const prepDraw = (g, cx) => {
+    if (prep.poster) pxPipePoster(g, 262 - cx, T);
     for (let i = 0; i < prep.signs; i++) { const x = Math.round(300 + i * 12 - cx); pxSignTag(g, x, 118 + (i % 2) * 6); }
-    if (prep.balloons) { // связка: нитки сходятся в узел на кирпиче на дне трубы, шарики тянутся вверх и качаются
-      const kx = 380 - cx, ky = 128, cols = bc === 1 ? ['#d2202a', '#2a6ad2', '#e8c82a', '#3aa84a'] : [BCOL, BCOL, BCOL, BCOL];
-      [[-12, 104], [-4, 99], [5, 105], [13, 100]].forEach(([d, h], i) => { const bx = kx + d + Math.sin(T * 1.7 + i * 1.9) * 1.2, by = h + Math.sin(T * 2.3 + i) * .7; pxThread(g, bx, by + 6, kx, ky, d * .12); pxBalloon(g, Q2(bx), Q2(by), cols[i]); });
-      F(g, kx - 5.5, ky - .5, 11, 5.5, HD_OUT); BV(g, kx - 5, ky, 10, 4.5, '#b05c44'); F(g, kx - 1.5, ky - 1, 3, 2, '#e8e4f4');
-    }
-  };
+    if (prep.balloons) pxPipeBalloons(g, 380 - cx, T, bc === 1 ? ['#d2202a', '#2a6ad2', '#e8c82a', '#3aa84a'] : [BCOL, BCOL, BCOL, BCOL]);
+  }, prepOn = sc => { const old = sc.anim; sc.anim = (g, cx, t) => { if (old) old(g, cx, t); prepDraw(g, cx); }; };
+  prepOn(scene);
   await fade(0, false, 0.4);
   await talk([[null, 'Мы спустились к трубе.'], ['Даник', 'Так. Сначала вешаем картинку внутри.']]);
   objective('Подойди к трубе →'); scene.things.find(t => t.id === 'pipe').x = 280; // сразу к тому месту, куда вешаем картинку
@@ -13074,7 +13104,6 @@ async function pipesQuest() {
   me.pose = 'stand';
   await fade(1, false, 0.4); closeDlg();
   // встречаю всех наверху, у дороги
-  const prepHook = overlayHook; overlayHook = null;
   setScene(rich(sceneRoadTop(), 'grey'), 100);
   actors.length = 0;
   me = addActor('me', LOOKS.me, 330);
@@ -13097,7 +13126,7 @@ async function pipesQuest() {
   await fade(1, false, 0.5);
   setScene(rich(scenePipes(), 'grey'), 150);
   actors.length = 0;
-  overlayHook = prepHook;
+  prepOn(scene);
   me = addActor('me', LOOKS.me, 40);
   crew.forEach(([id], i) => addActor(id, LOOKS[id], 20 - i * 18, { follow: i ? crew[i - 1][0] : 'me', gap: 18 }));
   await fade(0, false, 0.4);
@@ -13122,6 +13151,9 @@ async function pipesQuest() {
   me = addActor('me', LOOKS.me, 70);
   const chain = ['nastya', 'dasha', 'ksyusha', 'vlad']; let prev = 'me';
   chain.forEach((id, i) => { addActor(id, LOOKS[id], 50 - i * 18, { follow: prev, gap: 16 }); prev = id; });
+  // шарики висят в трубе с самого входа: каждый привязан за узелок к крючку в своде
+  const balloons = [[208, 74], [300, 62], [322, 78], [440, 70]].map(([x, y], i) => ({ x, y, c: bc === 1 ? ['#d2202a', '#2a6ad2', '#e8c82a', '#3aa84a'][i] : BCOL, alive: true, pop: 0 }));
+  { const sc = scene, old = sc.anim; sc.anim = (g, cx, t) => { if (old) old(g, cx, t); for (const b of balloons) pxBalloonHang(g, b.x - cx, b.y, b.c, t, b.alive); }; }
   music('tense');
   await fade(0, false, 0.5);
   await talk([[null, 'Внутри было темно, сыро и очень гулко.']]);
@@ -13141,15 +13173,12 @@ async function pipesQuest() {
   await wait(0.12); for (let i = 0; i < 6; i++) { flash.t -= 0.15; await wait(0.04); } flash.t = 0;
   await talk([['Даша', 'АААА! Там лицо!'], ['Ксюша', 'Кто это?!', 'scared'], ['Настя', 'Это Джефф-убийца! Я его узнала!']]);
   // шарики лопаются
-  const balloons = (bc === 1 ? [['#d2202a', 150, 70], ['#2a6ad2', 190, 84], ['#e8c82a', 230, 72], ['#3aa84a', 100, 86]] : [[BCOL, 150, 70], [BCOL, 190, 84], [BCOL, 230, 72], [BCOL, 100, 86]]).map(([c, x, y]) => ({ c, x, y, alive: true, pop: 0 }));
-  overlayHook = (g, cx, T2) => {
-    if (flash.t > 0) R(g, 0, 0, W, H, 'rgba(255,255,255,' + Math.min(1, flash.t) + ')');
-    for (const b of balloons) { const x = Math.round(b.x - cx); if (b.alive) { const by = b.y + Math.sin(T2 * 3 + b.x) * 2; pxThread(g, b.x - cx, 20, x, by - 4.5, 0); F(g, b.x - cx - 2.5, 18.5, 5, 2.5, '#e8d070'); pxString(g, x, by + 6, 5); pxBalloon(g, x, by, b.c); } else if (b.pop > 0) { for (let i = 0; i < 6; i++) R(g, x + Math.round(Math.cos(i) * b.pop * 14), b.y + Math.round(Math.sin(i) * b.pop * 14), 2, 2, b.c); } }
-  };
+  overlayHook = (g, cx, T2) => { if (flash.t > 0) R(g, 0, 0, W, H, 'rgba(255,255,255,' + Math.min(1, flash.t) + ')');
+    for (const b of balloons) if (!b.alive && b.pop > 0) for (let i = 0; i < 9; i++) { const q = i * .7, r = b.pop * 14; F(g, Q2(b.x - cx + Math.cos(q) * r), Q2(b.y + 5 + Math.sin(q) * r + b.pop * b.pop * 6), 2 - (i % 2) * .5, 1.5, b.c, i % 3 - 1); } };
   for (const b of balloons) {
     await wait(0.45); b.alive = false; b.pop = 0.3; sfx('pop'); sfx('scream'); flash.t = 0.5;
     for (const a of actors) emote(a, '!', 1);
-    for (let i = 0; i < 4; i++) { flash.t -= 0.13; b.pop += 0.2; await wait(0.04); } flash.t = 0;
+    for (let i = 0; i < 4; i++) { flash.t -= 0.13; b.pop += 0.2; await wait(0.04); } flash.t = 0; b.pop = 0;
   }
   await talk([['Влад', 'Что-то лопнуло! Бежим!!', 'scared'], ['Даша', 'Я первая!', 'scared']]);
   closeDlg();
