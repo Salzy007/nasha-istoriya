@@ -8914,9 +8914,13 @@ function ballGame(full = false) {
   const helpers = ours.filter(p => p !== me);
   let ball = null, wait_ = 1.2, sOur = 0, sTheir = 0, myCatch = 0, msgT = 0, msg = '', serve = theirs[1], endT = 0, done = false, hold = null, drop = null;
   const face_ = p => p.side < 0 ? 1 : -1; // лицом к сетке
-  // где руки и мяч, пока игрок держит мяч: прижал к груди -> поднял перед собой -> вытолкнул вперёд
-  const HOLD = .72, holdAt = (p, t) => { const d = face_(p), K = [[0, 8, -9], [.26, 7, -8], [.52, 7, -14], [.62, 7, -14], [HOLD, 11, -16]]; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const [t0, x0, y0] = K[i - 1], [t1, x1, y1] = K[i], q = clamp((t - t0) / (t1 - t0), 0, 1); return [p.x + d * (x0 + (x1 - x0) * q), GROUND + y0 + (y1 - y0) * q]; };
-  const take = p => { hold = { p, t: 0 }; p.dir = face_(p); };
+  // поймал: тянется, хватает, пружинит коленями, прижимает к груди. Бросок: мяч к бедру, замах за плечо, шаг вперёд и мах рукой
+  const SEQ = [['bcat', 2, .07], ['bcat', 3, .13], ['bcat', 4, .12], ['bthr', 0, .09], ['bthr', 1, .08], ['bthr', 2, .11], ['bthr', 3, .13], ['bthr', 4, .05]], HOLD = SEQ.reduce((a, q) => a + q[2], 0), SERVE = .2, FOLLOW = .34;
+  const seqAt = t => { for (const q of SEQ) { if (t < q[2]) return q; t -= q[2]; } return SEQ[SEQ.length - 1]; };
+  const ballAt = (p, n, f) => { const K = PXA_K[n], b = K.ball[f]; return [p.x + face_(p) * (b[0] - 13) / 2, GROUND + K.dy[f] + (b[1] - 25) / 2]; };
+  const holdAt = (p, t) => { const [n, f] = seqAt(t), b = ballAt(p, n, f), o = hold && hold.p === p && hold.off, k = o ? Math.max(0, 1 - t / .14) : 0; return k ? [b[0] + o[0] * k, b[1] + o[1] * k] : b; };
+  const act = (p, n, f) => Object.assign({}, p, { pose: 'stand', pz: 'g' + n + f, isMoving: false, gest: null, dir: face_(p), y: GROUND, lift: PXA_K[n].dy[f] });
+  const take = (p, at) => { p.dir = face_(p); p.isMoving = false; const b = ballAt(p, 'bcat', 2); hold = at ? { p, t: 0, off: [at[0] - b[0], at[1] - b[1]] } : { p, t: SERVE }; };
   const WIN = 7;
   const say = (s, t = 0.9) => toast(s, t);
   function throwFrom(p) {
@@ -8929,9 +8933,9 @@ function ballGame(full = false) {
       tx = clamp(catcher.home + (Math.random() * 2 - 1) * 34, toOurs ? 14 : 172, toOurs ? 150 : 306);
     }
     const rally = Math.min(0.35, (sOur + sTheir) * 0.03);
-    const [hx, hy] = holdAt(p, HOLD);
-    ball = { sx: hx, sy: hy - 2, tx, ty: GROUND - 18, t: 0, dur: 1.35 - rally + Math.random() * 0.25, h: 55 + Math.random() * 25, catcher, from: p };
-    p.follow = .22; sfx('ballhit', { p: (p.x - 160) / 160 }); sfx('whoosh', { v: .6, d: .04 });
+    const [hx, hy] = ballAt(p, 'bthr', 4);
+    ball = { sx: hx, sy: hy, tx, ty: GROUND - 13, t: 0, dur: 1.35 - rally + Math.random() * 0.25, h: 55 + Math.random() * 25, catcher, from: p };
+    p.follow = FOLLOW; p.tx = null; sfx('ballhit', { p: (p.x - 160) / 160 }); sfx('whoosh', { v: .6, d: .04 });
     for (const q of all) q.fumble = null;
   }
   const m = {
@@ -8941,7 +8945,8 @@ function ballGame(full = false) {
       // я
       let mv = 0; if (keys.left) mv -= 1; if (keys.right) mv += 1;
       for (const t of taps) { me.tx = clamp(t.x, 12, 150); }
-      if (mv) { me.tx = null; me.x = clamp(me.x + mv * 100 * dt, 12, 150); me.dir = mv; me.isMoving = true; me.walkT += dt; }
+      if (hold && hold.p === me) { me.isMoving = false; me.walkT = 0; } // с мячом в руках стою и бросаю
+      else if (mv) { me.tx = null; me.x = clamp(me.x + mv * 100 * dt, 12, 150); me.dir = mv; me.isMoving = true; me.walkT += dt; }
       else if (me.tx != null && Math.abs(me.tx - me.x) > 2) { const d = Math.sign(me.tx - me.x); me.x += d * 100 * dt; me.dir = d; me.isMoving = true; me.walkT += dt; }
       else { me.tx = null; me.isMoving = false; me.walkT = 0; }
       // остальные: бегут к мячу или переминаются у своего места
@@ -8968,10 +8973,10 @@ function ballGame(full = false) {
         if (ball.t >= 1) {
           const c = ball.catcher, ok = Math.abs(c.x - ball.tx) < 13;
           if (ok) {
-            c.jump = 0.3; sfx('ballhit', { v: .85, r: .86, p: (c.x - 160) / 160 }); sfx(c === me ? 'good' : 'pick');
+            sfx('ballhit', { v: .85, r: .86, p: (c.x - 160) / 160 }); sfx(c === me ? 'good' : 'pick');
             if (c === me) { myCatch++; say(['Поймал!', 'Есть!', 'Красиво!', 'Мой!'][myCatch % 4]); }
             else say(`${NM.get(c)} ловит!`, 0.7);
-            ball = null; take(c); // поймал: мяч остаётся в руках
+            const at = [ball.tx, ball.ty]; ball = null; take(c, at); // поймал: мяч остаётся в руках
           } else {
             sfx('bad'); sfx('whistle', { v: .55, d: .45 }); drop = { x: ball.tx, y: ball.ty, vx: (ball.tx - ball.sx) * .25, vy: 40, t: 0 };
             if (c.side < 0) { sTheir++; say(c === me ? 'Мимо! Очко им' : `${NM.get(c)} не поймала! Очко им`, 1.1); serve = theirs[Math.floor(Math.random() * theirs.length)]; }
@@ -9001,14 +9006,14 @@ function ballGame(full = false) {
       }
       const bt = ball ? ball.t : 0, bx = ball ? lerp(ball.sx, ball.tx, bt) : 0, by = ball ? lerp(ball.sy, ball.ty, bt) - Math.sin(bt * Math.PI) * ball.h : 0;
       for (const p of all) {
-        const y = GROUND - (p.jump > 0 ? Math.round(Math.sin(p.jump / 0.3 * Math.PI) * 4) : 0), d = face_(p);
-        let gest = null;
-        if (hold && hold.p === p) { const [hx, hy] = holdAt(p, hold.t); gest = { ball: 1, near: [hx - d, hy + 1], far: [hx, hy] }; }
-        else if (p.follow > 0) gest = { ball: 1, near: [p.x + d * 11, y - 17], far: [p.x + d * 10, y - 19] }; // рука провожает мяч
-        else if (ball && ball.catcher === p && bt > .55 && Math.abs(p.x - ball.tx) < 18) gest = { ball: 1, near: [bx - d * 2, by + 2], far: [bx + d * 2, by + 1] }; // тянет обе руки навстречу
-        drawActor(g, Object.assign({}, p, { y, gest, dir: gest ? d : p.dir }), 0);
+        const wait = ball && ball.catcher === p && bt > .5 && Math.abs(p.x - ball.tx) < 18; let q = null;
+        if (hold && hold.p === p) q = seqAt(hold.t); else if (p.follow > 0 && !p.isMoving) q = p.follow > FOLLOW - .06 ? ['bthr', 4] : p.follow > .14 ? ['bthr', 5] : ['bthr', 6]; else if (wait && !p.isMoving) q = ['bcat', bt > .8 ? 1 : 0];
+        if (q) { drawActor(g, act(p, q[0], q[1]), 0); continue; }
+        const d = face_(p), gest = wait ? { ball: 1, near: [p.x + d * 8, GROUND - 13], far: [p.x + d * 9, GROUND - 14] } : null; // бежит к мячу с вытянутыми руками
+        drawActor(g, Object.assign({}, p, { y: GROUND, gest, dir: gest ? d : p.dir }), 0);
       }
-      if (hold) { const [hx, hy] = holdAt(hold.p, hold.t); pxBall(g, hx + face_(hold.p) * 1.5, hy - 2.5); }
+      if (hold) { const [hx, hy] = holdAt(hold.p, hold.t), [n, f] = seqAt(hold.t), K = PXA_K[n]; pxBall(g, hx, hy); // пальцы поверх мяча
+        for (const h of n === 'bthr' && f > 0 ? [K.f[f][0]] : K.f[f]) { const X = hold.p.x + face_(hold.p) * (h[2] - 13) / 2, Y = GROUND + K.dy[f] + (h[3] - 25) / 2; F(g, X - 1.25, Y - 1.25, 2.5, 2.5, HD_OUT); F(g, X - .75, Y - .75, 1.5, 1.5, '#f4c8a6'); } }
       if (drop) pxBall(g, drop.x, drop.y);
       if (ball) {
         const t = bt, x = bx, y = by;
@@ -10280,6 +10285,13 @@ const PXA_K = { // f — кадры, s — секунд на кадр, loop — 
   toss: { f: [[null, [19, 10, 21, 13]], [null, [21, 10, 25, 9]], [null, [22, 7, 26, 3]], [null, [22, 5, 24, 0]], [null, [20, 10, 24, 9]]] }, // замах снизу, мах, бросок, рука доводит, опускается
   catch: { f: [[null, [21, 9, 25, 6]], [null, [22, 7, 26, 4]], [null, [22, 9, 26, 7]], [null, [20, 10, 25, 11]]] }, // ладонь ждёт, тянется, поймала, спружинила
   give: { f: [[null, [20, 10, 24, 8]], [null, [21, 8, 26, 7]]] },
+  // пионербол. ball — центр мяча в той же сетке, dy — насколько присел (в единицах игры); ступни при этом стоят на песке
+  bcat: { f: [[[9, 10, 18, 7], [21, 10, 25, 7]], [[11, 7, 21, 3], [22, 6, 27, 2]], [[11, 8, 20, 5], [22, 9, 27, 5]], [[5, 11, 13, 13], [20, 12, 24, 13]], [[5, 11, 13, 12], [20, 11, 24, 12]]], // ждёт, тянется, поймал, спружинил, прижал
+    ball: [null, null, [26, 1], [20, 11], [20, 9]], dy: [.5, 0, .5, 1.5, .5],
+    leg: [[[10, 16, 8, 19], [16, 16, 16, 19]], [[10, 17, 9, 20], [15, 17, 16, 20]], [[10, 16, 8, 19], [17, 16, 16, 19]], [[9, 15, 6, 17], [19, 14, 17, 17]], [[10, 16, 8, 19], [16, 16, 16, 19]]] },
+  bthr: { f: [[[4, 11, 9, 13], [19, 11, 18, 14]], [[2, 9, -2, 10], [20, 9, 23, 9]], [[1, 6, -5, 3], [22, 8, 27, 5]], [[1, 5, -6, 1], [22, 7, 27, 3]], [[14, 5, 26, 1], [19, 10, 16, 12]], [[13, 8, 24, 9], [19, 9, 15, 12]], [[9, 11, 17, 14], [19, 10, 19, 13]]], // мяч к бедру, назад, замах, пауза, бросок, рука доводит, выпрямился
+    ball: [[14, 11], [-6, 7], [-10, -1], [-11, -4], [31, -3], null, null], dy: [1, 1, 0, 0, .5, .5, 0],
+    leg: [[[9, 16, 7, 18], [16, 15, 15, 18]], [[9, 16, 7, 18], [16, 15, 16, 18]], [[9, 17, 8, 20], [19, 14, 17, 17]], [[9, 17, 8, 20], [20, 15, 20, 18]], [[8, 16, 3, 19], [19, 15, 20, 19]], [[8, 15, 2, 17], [19, 15, 20, 19]], [[10, 17, 9, 20], [15, 17, 16, 20]]] },
 };
 // кадр 9 — промежуточный: рука на полпути от бедра к жесту
 function pxaKey(n, f) {
@@ -10527,7 +10539,7 @@ fade = (old => async function (to, white, dur) {
   return old(to, white, dur);
 })(fade);
 const WARM_MINI = { mshop: ['me', 'dasha', 'fedya'], mball: ['me', 'nastya', 'brother_np', 'ksyusha', 'fedya', 'vlad', 'danik', 'tema', 'dasha'] };
-runMini = (old => function (m) { for (const [L, P] of m.warm || (WARM_MINI[m.rk] || []).map(id => [LOOKS[id], ['stand', ...WALK8]])) warm(L, P); return old(m); })(runMini);
+runMini = (old => function (m) { for (const [L, P] of m.warm || (WARM_MINI[m.rk] || []).map(id => [LOOKS[id], ['stand', ...WALK8, ...(m.rk === 'mball' ? ['gbcat0', 'gbcat1', 'gbcat2', 'gbcat3', 'gbcat4', 'gbthr0', 'gbthr1', 'gbthr2', 'gbthr3', 'gbthr4', 'gbthr5', 'gbthr6'] : [])]])) warm(L, P); return old(m); })(runMini);
 const warmBg = (key, paint) => warmQ.push(() => bgHD(mkHD(2, 2)[1], key, 0, 0, W, H, paint)); // стол для Уно и площадка рисуются под чёрным экраном главы
 // реплики известны заранее: лица и жесты говорящих и слушателей собираются, пока читают предыдущую строку
 function warmTalk(lines) {
