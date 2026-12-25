@@ -292,6 +292,7 @@ body.port #letter{padding:60px 22px 24px;justify-content:safe center;gap:12px}bo
 body.port #pad .lr span{width:82px;height:76px}body.port #pad .a{width:90px;height:90px}body.port #pad .j{right:calc(max(10px,var(--sr)) + 84px);bottom:calc(max(12px,var(--sb)) + 62px);width:64px;height:64px}
 body.port #pad .lr,body.port #pad .a{bottom:max(26px,calc(var(--sb) + 10px))}body.port #pad .j{bottom:calc(max(26px,var(--sb) + 10px) + 66px)}
 @media (hover:none){.btn:hover:not(.sel){border-image-source:var(--plank);color:var(--ink)}}
+#menu:has(.third){grid-template-columns:4fr 5fr 4fr}#menu .btn.third{padding-left:.4em;padding-right:.4em;justify-content:center;text-align:center;white-space:nowrap}#menu .btn.third::before{display:none}
 #boot{position:absolute;inset:0;z-index:50;background:#0a0920}#boot canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 </style>
 </head>
@@ -11639,8 +11640,8 @@ const _waitPress = waitPress; waitPress = async function (max) { PH.waitA++; try
 // ---------- система: звук, сворачивание, полный экран ----------
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } // на айфоне звук игры слышен и при выключенном звонке
 document.addEventListener('visibilitychange', () => {
-  if (!isTouch()) return;
-  if (document.hidden) { PH.hold = null; if (!paused && !$('title').classList.contains('on')) setPause(true); else if (AC) AC.suspend().catch(() => { }); }
+  if (!isTouch() && !window.NASHA_PC) return;
+  if (document.hidden) { PH.hold = null; if (!paused && !$('title').classList.contains('on') && !$('boot')) setPause(true); else if (AC) AC.suspend().catch(() => { }); }
   else if (!paused && AC) AC.resume().catch(() => { });
 });
 {
@@ -14212,7 +14213,8 @@ async function titleScreen(after) {
     if (progress.cp && CPNAMES[progress.cp] && progress.ch < CHAPTERS.length) it.push([`Продолжить: глава ${progress.ch + 1}, ${CPNAMES[progress.cp]}`, progress.ch, progress.cp]);
     else if (progress.ch > 0 && progress.ch < CHAPTERS.length) it.push([`Продолжить (глава ${progress.ch + 1})`, progress.ch]);
     it.push([after ? 'Сыграть ещё раз' : 'Начать', 0, 'prolog']);
-    it.push(['Выбрать главу', -1], ['Настройки', -3]);
+    if (window.NASHA_PC) it.push(['Главы', -1], ['Настройки', -3], ['Выход', -4]); // «Выход» есть только в программе для компьютера
+    else it.push(['Выбрать главу', -1], ['Настройки', -3]);
     return it;
   };
   items = mainItems();
@@ -14220,9 +14222,9 @@ async function titleScreen(after) {
     let sel = 0, bs = [], swap = false, gone = false;
     const turn = it => { swap = true; uiSwap(menu, () => { items = it; build(); swap = false; }); };
     const build = () => {
-      menu.innerHTML = ''; sel = 0; menu.classList.toggle('compact', items.length > 4);
+      menu.innerHTML = ''; sel = 0; menu.classList.toggle('compact', items.length > 5);
       bs = items.map(([s, ch, cp], i) => {
-        const b = document.createElement('button'); b.className = ch === -1 || ch === -3 ? 'btn half' : 'btn'; b.textContent = s; b.style.setProperty('--i', i);
+        const b = document.createElement('button'); b.className = ch === -1 || ch === -3 || ch === -4 ? (window.NASHA_PC ? 'btn half third' : 'btn half') : 'btn'; b.textContent = s; b.style.setProperty('--i', i);
         b.addEventListener('click', () => go(ch, cp)); b.addEventListener('pointerenter', () => { if (gone || swap) return; sel = i; mark(); });
         menu.appendChild(b); return b;
       });
@@ -14243,6 +14245,7 @@ async function titleScreen(after) {
       if (gone || swap) return;
       if (ch === -1) { turn([['Пролог: прощание со старым домом', 100]].concat(NAMES.map((s, k) => [s, k])).concat([['Эпилог: комната с Настей', 101], ['Титры', 102], ['Назад', -2]])); return; }
       if (ch === -3) { settings.open(); return; }
+      if (ch === -4) { gone = true; menu.inert = true; music(null); await fade(1, false, 0.35); window.chrome.webview.postMessage('quit'); return; }
       if (ch === -2) { turn(mainItems()); return; }
       gone = true; menu.inert = true; menu.classList.add('gone'); t.classList.add('bye'); // выбор сделан: меню больше не слушает ни мышь, ни клавиши и гаснет вместе с фоном
       removeEventListener('keydown', kh); frameHooks.delete(ph);
