@@ -294,6 +294,15 @@ body.port #pad .lr,body.port #pad .a{bottom:max(26px,calc(var(--sb) + 10px))}bod
 @media (hover:none){.btn:hover:not(.sel){border-image-source:var(--plank);color:var(--ink)}}
 #menu:has(.third){grid-template-columns:4fr 5fr 4fr}#menu .btn.third{padding-left:.4em;padding-right:.4em;justify-content:center;text-align:center;white-space:nowrap}#menu .btn.third::before{display:none}
 html:has(#boot),html:has(#boot) :is(body,#app,#screen){background:#000!important}
+/* телефон в переписке: пропорции настоящего телефона на любом экране, размеры растут вместе с экраном */
+#phone .ph{width:max(29cqw,236px);height:92%;border-width:max(3px,.32cqw);border-radius:max(14px,2.2cqw)}
+#phone .hd{font-size:clamp(15px,2.1cqw,60px);padding:.55em .8em}
+#phone .ms,#phone .ft button{font-family:"Tiny5",monospace;font-weight:400;letter-spacing:normal;font-size:clamp(14px,1.75cqw,50px);line-height:1.15}
+#phone .ms{padding:.7em;gap:.5em}#phone .m{align-self:flex-start;border-radius:.55em;padding:.4em .7em}#phone .m:first-child{margin-top:auto}#phone .m.me{align-self:flex-end}#phone .m.typing{font-style:normal}
+#phone .ft{padding:.6em;gap:.5em;font-size:clamp(14px,1.75cqw,50px)}#phone .ft button{border-width:max(2px,.16cqw);border-radius:.4em;padding:.5em .7em}
+body.touch.land #phone .ph{width:min(46cqw,400px)}body.touch.land #phone .ms,body.touch.land #phone .ft button{font-size:clamp(15px,2.3cqw,22px)}
+body.touch.land #phone .ft{flex-direction:row}body.touch.land #phone .ft button{flex:1}body.touch.land #phone .hd{padding:.3em .7em}
+body.port #phone .ph{width:92vw;height:calc(100% - 130px)}body.port #phone .hd{font-size:20px}body.port #phone .ms,body.port #phone .ft button{font-size:17px}
 #who{position:absolute;left:50%;top:5%;transform:translate(-50%,-8px);display:flex;align-items:center;gap:.6em;background:rgba(10,8,24,.88);border:2px solid var(--line);padding:.3em .8em .3em .35em;font-family:"Tiny5",monospace;font-weight:400;letter-spacing:normal;font-size:clamp(14px,2.6cqw,26px);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none}#who.mid{top:44%}#who.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#who canvas{width:2.2em;height:2.2em;image-rendering:pixelated}
 body.touch.land #who:not(.mid){top:15%}body.port #who{font-size:16px}body.port #who:not(.mid){top:calc(var(--ct) + 10px)}
 #boot{position:absolute;inset:0;z-index:50;background:#000}#boot canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -13190,7 +13199,7 @@ async function phoneScene() { // телефон Насти: пишет Андр�
     ft.innerHTML = '';
     let sel = 0;
     const bs = opts.map((o, i) => { const b = document.createElement('button'); b.textContent = o; b.addEventListener('click', () => done(i)); ft.appendChild(b); return b; });
-    const mark = () => bs.forEach((b, i) => b.classList.toggle('sel', i === sel)); mark();
+    const mark = () => bs.forEach((b, i) => b.classList.toggle('sel', i === sel)); mark(); ms.scrollTop = 1e6; // последнее сообщение видно и над кнопками
     const h = () => { if (hit('up') || hit('left')) { sel = (sel + bs.length - 1) % bs.length; mark(); } if (hit('down') || hit('right')) { sel = (sel + 1) % bs.length; mark(); } if (hit('a')) done(sel); };
     frameHooks.add(h);
     function done(i) { frameHooks.delete(h); ft.innerHTML = ''; for (let k = 0; k < 6; k++) sfx('type', { d: k * .075 }); sfx('msg', { d: .5, v: .6, r: 1.25 }); res(i); }
