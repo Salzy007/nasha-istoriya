@@ -7402,7 +7402,7 @@ function pxLeafPile(g, x, base, k = 1) { // k: сколько кучи оста�
 }
 function pxLeafDress(a, n) { // листья цепляются за шапку, волосы, плечи и кофту, лицо остаётся открытым
   a.leafs = a.leafs || []; const m = a.leafs.length;
-  for (let i = m; i < m + n; i++) { const z = i % 5, u = _hs(i, 1, a.id.length) * 2 - 1, v = _hs(i, 2, a.id.length); const [x, y] = z < 2 ? [u * 6.5, -25.5 + Math.abs(u) * 2.5 + v * 2] : z === 2 ? [(u < 0 ? -7.5 : 7.5) + u, -20 + v * 7] : z === 3 ? [u * 5, -9 + v * 1.5] : [u * 4, -7.5 + v * 5]; a.leafs.push({ x, y, c: LEAFC[i % 5], f: i % 2 }); }
+  for (let i = m; i < m + n; i++) { const z = i % 5, u = _hs(i, 1, a.id.length) * 2 - 1, v = _hs(i, 2, a.id.length); const [x, y] = z < 2 ? [u * 6.5, -25.5 + Math.abs(u) * 2.5 + v * 2] : z === 2 ? [(u < 0 ? -7.5 : 7.5) + u, -20 + v * 7] : z === 3 ? [u * 5, -9 + v * 1.5] : [u * 4, -7.5 + v * 5]; a.leafs.push({ x, y, c: LEAFC[i % 5], f: i % 2, n: i }); }
 }
 // ---- мелкие предметы в полёте ----
 function pxFly(g, kind, x, y, sp) {
@@ -7667,7 +7667,7 @@ const PX_QUIRK = { yawn: 1.9, sneeze: 1.5, laugh: 1.3, hiccup: 1.0, whistle: 2.0
 const pxId = a => a.id || (a.look && a.look.id ? String(a.look.id).split('_')[0] : ''); // у людей в лифте и тамбуре нет своего id
 function pxTalking(a) { return !!dlg.speaker && dlg.speaker === pxId(a) && dlg.shown < dlg.full.length && (dlg.on || $('dlg').classList.contains('bk')); }
 function pxSerious() { const t = (AC ? curTrack : pendingTrack) || ''; return t === 'sad' || t === 'tense' || t === 'love'; }
-function pxQuirkFree(a) { return !a.hidden && !a.scale && !a.draw && a.pose === 'stand' && !a.isMoving && a.tx == null && !a.gest && !a.hold && !a.emote && a.alpha == null && !a.noShadow && dlg.speaker !== a.id && a.id !== 'cashier'; }
+function pxQuirkFree(a) { return !a.hidden && !a.scale && !a.draw && a.pose === 'stand' && !a.isMoving && a.tx == null && !a.gest && !a.hold && !a.bag && !a.emote && a.alpha == null && !a.noShadow && dlg.speaker !== a.id && a.id !== 'cashier'; }
 frameHooks.add(() => {
   if (!scene || mode === 'mini') { pxQ = null; return; }
   if (pxQ) { if (pxQ.sc !== scene || T - pxQ.t0 > PX_QUIRK[pxQ.kind] || !pxQuirkFree(pxQ.a) || pxSerious()) { pxQ = null; pxQNext = T + 3 + Math.random() * 5; } return; }
@@ -7706,7 +7706,7 @@ drawActor = function (g, a, cx) {
   const q = pxQ && pxQ.a === a ? pxQ : null, talking = mode !== 'mini' && pxTalking(a);
   const emo = q ? '' : pxEmo(a), me1 = emo && dlg.speaker === pxId(a); a._f = '';
   if (!q && !talking && !emo) return _pxDrawActor(g, a, cx);
-  let p = poseOf(a); if (p === 'stand' && (emo === 'scared' || q && q.kind === 'shiver')) { const n = emo ? 'scared' : 'cold', K = PXA_K[n]; p = 'g' + n + (a.carry ? 'Y' : '') + Math.floor((T + a.x) / K.s) % K.f.length; } // испугались и те, кто рядом
+  let p = poseOf(a); if (p === 'stand' && !a.bag && (emo === 'scared' || q && q.kind === 'shiver')) { const n = emo ? 'scared' : 'cold', K = PXA_K[n]; p = 'g' + n + (a.carry ? 'Y' : '') + Math.floor((T + a.x) / K.s) % K.f.length; } // испугались и те, кто рядом
   if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|n\d|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
   if (a.draw || a.scale || a.gest || a.tube || !/^(stand|walk1|walk2|[wsrjy]\d|g[a-zA-Z]+\d|blink|sad|sit|cross|phone)$/.test(p)) return _pxDrawActor(g, a, cx);
   let face = null, dx = 0, lift = 0, dir = a.dir, u = 0;
@@ -7746,6 +7746,43 @@ drawActor = function (g, a, cx) {
   else if (q.kind === 'whistle') for (let i = 0; i < 2; i++) { const k = (u * 1.8 + i / 2) % 1; pxSay(g, "♪", x + a.dir * (9 + k * 16) + Math.sin(k * 7) * 2, y - 24 - k * 16); }
   else if (q.kind === 'shiver' && u > .15) pxSay(g, 'брр', x, top);
 };
+// снег и листья ложатся на сам спрайт: ищем макушку и края силуэта, поэтому всё лежит на волосах, шапке и одежде и двигается вместе с ними
+let pxDeb = null;
+const _debC = new WeakMap();
+pxSprite = (old => function (L, pose, dir) {
+  const D = pxDeb; if (!D) return old(L, pose, dir);
+  pxDeb = null; let s; try { s = old(L, pose, dir); } finally { pxDeb = D; }
+  const key = D.snow.map(q => q[3]).join() + '|' + D.leafs.map(l => l.n).join(); let M = _debC.get(s); if (!M) _debC.set(s, M = new Map()); let c = M.get(key); if (c) return c;
+  if (M.size > 6) M.clear(); c = pxDebris(s, D, dir); M.set(key, c); return c;
+})(pxSprite);
+function pxDebris(s, D, dir) {
+  const w = s.width, h = s.height, c = document.createElement('canvas'); c.width = w; c.height = h; for (const k of Object.keys(s)) c[k] = s[k];
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const A = g.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && A[(y * w + x) * 4 + 3] > 200, dark = (x, y) => { const i = (y * w + x) * 4; return A[i] + A[i + 1] + A[i + 2] < 120; };
+  const P = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) { g.fillStyle = v; g.fillRect(x, y, 1, 1); } }, ax = Math.round(s.ax), fy = Math.round(s.fy), chin = fy - 21;
+  const top = new Array(w).fill(-1); for (let x = 0; x < w; x++) for (let y = 0; y < fy - 34; y++) if (on(x, y)) { top[x] = y; break; } // верхний край головы
+  const xs = top.map((v, x) => v < 0 ? -1 : x).filter(v => v >= 0), x0 = xs[0], x1 = xs[xs.length - 1], mid = (x0 + x1) / 2, half = (x1 - x0) / 2 || 1;
+  for (const [px, py, r, id] of D.snow) {
+    if (id < 6) { // шапка снега на макушке, по частям: толще посередине, к вискам сходит на нет
+      const a = Math.round(x0 + (x1 - x0 + 1) * id / 6), b = Math.round(x0 + (x1 - x0 + 1) * (id + 1) / 6);
+      for (let x = a; x < b; x++) { if (top[x] < 0) continue; const u = Math.abs(x - mid) / half; if (u > .86) continue; const k = Math.sqrt(1 - (u / .88) ** 2), n = _hs(x >> 1, D.seed, 71), up = Math.round(k * 1.6), dn = Math.round(1 + k * 2.4 + n * 2.6 * k), y = top[x];
+        P(x, y - up, HD_OUT); for (let q = y - up + 1; q <= y + dn; q++) P(x, q, q > y + dn - 1 ? '#a9b8e4' : q > y + dn - 2 ? '#d6e0fa' : '#ffffff'); }
+    } else { // комочки на одежде: только поверх ткани, снизу голубая тень
+      const X = ax + Math.round(px * 2) * dir, Y = fy + Math.round(py * 2), R = r * 2;
+      for (let q = -2; q <= 2; q++) { const m = R * Math.sqrt(Math.max(0, 1 - (q / 2.4) ** 2)) + _hs(id, q + 3, 72) - .5; for (let x = Math.round(X - m); x <= X + m; x++) if (on(x, Y + q) && !dark(x, Y + q)) P(x, Y + q, q > 0 || !on(x, Y + q + 1) ? '#b9c7ee' : q > -1 ? '#e6edff' : '#ffffff'); }
+    }
+  }
+  const dead = '#1a1024', put = []; // листья ложатся вразброс, не венком
+  for (const l of D.leafs) {
+    let X = ax + Math.round(l.x * 2) * dir, Y = fy + Math.round(l.y * 2); const z = l.n % 5;
+    if (z < 2) { X = Math.round(mid + (X - ax) / 13 * half * .8); if (top[X] == null || top[X] < 0) continue; Y = top[X] + 1 + Math.round(_hs(l.n, 7, 73) ** 1.6 * 9); } // на макушке: лежит на волосах
+    else if (z === 2) { const d = X < ax ? 1 : -1; Y = Math.min(Y, chin - 4); let x = d > 0 ? 0 : w - 1; while (x >= 0 && x < w && !on(x, Y)) x += d; if (x < 0 || x >= w) continue; X = x + d * 2; if ((X > ax) === (dir > 0) && Y > fy - 40) Y = fy - 40 - l.n % 3; } // зацепился за прядь сбоку
+    else if (!on(X, Y) || dark(X, Y) && !on(X + 1, Y)) continue;
+    if (put.some(q => Math.abs(q[0] - X) < 5 && Math.abs(q[1] - Y) < 4)) continue; put.push([X, Y]);
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .4; g.fillStyle = dead; g.fillRect(X - 1, Y + 1, 4, 2); g.restore(); // тень под листом
+    g.save(); if (z > 2) g.globalCompositeOperation = 'source-atop'; g.scale(2, 2); pxLeaf(g, (X - 2) / 2, (Y - 1) / 2, l.c, l.f); g.restore();
+  }
+  return c;
+}
 // листья на человеке, отряхивание и вис на ветке
 const _pxDrawActor2 = drawActor;
 drawActor = function (g, a, cx) {
@@ -7758,9 +7795,7 @@ drawActor = function (g, a, cx) {
     const k = a.far, X = a.x - cx, Y = Math.round(a.y * 2) / 2; g.save(); g.translate(X, Y); g.scale(k, k); g.translate(-X, -Math.round(a.y)); _pxDrawActor2(g, a, cx); if (a.pet) pxaPet(g, a, cx, T); g.restore(); return;
   }
   if (!a.leafs && !a.snowy) return _pxDrawActor2(g, a, cx);
-  _pxDrawActor2(g, a, cx);
-  for (const l of a.leafs || []) pxLeaf(g, a.x - cx + l.x - 1, a.y + (a.lift || 0) + l.y, l.c, l.f);
-  for (const [x, y, w, h] of a.snowy || []) { const X = Q2(a.x - cx + x), Y = Q2(a.y + (a.lift || 0) + y); F(g, X, Y, w, h || 1, '#ffffff'); F(g, X + .5, Y + (h || 1), Math.max(.5, w - 1), .5, '#b8c8f0'); } // налипший снег
+  pxDeb = { leafs: a.leafs || [], snow: a.snowy || [], seed: a.id.length }; try { _pxDrawActor2(g, a, cx); } finally { pxDeb = null; }
 };
 
 // ---------- дверные проёмы: за дверью настоящее помещение в перспективе ----------
@@ -10683,7 +10718,7 @@ function pxaPick(id, text, mood) {
   const h = _hs(text.length, id.charCodeAt(0), 17); return h < .3 ? 'talk' : h < .55 ? 'talkL' : h < .75 ? 'open' : null;
 }
 function pxaGest(a) { // какой жест сейчас, или null
-  if (!a.look || !a.id || a.gest || a.hold || a.tube || a.scale || a.draw || a.inPipe || a.grip || mode === 'mini') return null;
+  if (!a.look || !a.id || a.gest || a.hold || a.bag || a.tube || a.scale || a.draw || a.inPipe || a.grip || mode === 'mini') return null;
   let n = null, t = 0, d = 0;
   if (a.act && T - a.act.t0 < a.act.d && T >= a.act.t0) { n = a.act.n; t = T - a.act.t0; d = a.act.d; }
   else if (dlg.speaker && dlg.full && dlg.speaker === a.id && (dlg.on || $('dlg').classList.contains('bk'))) {
@@ -11009,7 +11044,8 @@ function pxcIcon(k) {
   M.forEach((r, y) => [...r].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return c;
 }
 chapterCard = async function (n, t, s) {
-  window.CARD_NOW = [n, t]; if (skipTo != null) return;
+  window.CARD_NOW = [n, t]; HERO = 'me'; crew = null; // новая часть истории всегда начинается за Андрея
+  if (skipTo != null) return;
   const c = $('card'), D = PXC[t], m0 = mode, q = k => c.querySelector(k);
   q('.n').textContent = n; q('.t').textContent = t; q('.s').textContent = s; q('.n').style.display = n ? '' : 'none';
   const ic = q('.ic'); ic.innerHTML = ''; if (D) ic.append(pxcIcon(D.ic));
@@ -12216,6 +12252,42 @@ function feedLeaf(g, x, y, c, e) {
   const L = 5, n = L * (1 - e); for (const o of [1, 0]) for (let i = -1; i < L; i += .5) { const q = _hs(Math.floor(i * 2), Math.floor(e * 9), 671) < .5 ? .5 : 0; if (i > n - q) break; const w = i < 0 ? .25 : 1.7 * Math.sin(Math.min(1, (i + .6) / L) * Math.PI) * (Math.floor(i) % 2 ? 1 : .8) + .25, X = Q2(x + i), Y = Q2(y - i * .12); if (o) F(g, X - .5, Q2(Y - w) - .5, 1.5, Q2(w * 2) + 1.5, '#5a2a1c'); else if (i < 0) F(g, X, Y, .5, .5, '#8a4a1e'); else { F(g, X, Q2(Y - w), .5, Q2(w * 2) + .5, c); F(g, X, Q2(Y - w), .5, .5, c, 2); F(g, X, Y, .5, .5, c, -2); } }
 }
 
+// ---------- белый пакет с покупками ----------
+// пакет запечён в сам спрайт и висит в кисти: идёт вместе с рукой и вместе с героем уходит в дверь
+let pxBagOn = false;
+const _bagC = new WeakMap();
+function pxBagHand(p) { // кисть с пакетом в сетке тела и наклон пакета на ходу
+  let m = /^([wsr])(\d)/.exec(p);
+  if (m) { const [A0, B0] = { w: [.62, .3], s: [.3, .15], r: [1, 1.35] }[m[1]], c = Math.cos(m[2] / 4 * Math.PI), a = -A0 * c; return [6.4 + (Math.sin(a) + Math.sin(a + B0)) * 3.6, 6 + (Math.cos(a) + Math.cos(a + B0)) * 3.6, Math.sin(m[2] / 4 * Math.PI) * .22]; }
+  m = /^ggive(\d)/.exec(p); if (m) { const h = PXA_K.give.f[m[1]] && PXA_K.give.f[m[1]][1]; if (h) return [h[2], h[3], 0]; }
+  return [6, 13, 0];
+}
+function pxBagBake(s, p, dir) {
+  const c = document.createElement('canvas'); c.width = s.width; c.height = s.height; for (const k of Object.keys(s)) c[k] = s[k];
+  const g = c.getContext('2d'); g.drawImage(s, 0, 0);
+  const [hx, hy, tilt] = pxBagHand(p), X = Math.round(s.ax + (hx - 13) * dir), Y = Math.round(s.fy + hy - 25), H = 11, M = new Map();
+  const put = (x, y, v) => M.set(x + ',' + y, v), sh = y => Math.round(tilt * y * dir);
+  for (let y = 3; y < H; y++) { const w = y === 3 ? 3 : y === H - 1 ? 4 : 4.6; for (let x = -Math.floor(w); x <= Math.floor(w); x++) { const n = _hs(x + 9, y, 57); put(x + sh(y), y, x >= 3 || y === H - 1 ? '#b4bedd' : y > 5 && y < 9 && Math.abs(x) < 3 ? (x === 0 ? '#e9e4ee' : '#f6dcc4') : x === -2 && y < 7 || n > .86 ? '#dbe2f3' : '#ffffff'); } }
+  for (const x of [-2, 2]) { put(x, 2, '#eef2fc'); put(Math.sign(x), 1, '#ffffff'); } put(0, 0, '#ffffff'); // ручки сходятся в кулаке
+  for (const k of M.keys()) { const [x, y] = k.split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!M.has((x + a) + ',' + (y + b))) { g.fillStyle = HD_OUT; g.fillRect(X + x + a, Y + y + b, 1, 1); } }
+  for (const [k, v] of M) { const [x, y] = k.split(',').map(Number); g.fillStyle = v; g.fillRect(X + x, Y + y, 1, 1); }
+  g.fillStyle = HD_OUT; g.fillRect(X - 2, Y - 2, 5, 4); g.fillStyle = '#f4c8a6'; g.fillRect(X - 1, Y - 1, 3, 1); g.fillStyle = '#d89a78'; g.fillRect(X - 1, Y, 3, 1); // пальцы поверх ручек
+  return c;
+}
+pxSprite = (old => function (L, pose, dir) {
+  const s = old(L, pose, dir); if (!pxBagOn || typeof pose !== 'string') return s;
+  let M = _bagC.get(s); if (!M) _bagC.set(s, M = new Map()); const k = pose.slice(0, 7) + dir; let c = M.get(k); if (!c) M.set(k, c = pxBagBake(s, pose, dir)); return c;
+})(pxSprite);
+drawActor = (old => function (g, a, cx) { if (!a.bag) return old(g, a, cx); pxBagOn = true; try { old(g, a, cx); } finally { pxBagOn = false; } })(drawActor);
+// из рук в руки: протянул, второй взялся за ручки, первый отпустил
+async function passBag(from, to) {
+  if (skipTo == null) {
+    face(from, to); face(to, from); from.pz = 'ggive0'; await wait(.12); from.pz = 'ggive1'; to.pz = 'ggive0'; await wait(.14); to.pz = 'ggive1'; await wait(.22);
+    sfx('crinkle', { v: .7 }); from.bag = false; to.bag = true; await wait(.16); from.pz = 'ggive0'; await wait(.1); from.pz = null; to.pz = 'ggive0'; await wait(.12); to.pz = null;
+  }
+  from.bag = false; to.bag = true;
+}
+
 </script>
 <script>
 // ===== Сюжет =====
@@ -13340,7 +13412,7 @@ async function pipeOut(a, x, x1) {
 // ---------- после снежков: снег на шапках и куртках, потом все отряхиваются ----------
 let _snowBits = [];
 function snowCover(list) {
-  _snowBits = []; list.forEach((a, n) => { if (!a.look) return; a.snowy = [[-5.5, -26, 11, 1.5], [-4, -27, 7, 1.5]]; for (let i = 0; i < 9; i++) { const h = _hs(i, n, 5); a.snowy.push([-6 + _hs(i, n, 3) * 10, -23 + h * 21, 1.5 + _hs(i, n, 4) * 2, 1 + (h > .5 ? .5 : 0)]); } });
+  _snowBits = []; list.forEach((a, n) => { if (!a.look) return; a.snowy = []; for (let i = 0; i < 6; i++) a.snowy.push([-6 + i * 2.2, -25 + Math.abs(i - 2.5) * .6, 2, i]); [[-3.5, -9], [3.5, -8.6], [.5, -7], [-4, -5.5], [4, -5], [-2, -2.5], [2.5, -3]].forEach(([x, y], i) => { if (_hs(i, n, 5) < .78) a.snowy.push([x + _hs(i, n, 3) - .5, y + _hs(i, n, 6) - .5, .8 + _hs(i, n, 4) * .8, 6 + i]); }); });
 }
 function snowBits(g, cx) { for (const p of _snowBits) { const t = T - p.t, y = Math.min(p.rest, p.y + p.vy * t + 80 * t * t), dn = y >= p.rest; F(g, Q2(p.x + p.vx * Math.min(t, p.land || t) - cx), Q2(y), p.w, 1, t % .3 < .15 && !dn ? '#ffffff' : '#e4ecff'); if (dn && !p.land) p.land = t; } if (_snowBits.length && T - _snowBits[0].t > 6) _snowBits.shift(); }
 async function snowShake(list) {
@@ -14010,11 +14082,11 @@ async function ch6() {
   face(A('cashier'), sn);
   await talk([['Кассир', 'Три Дошика? С вас, ребята, немного.', 'happy'], ['Даша', 'Скидываемся! Каждый по чуть-чуть.']]);
   await payFx(3);
-  sn.hold = null;
+  sn.hold = null; A('me').bag = true; sfx('crinkle'); // пакет с Дошиками несёт Андрей
   await talk([[null, 'Мы скинулись, расплатились и вышли с пакетом Дошиков.']]);
   await fade(1, false, 0.4); closeDlg();
   setScene(rich(sceneHerHouse(), 'sunset'), 104);
-  const me = addActor('me', LOOKS.me, 256, { dir: -1 });
+  const me = addActor('me', LOOKS.me, 256, { dir: -1, bag: true });
   const dasha = addActor('dasha', LOOKS.dasha, 274, { dir: -1, follow: 'me', gap: 16 });
   const nastya = addActor('nastya', LOOKS.nastya, 234, { dir: 1 });
   await fade(0, false, 0.4);
@@ -14029,11 +14101,12 @@ async function ch6() {
   await fade(1, false, 0.5);
   closeDlg();
   setScene(rich(sceneStairs(), 'stairs'));
-  const m = addActor('me', LOOKS.me, 0, { dir: 1, y: 215 });
+  const m = addActor('me', LOOKS.me, 0, { dir: 1, y: 215, bag: true });
   const d = addActor('dasha', LOOKS.dasha, 0, { dir: 1, y: 215 });
   const n = addActor('nastya', LOOKS.nastya, 0, { dir: 1, y: 215 });
   fade(0, false, 0.5); await Promise.all([[n, 210], [m, 188], [d, 166]].map(async ([a, x], i) => { await wait(.1 + i * .5); await stairsWalk(a, -1, 2.3); await walkTo(a, x, 58); a.y = scene.ground; })); // поднимаемся по лестнице
   await talk([[null, 'Третий этаж. Площадка у её двери.'], ['Настя', 'Ждите тут, я быстро. Сейчас заварю.', 'happy']]);
+  closeDlg(); await walkTo(n, m.x + 17, 44); await passBag(m, n);
   scene.things = (scene.things || []).filter(t => t.id !== 'flat').concat({ id: 'flat', x: 254, h: 66 }); objective('Сходи домой заварить Дошики →'); await explore({ targets: ['flat'], minX: 200, maxX: 264, noJump: true }); objective(null);
   await walkTo(n, 250, 50); await goInto('stairs', n); await playAs('me');
   await talk([['Даша', 'Ну всё, ждём. Садись, в ногах правды нет.']]);
@@ -14048,7 +14121,7 @@ async function ch6() {
   await talk(dq === 0 ? [['Даша', 'Ага. «Просто друзья». Ну-ну.', 'smirk'], ['Я', 'Чего «ну-ну»?', 'shy'], ['Даша', 'Ничего. Сам поймёшь.', 'smirk']]
     : [['Даша', 'Ну, ей с тобой весело. Это я тебе как подруга говорю.', 'happy'], ['Я', '…Правда?', 'shy'], ['Даша', 'Я ничего не говорила.', 'smirk']]);
   await wait(0.8);
-  n.x = 254; n.hold = 'plate'; await comeOut('stairs', n);
+  n.x = 254; n.bag = false; n.hold = 'plate'; await comeOut('stairs', n);
   emote(n, 'heart', 0.1);
   await talk([['Настя', 'Та-дам! Три Дошика, горячие. Осторожно, не облейтесь.', 'happy']]);
   // тарелки горячие: Настя подходит к каждому и отдаёт из рук в руки
