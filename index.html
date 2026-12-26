@@ -294,8 +294,8 @@ body.port #pad .lr,body.port #pad .a{bottom:max(26px,calc(var(--sb) + 10px))}bod
 @media (hover:none){.btn:hover:not(.sel){border-image-source:var(--plank);color:var(--ink)}}
 #menu:has(.third){grid-template-columns:4fr 5fr 4fr}#menu .btn.third{padding-left:.4em;padding-right:.4em;justify-content:center;text-align:center;white-space:nowrap}#menu .btn.third::before{display:none}
 html:has(#boot),html:has(#boot) :is(body,#app,#screen){background:#000!important}
-#who{position:absolute;left:50%;top:5%;transform:translate(-50%,-8px);display:flex;align-items:center;gap:.6em;background:rgba(10,8,24,.88);border:2px solid var(--line);padding:.3em .8em .3em .35em;font-family:"Tiny5",monospace;font-weight:400;letter-spacing:normal;font-size:clamp(14px,2.6cqw,26px);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none}#who.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#who canvas{width:2.2em;height:2.2em;image-rendering:pixelated}
-body.touch.land #who{top:15%}body.port #who{top:calc(var(--ct) + 10px);font-size:16px}
+#who{position:absolute;left:50%;top:5%;transform:translate(-50%,-8px);display:flex;align-items:center;gap:.6em;background:rgba(10,8,24,.88);border:2px solid var(--line);padding:.3em .8em .3em .35em;font-family:"Tiny5",monospace;font-weight:400;letter-spacing:normal;font-size:clamp(14px,2.6cqw,26px);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none}#who.mid{top:44%}#who.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#who canvas{width:2.2em;height:2.2em;image-rendering:pixelated}
+body.touch.land #who:not(.mid){top:15%}body.port #who{font-size:16px}body.port #who:not(.mid){top:calc(var(--ct) + 10px)}
 #boot{position:absolute;inset:0;z-index:50;background:#000}#boot canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 </style>
 </head>
@@ -1245,7 +1245,7 @@ const hero = () => A(HERO) || A('me');
 const nameOf = n => n === 'Я' && HERO !== 'me' ? 'Андрей' : n; // пока играем за Настю, «Я» в окне разговора называется по имени
 async function playAs(id, quiet) {
   const was = A(HERO), a = A(id); if (HERO === id) return; if (was) { was.moving = false; if (was.jT != null) { was.jT = null; was.lift = 0; } }
-  HERO = id; if (a) { a.idle = false; a.follow = null; a.moving = false; } for (const k in pressed) pressed[k] = false;
+  HERO = id; crew = null; camSoft = true; if (a) { a.idle = false; a.follow = null; a.moving = false; } for (const k in pressed) pressed[k] = false;
   if (quiet || skipTo != null) return;
   closeDlg(); objective(null); const e = $('who'), c = e.querySelector('canvas'); drawAva(c.getContext('2d'), FACES[id], { mood: 'happy', bg: PBG[id] || '#3a3a5a' });
   e.querySelector('span').textContent = id === 'me' ? 'Теперь играешь за Андрея' : 'Теперь играешь за Настю'; e.style.zIndex = +$('fade').style.opacity > .9 ? 45 : ''; e.classList.add('on'); sfx('select'); _whoT = T + 2.6; const t = _whoT;
@@ -1567,15 +1567,16 @@ function fitCrew() {
 }
 // камера жёстко держит героя в центре: идёт вместе с ним и останавливается вместе с ним.
 // camE — остаток плавного перехода, когда кадр меняет цель (показали другого, вернулись к герою); от ходьбы он не зависит
-let camE = 0, camV = 0, camT = 0, camW = null, camKey = null, camDark = true;
+let camE = 0, camV = 0, camT = 0, camW = null, camKey = null, camDark = true, camSoft = false, camGl = null; // camGl — медленный переезд при смене героя
 function camStep() {
   const dt = clamp(T - camT, 0, .1), dark = $('fade').style.opacity === '1', open = camDark && !dark, want = camWant(); camT = T; camDark = dark;
   if (want == null) { camW = null; return; }
   const key = camTarget || hero();
-  if (open) { camE = 0; camV = 0; } // экран открывается: камера уже на месте
-  else if (camW == null || camKey !== key || camSc !== scene || Math.abs(want - camW) > 9) { camE = cam - want; camV = 0; }
+  if (open) { camE = 0; camV = 0; camGl = null; camSoft = false; } // экран открывается: камера уже на месте
+  else if (camW == null || camKey !== key || camSc !== scene || Math.abs(want - camW) > 9) { camE = cam - want; camV = 0; camGl = camSoft && !camTarget && camSc === scene ? { e: camE, t: 0, d: clamp(Math.abs(camE) / 60, .5, 1.3) } : null; camSoft = false; }
   camW = want; camKey = key; camSc = scene;
-  if (camE && dt > 0) { const v = Math.min(Math.abs(camE) * 8, 320, camV + 900 * dt); camV = v; camE = Math.sign(camE) * Math.max(0, Math.abs(camE) - v * dt); if (Math.abs(camE) < .5) camE = 0; }
+  if (camGl) { const k = Math.min(1, (camGl.t += dt) / camGl.d); camE = camGl.e * (1 - k * k * (3 - 2 * k)); if (k >= 1) { camGl = null; camE = 0; } }
+  else if (camE && dt > 0) { const v = Math.min(Math.abs(camE) * 8, 320, camV + 900 * dt); camV = v; camE = Math.sign(camE) * Math.max(0, Math.abs(camE) - v * dt); if (Math.abs(camE) < .5) camE = 0; }
   cam = want + camE;
 }
 let camSc = null;
@@ -1671,10 +1672,11 @@ function doorLeg(a, to, dur, q0 = 0) { // отрезок пути: x, y, рос�
     if (q >= 1) { a.pose = 'stand'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
 }
 const doorWay = (a, d, k) => clamp(Math.hypot(a.x - d.x - d.w / 2, (a.y - d.y - d.h) * 1.4) / 46, k < .6 ? .75 : .3, 1.5);
-async function doorIn(a, d, name) { // подойти к порогу, шагнуть внутрь
+async function doorIn(a, d, name, deep) { // подойти к порогу, шагнуть внутрь
   const k = doorFar(d), cx = d.x + d.w / 2, by = d.y + d.h; a.follow = null; a.dir = Math.sign(cx - a.x) || a.dir; a.back = !d.side; // в дверь на боковой стене входят боком к нам
   await doorLeg(a, [cx, by, k], doorWay(a, d, k)); a.inDoor = name;
-  await doorLeg(a, d.side ? [cx + d.w * .4, by, 1] : [cx + d.w * .1, by - d.h * .07, k * .9], .42); a.pose = 'stand';
+  if (deep) animT(.42, q => { a.alpha = 1 - q; }); // уходит в глубину и плавно скрывается, в проёме никто не застывает
+  await doorLeg(a, d.side ? [cx + d.w * .4, by, 1] : [cx + d.w * .1, by - d.h * .07, k * .9], .42); a.pose = 'stand'; if (deep) a.alpha = 0;
 }
 async function doorOut(a, d, name, to) { // из глубины через порог на своё место
   const k = doorFar(d), cx = d.x + d.w / 2, by = d.y + d.h; a.back = false; a.inDoor = null; a.dir = Math.sign(to[0] - cx) || a.dir;
@@ -1685,10 +1687,10 @@ async function doorOut(a, d, name, to) { // из глубины через по�
 // войти в дверь по одному. Дальше идёт затемнение; close — дверь закрывается за ними у нас на глазах
 async function goThrough(name, list, close = false) {
   const d = DOORS[name]; list = (list || actors.filter(a => !a.hidden && Math.abs(a.x - d.x) < 70)).filter(Boolean);
-  if (skipTo != null) return;
+  if (skipTo != null) return; list = list.slice().sort((a, b) => Math.abs(a.x - d.x - d.w / 2) - Math.abs(b.x - d.x - d.w / 2)); // первым входит тот, кто ближе к двери
   const keep = list.map(a => [a.follow, a.y]); for (const a of list) { a.follow = null; a.tx = null; }
   const gap = Math.min(.45, 1.1 / list.length); moveDoor(name, 1);
-  await Promise.all(list.map(async (a, i) => { await wait(.12 + i * gap); await doorIn(a, d, name); if (i < list.length - 1 || close) a.alpha = 0; }));
+  await Promise.all(list.map(async (a, i) => { await wait(.12 + i * gap); await doorIn(a, d, name, true); }));
   if (close) await moveDoor(name, 0);
   list.forEach((a, i) => { doorEnd(a); a.alpha = 0; a.follow = keep[i][0]; a.y = keep[i][1]; });
 }
@@ -1702,13 +1704,13 @@ async function outOf(name, list) {
 // один человек уходит за дверь, дверь закрывается
 async function goInto(name, a) {
   if (skipTo != null) { a.hidden = true; return; }
-  const y = a.y; moveDoor(name, 1); await wait(.15); await doorIn(a, DOORS[name], name); await moveDoor(name, 0); doorEnd(a); a.y = y; a.hidden = true;
+  const y = a.y; moveDoor(name, 1); await wait(.15); await doorIn(a, DOORS[name], name, true); await moveDoor(name, 0); doorEnd(a); a.y = y; a.hidden = true; a.alpha = null;
 }
 async function comeOut(name, a) {
   if (skipTo != null) { a.hidden = false; return; }
   const d = DOORS[name], to = [a.x, a.y], k = doorFar(d); // стоит за дверью и виден, как только она открывается
   a.x = d.x + d.w * .6; a.y = d.y + d.h * .93; a.far = k * .9; a.inDoor = name; a.pose = 'stand'; a.alpha = null; a.hidden = false;
-  await moveDoor(name, 1); await doorOut(a, d, name, to); moveDoor(name, 0);
+  moveDoor(name, 1); await wait(.18); await doorOut(a, d, name, to); moveDoor(name, 0);
 }
 
 // ---------- разговоры на ходу: реплики-облачка над головами, ходьбу не останавливают ----------
@@ -1749,6 +1751,7 @@ function explore(cfg) {
     return Promise.resolve(res);
   }
   ex = Object.assign({ targets: [], optional: {}, reach: null, busy: false, minX: 6, maxX: null }, cfg);
+  { const h = hero(); if (h) { ex.minX = Math.min(ex.minX, h.x); if (ex.maxX != null) ex.maxX = Math.max(ex.maxX, h.x); } } // граница не сдвигает героя рывком, если он уже за ней
   mode = 'explore'; crew = null; talkWas = null; // нажатие не возвращает кадр прошлого разговора
   return new Promise(r => ex.res = r);
 }
@@ -2062,9 +2065,16 @@ function runMini(m) {
   return new Promise(r => {
     mini = m; mode = 'mini';
     let prev = AC ? curTrack : pendingTrack; if (BRISK.includes(prev)) prev = lastCalm; // после игры возвращаемся к спокойной мелодии этой сцены
-    m.done = v => { mini = null; mode = 'cut'; hud(null); { const h = hero(); if (h) { h.moving = false; if (!h.res) h.tx = null; } } if (prev !== undefined) music(prev); r(v); };
+    const end = v => { mini = null; mode = 'cut'; hud(null); { const h = hero(); if (h) { h.moving = false; if (!h.res) h.tx = null; } } if (prev !== undefined) music(prev); r(v); };
+    m.done = v => { if (m.over) return; m.over = true; if (m.world) end(v); else fade(1, false, .35).then(() => end(v)); }; // игра доигрывает, пока экран темнеет, и только потом сменяется сценой
     m.start && m.start();
   });
+}
+
+// мини-игра с затемнением в начале; после неё экран тёмный, и сцену открывает сама глава
+async function playMini(make) {
+  if (skipTo != null) return runMini(make());
+  await fade(1, false, .3); closeDlg(); const p = runMini(make()); await fade(0, false, .3); return p;
 }
 
 // ---------- звук ----------
@@ -8918,8 +8928,8 @@ function hideSeekGame(names) {
   const m = {
     world: true, spotGame: true,
     start() { music('tense');
-      sc.dark = 0.74;
-      sc.extraLights = () => [{ x: me.x + me.dir * 16, y: me.y - 14, r: 38 }, { x: me.x, y: me.y - 14, r: 16 }];
+      let lk = 0; m.light = (to, dur) => { const a = lk, b = sc.dark; return animT(dur, k => { lk = lerp(a, to, k); sc.dark = lerp(b, to ? .74 : .5, k); }); }; m.light(1, .7); // фонарик и темнота появляются и гаснут плавно
+      sc.extraLights = () => [{ x: me.x + me.dir * 16, y: me.y - 14, r: 38 * lk + .1 }, { x: me.x, y: me.y - 14, r: 16 * lk + .1 }];
       hud(`Найдено: 0/${names.length} · 1:15`);
       objective('Ищи друзей: подойди к укрытию и жми Пробел');
     },
@@ -8952,7 +8962,7 @@ function hideSeekGame(names) {
       if (m.rustle && (m.rustle.t -= dt) <= 0) m.rustle = null;
       const mm = Math.max(0, Math.ceil(time)); hud(`Найдено: ${found}/${names.length} · ${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')}`);
       if (found >= names.length || time <= 0) {
-        sc.dark = 0.5; sc.extraLights = null; objective(null);
+        m.light(0, .7).then(() => { sc.extraLights = null; }); objective(null);
         for (const id of seekLast) { const a = A(id); if (a) { a.tx = null; a.res = null; } }
         for (const s of sc.spots) if (hid[s.id] && !checked[s.id]) { const a = A(hid[s.id]); a.hidden = false; a.x = s.x + 6; emote(a, '!', 1.5); }
         m.done(found);
@@ -9240,8 +9250,8 @@ function ballGame(full = false) {
       }
       for (const p of all) sndWalk(p, p.isMoving, p.walkT * (p === me ? 1.25 : 1), () => sndStep('sand', { v: p === me ? .9 : .3, p: (p.x - 160) / 160 }));
       if (msgT > 0) msgT -= dt;
-      if (done) { if ((endT -= dt) <= 0) { objective(null); $('obj').classList.remove('top'); m.done(sOur > sTheir ? 6 : 3); } return; }
       if (drop) { drop.t += dt; drop.vy += 260 * dt; drop.x += drop.vx * dt; drop.y += drop.vy * dt; if (drop.y > GROUND - 3 && drop.vy > 0) { if (drop.vy > 28) sfx('ballbounce', { v: clamp(drop.vy / 110, .15, 1), p: (drop.x - 160) / 160 }); drop.y = GROUND - 3; drop.vy *= -.55; drop.vx *= .7; } }
+      if (done) { if ((endT -= dt) <= 0) { objective(null); $('obj').classList.remove('top'); m.done(sOur > sTheir ? 6 : 3); } return; }
       if (hold) { if (!hold.p.isMoving) hold.p.dir = face_(hold.p); if ((hold.t += dt) >= HOLD) { const p = hold.p; hold = null; throwFrom(p); } }
       else if (!ball) { if ((wait_ -= dt) <= 0) { drop = null; take(serve); } }
       else {
@@ -10901,7 +10911,7 @@ addActor = (old => function (id, look, x, o) { const a = old(id, look, x, o); if
 setScene = (old => function (...a) { warmQ.length = 0; warmLow.length = 0; _warmK.clear(); if (_pxC.size > 1400) { let n = _pxC.size - 700; for (const k of _pxC.keys()) { if (n-- <= 0) break; _pxC.delete(k); } } return old.apply(this, a); })(setScene); // память телефона не растёт от главы к главе
 // экран открывается, когда все позы готовы; игра под чёрным экраном в это время ждёт
 fade = (old => async function (to, white, dur) {
-  if (!to && skipTo == null && $('fade').style.opacity === '1' && warmQ.length) { warmHold = true; const t = performance.now(); while (warmQ.length && performance.now() - t < 1600 && skipTo == null) await wait(.01); warmHold = false; }
+  if (!to && skipTo == null && $('fade').style.opacity === '1' && warmQ.length) { warmHold = true; const t = performance.now(); while (warmQ.length && performance.now() - t < 700 && skipTo == null) await wait(.01); warmHold = false; }
   return old(to, white, dur);
 })(fade);
 const WARM_MINI = { mshop: ['me', 'nastya', 'dasha', 'fedya'], mball: ['me', 'nastya', 'brother_np', 'ksyusha', 'fedya', 'vlad', 'danik', 'tema', 'dasha'] };
@@ -12901,10 +12911,10 @@ async function ch3() {
   checkpoint('c3shop');
   await talk([['Даша', 'Берём всё, на что хватит. Только без лука, Федя.', 'smirk'], ['Федя', 'Один раз было!', 'angry'], ['Тёма', 'Я возьму колу и чипсы с беконом.'], ['Даник', 'А ты что любишь?'], ['Данила', 'Ну… сухарики. Если можно.', 'shy'], ['Даник', 'Конечно можно, ты чего.', 'happy']]);
   music('game');
-  const got = await runMini(shopGame());
-  music('summer');
+  const got = await playMini(shopGame);
+  music('summer'); await fade(0, false, .35);
   await talk(got >= 16 ? [['Влад', 'Полная корзина! Уважаю.']] : [['Влад', 'Ну… на всех хватит, если не жадничать.', 'smirk']]);
-  await fade(1, false, 0.4); closeDlg(); await payFx(6); await wait(.7);
+  payFx(3); await fade(1, false, 0.4); closeDlg(); // касса пищит, пока экран темнеет: чёрный экран не затягивается
   scene = street; actors.length = 0; actors.push(...streetActors);
   for (const a of actors) { a.y = GROUND; a.alpha = null; }
   me.x = 600; cam = 440;
@@ -12929,8 +12939,8 @@ async function ch3() {
     ['Настя', 'Только не подсматривай в мои карты.', 'smirk'],
   ]);
   music('game');
-  const w = await runMini(unoGame(['nastya', 'danik', 'brother', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya']));
-  music('summer');
+  const w = await playMini(() => unoGame(['nastya', 'danik', 'brother', 'vlad', 'tema', 'ksyusha', 'dasha', 'fedya']));
+  music('summer'); await fade(0, false, .35);
   await talk(w === 'me' ? [['Даник', 'Да как так?!', 'angry'], ['Настя', 'Новичкам везёт.', 'smirk']]
     : w === 'nastya' ? [['Настя', 'Учитесь, мальчики.', 'smirk'], ['Я', 'Я просто дал тебе выиграть.', 'smirk'], ['Настя', 'Ага, конечно.', 'smirk']]
     : [['Данила', 'Так-то!']]);
@@ -12955,9 +12965,9 @@ async function ch3() {
   await talk([['Данила', 'А можно я тоже?', 'shy'], ['Федя', 'Конечно! Нам как раз не хватало человека.'], ['Ксюша', 'Тогда ты с нами: я, Настя, Андрей и ты — против них.', 'happy'], ['Федя', 'Готовьтесь проигрывать!', 'smirk'], ['Тёма', 'Сегодня без пощады. Я подаю!', 'smirk']]);
   const pack = await packOff(A('brother'), -15); // рюкзак в сторону, чтобы не мешал играть
   music('game');
-  const caught = await runMini(ballGame(true));
-  music('summer');
-  await packOn(A('brother'), pack); await playAs('me', true);
+  const caught = await playMini(() => ballGame(true));
+  music('summer'); await playAs('me', true); await fade(0, false, .35);
+  await packOn(A('brother'), pack);
   await talk([
     caught >= 6 ? ['Ксюша', 'Мы их сделали!'] : ['Федя', 'Мы почти сравняли… ну почти.', 'sad'],
     ['Данила', 'Я завтра тоже выйду. Можно?', 'shy'],
@@ -13111,7 +13121,7 @@ async function ch4() {
   await fade(1);
   closeDlg();
   // телефон
-  await playAs('nastya'); await wait(1.3); await phoneScene(); await playAs('me', true);
+  $('who').classList.add('mid'); playAs('nastya').then(() => wait(1.4)).then(() => $('who').classList.remove('mid')); await phoneScene(); await playAs('me', true); // табличка видна прямо на пустом экране телефона, чёрный экран не затягивается
   // расставание: та же беседка у моего дома, вся компания рядом
   setScene(rich(sceneHome({ night: true, own: true }), 'night'), 380);
   scene.weather = makeWeather('leaves'); scene.allSad = true;
@@ -13466,10 +13476,11 @@ async function pipesQuest() {
   actors.length = 0;
   me = addActor('me', LOOKS.me, 330);
   const crew = [['nastya', 150], ['dasha', 128], ['ksyusha', 106], ['vlad', 84]]; // выходят из-за края кадра
-  for (const [id, x] of crew) addActor(id, LOOKS[id], x, { dir: 1 });
+  for (const [id, x] of crew) addActor(id, LOOKS[id], x, { dir: 1, hidden: true }); // пока они за краем, камера к ним не тянется
   music('night');
   await fade(0, false, 0.4);
   await talk([[null, 'Я ждал всех наверху, на обочине у дороги.']]);
+  for (const [id] of crew) A(id).hidden = false;
   await Promise.all(crew.map(([id], i) => walkTo(A(id), 250 - i * 22, 55)));
   for (const [id] of crew) face(A(id), me);
   face(me, A('nastya'));
@@ -13544,7 +13555,6 @@ async function pipesQuest() {
   const rp = runMini(pipeRunGame());
   await fade(0, false, 0.3);
   const rr = await rp;
-  await fade(1, false, 0.25);
   // выскочили с другой стороны
   setScene(rich(scenePipes(), 'grey'), 150); focus({ x: 310 }); // камера стоит так, чтобы вся компания была в кадре
   const runners = ['nastya', 'dasha', 'ksyusha', 'vlad', 'me'];
@@ -13766,7 +13776,6 @@ async function ch5() {
   const sr = runMini(snowFightGame());
   await fade(0, false, 0.3);
   const sv = await sr;
-  await fade(1, false, 0.3);
   snowCover(actors); itemHook = (g, cx) => { snowMain(g, cx); snowBits(g, cx); }; // снеговик и скульптура остаются во дворе после снежков
   await fade(0, false, 0.4);
   await talk([['Настя', 'Ха-ха! Ты весь в снегу! Андрей, ты как снеговик!', 'laugh'], ['Я', 'Сама попробуй, ты ещё хуже выглядишь.', 'smirk'], [null, 'Впервые за всё это время мы просто засмеялись вместе. Неловкость стала понемногу таять.']]);
@@ -13809,8 +13818,8 @@ async function ch5() {
     ['Я', 'Ты тоже! Не вздумай потеряться.', 'smirk'],
   ]);
   await playAs('nastya'); // с горки едет Настя
-  const hearts = await runMini(sledGame());
-  music('winter');
+  const hearts = await playMini(sledGame);
+  music('winter'); await fade(0, false, .35);
   await talk([
     ['Я', hearts >= 8 ? 'Ты так здорово катаешься на попе!' : 'Ты куда в ту ёлку поехала? Ха-ха.', 'laugh'],
     ['Федя', 'А я на ватрушке всех обогнал!'],
@@ -14065,7 +14074,7 @@ async function ch6() {
   closeDlg(); await playAs('nastya'); objective('Забери у Андрея тарелку: жми Пробел'); await waitPress(); objective(null); eatStop(m); eatStop(n); await wait(.4); await eatTake(n, m, 20); overlayHook = null;
   // стопку из трёх тарелок Настя уносит домой, ставит в раковину, выходит с пустыми руками и подходит ко мне
   objective('Отнеси тарелки домой →'); await explore({ targets: ['flat'], minX: m.x + 18, maxX: 264, noJump: true, spd: 48 }); objective(null);
-  await walkTo(n, 254, 46); await goInto('stairs', n); for (const [q, v] of [[.35, .4], [.6, .3], [.95, .22]]) sfx('clunk', { v, d: q }); n.hold = null; n.under = 0; await wait(1.8); await comeOut('stairs', n);
+  await walkTo(n, 254, 46); await goInto('stairs', n); for (const [q, v] of [[.35, .4], [.6, .3], [.95, .22]]) sfx('clunk', { v, d: q }); n.hold = null; n.under = 0; await wait(1.4); n.x = 254; await comeOut('stairs', n);
   objective('Вернись к Андрею ←'); await explore({ targets: ['me'], minX: m.x + 17, maxX: 264, noJump: true, spd: 48 }); objective(null);
   await walkTo(n, m.x + 24, 40); face(n, m); await wait(.2);
   await playAs('me'); await talk([[null, 'Настя подошла и встала рядом.']]);
