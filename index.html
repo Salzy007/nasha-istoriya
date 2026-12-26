@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="version" content="26.12-2">
 <meta name="theme-color" content="#0d0b1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9493,8 +9492,8 @@ function pipeDawn(g, k) {
   const u = k * k * (3 - 2 * k), off = (1 - u) * 110; g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = u * (.96 + .04 * Math.sin(T * 2)); g.drawImage(_dawn, off, 0, W, H); g.restore();
 }
 function pipeRunGame() {
-  const LEN = 2000, GY = 132, SH = 78; // SH: мы бежим правее, позади остаётся место для чудовища
-  let px = 0, py = 0, vy = 0, dist = 0, hits = 0, stun = 0, spd = 70, over = false, tail = 0;
+  const LEN = 2000, GY = 132, SH = 90; // SH: мы бежим правее, позади остаётся место для чудовища
+  let px = 0, py = 0, vy = 0, dist = 0, hits = 0, stun = 0, spd = 45, over = false, tail = 0;
   const obs = [];
   let age = 0, lunge = 0, seen = 0, beatT = 1.5;
   for (let x = 160; x < LEN - 80; x += 70 + Math.floor(Math.random() * 60)) obs.push({ x, t: ['puddle', 'crate', 'pipe'][Math.floor(Math.random() * 3)] });
@@ -9541,7 +9540,7 @@ function pipeRunGame() {
       }
       // друзья позади
       friends.forEach((id, i) => {
-        const fxp = -2 + i * 12 - tail + 14; const bob = Math.abs(Math.sin(T * 12 + i)) * 2; const cxp = fxp + 28;
+        const fxp = -16 + i * 12.5 - tail + 14; const bob = Math.abs(Math.sin(T * 12 + i)) * 2; const cxp = fxp + 28;
         let jy = 0; for (const o of obs) { const ox = o.x - dist + 60, tt = (14 - (ox - cxp)) / 28; if (tt > 0 && tt < 1) jy = Math.max(jy, Math.sin(tt * Math.PI) * (o.t === 'puddle' ? 8 : 14)); }
         F(g, fxp + 23 + jy * .2, GY + 14, 13 - jy * .4, 1.5, 'rgba(10,4,24,.45)'); drawMan(g, LOOKS[id], jy > 0 ? 'walk1' : (Math.floor(T * 10 + i) % 2 ? 'walk1' : 'walk2'), 1, fxp + 20, GY - 12 - (jy > 0 ? jy : bob));
       });
@@ -9760,24 +9759,28 @@ function _monBake() {
 // клуб тьмы: круг с объёмом, край ступеньками
 const _monP = {};
 function _monPuff(r) { let c = _monP[r]; if (c) return c; c = document.createElement('canvas'); const n = r * 2 + 2; c.width = c.height = n; const g = c.getContext('2d'); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x - r) / r, v = (y - r) / r, d = Math.hypot(u, v) + (_rv(x / 4, y / 4, 90 + r) - .5) * .16; if (d > 1) continue; const k = 2.2 + u * 1.9 - v * 1.5 - (1 - d) * 1.2 + (_rv(x / 5, y / 5, 91) - .5) * 1.6; g.fillStyle = MON.smoke[Math.max(0, Math.min(5, Math.round(k)))]; g.fillRect(x, y, 1, 1); } return _monP[r] = c; }
-pxNightmare = function (g, front, a, lunge) {
+let _monL = null; // чудовище собирается на своём слое и проступает целиком: сквозь рукав не видно тела
+pxNightmare = function (g0, front, a, lunge) {
   if (a <= 0) return;
-  const cx = front - 46, cy = 80 + Math.sin(T * 2.1) * 3; g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = false;
+  if (!_monL) { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; _monL = c.getContext('2d'); }
+  const g = _monL; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
+  const cx = front - 46, cy = 80 + Math.sin(T * 2.1) * 3, fx = Q2(cx + 24 + lunge * 6), fy = Q2(cy - 14); g.save(); g.imageSmoothingEnabled = false;
   const puffs = (off, seed, sp) => { for (let i = 0; i < 13; i++) { const r = 18 + (i * 7 + seed) % 5 * 4, y = i * 15 - 4 + Math.sin(T * 1.6 * sp + i * 1.9 + seed) * 4, x = cx + 34 + off + Math.sin(T * 2.2 * sp + i * 2.7 + seed) * 6 - Math.abs(i - 6) * 1.2, p = _monPuff(r); g.drawImage(p, Q2(x - r / 2), Q2(y - r / 2), p.width / 2, p.height / 2); } };
   puffs(10, 3, 1); F(g, 0, 0, Math.max(0, cx + 40), H, MON.smoke[1]); puffs(2, 8, -1);
-  // рука: рукав толстовки, манжета, кисть с длинными пальцами
-  const arm = (y0, len, ph, th, dark) => {
-    const L = len + Math.sin(T * 3 + ph) * 6 + lunge * 20, S0 = cx + 30, H0 = MON.hood, up = y0 < 80, yy = u => y0 + Math.sin(u * 3.2 + T * 3.4 + ph) * 4 * u + (up ? 10 : -4) * u * u; let ex = 0, ey = 0;
-    for (const o of [1, 0]) for (let i = 0; i <= L; i += .5) { const u = i / L, y = Q2(yy(u)), cuff = u > .86, w = cuff ? th * .8 : th * (1.2 - u * .55) + Math.sin(i * .5 + ph) * .5; ex = S0 + i; ey = y;
-      if (o) { F(g, ex - .5, y - w / 2 - .5, 1.5, w + 1, HD_OUT); continue; }
-      const fold = Math.sin(i * .85 + ph * 2) > .72 ? -1 : 0; for (let j = 0; j < w; j += .5) { const v = j / w, k = (cuff ? 5 : 4.6) - v * 3.6 + fold * (v > .2 ? 1 : 0) - dark - (1 - u) * 1.6 + (cuff && i % 1.5 < .5 ? -1 : 0); F(g, ex, y - w / 2 + j, .5, .5, H0[Math.max(0, Math.min(7, Math.round(k)))]); } }
+  // рука: растёт из плеча. Круглое плечо, локоть, рукав сужается к манжете; корень двигается вместе с телом
+  const arm = (y0, len, ph, th, dark, back) => {
+    const L = len + Math.sin(T * 3 + ph) * 4 + lunge * 16, S0 = fx + (back ? 6 : 12), H0 = MON.hood, cap = back ? 0 : th * .8;
+    const yy = u => y0 + (back ? -30 * Math.pow(u, 1.25) - Math.sin(u * Math.PI) * 3 : Math.sin(Math.min(1, u * 1.15) * Math.PI) * 10 - 1 * u * u) + Math.sin(u * 2.6 + T * 3.4 + ph) * 3.5 * u * u; let ex = 0, ey = 0;
+    for (const o of [1, 0]) for (let i = 0; i <= L; i += .5) { const u = i / L, y = Q2(yy(u)), cuff = u > .87, q = cap && i < cap ? Math.sqrt(1 - (1 - (i + .8) / (cap + .8)) ** 2) : 1, w = Q2((cuff ? th * .74 : th * (1.75 - Math.min(1, u * 2.4) * .72 - u * .3) + Math.sin(i * .5 + ph) * .5) * q); ex = S0 + i; ey = y; if (w < 1) continue;
+      if (o) { if (back || i > cap) F(g, ex - .5, y - w / 2 - .5, 1.5, w + 1, HD_OUT); else F(g, ex, y + w / 2, .5, .5, H0[0]); continue; } // у плеча контура нет: рукав переходит в толстовку
+      const fold = Math.sin(i * (u < .35 ? .45 : .8) + ph * 2) > .74 ? -1 : 0; for (let j = 0; j < w; j += .5) { const v = j / w, seam = cap && i < cap && (j > w - 1.5 || i < 1), k = (cuff ? 5 : 4.7) - v * 3.4 + fold * (v > .2 ? 1 : 0) - dark - (cap ? Math.max(0, .3 - u) * 2 : (1 - u) * 1.4) + (cuff && i % 1.5 < .5 ? -1 : 0) - (seam ? 1.3 : 0); F(g, ex, y - w / 2 + j, .5, .5, H0[Math.max(0, Math.min(7, Math.round(k)))]); } }
     // кисть
     const K = MON.skin, hx = ex + 4, hy = ey, claw = .5 + Math.sin(T * 5 + ph) * .25;
     const fing = (s, d, n) => { for (const o of [1, 0]) { let x = hx + 1.5, y = hy + d * 2.2; for (let i = 0; i < n; i++) { const u = i / n, aa = d * .55 * (1 - u) + (u > .45 ? claw * (u - .3) * 1.5 : -.12) * 1; x += Math.cos(aa) * .9; y += Math.sin(aa) * .9; const w = 2.2 - u * 1.1; if (o) F(g, Q2(x - w / 2 - .5), Q2(y - w / 2 - .5), Q2(w + 1), Q2(w + 1), HD_OUT); else { F(g, Q2(x - w / 2), Q2(y - w / 2), Q2(w), Q2(w), u > .8 ? '#3a1a44' : K[Math.max(1, Math.round(4.6 - d - dark * .6 - u))]); if (u < .8) F(g, Q2(x - w / 2), Q2(y - w / 2), .5, .5, K[6]); } } } };
     fing(0, 1, 9); for (const o of [1, 0]) for (let j = -3; j <= 3; j += .5) { const w = 4 * Math.sqrt(1 - (j / 3.6) ** 2); if (o) F(g, Q2(hx - w - .5), Q2(hy + j - .5), Q2(w * 2 + 1), 1.5, HD_OUT); else F(g, Q2(hx - w), Q2(hy + j), Q2(w * 2), .5, K[Math.max(1, Math.round(5 - (j + 3) * .55 - dark * .6))]); } fing(0, .35, 14); fing(0, -.35, 15); fing(0, -1, 12);
   };
-  arm(62, 52, 0, 12, 1.3);
-  const fx = Q2(cx + 24 + lunge * 6), fy = Q2(cy - 14), c = _monBake(); g.drawImage(c, fx - 39, fy - 33, c.width / 2, c.height / 2);
+  arm(fy + 38, 55, 0, 11, 1.3, true);
+  const c = _monBake(); g.drawImage(c, fx - 39, fy - 33, c.width / 2, c.height / 2);
   // зрачки следят за нами: вишнёвый огонёк и блик
   const lx = Q2(Math.sin(T * 1.3) * .8) + 1.5, tw = Math.random() < .06 ? .5 : 0;
   for (const s of [-1, 1]) { const x = fx + s * 7.75 + lx + tw, y = fy - 2; F(g, x - 2, y - 1.5, 4, 3.5, '#c82848'); F(g, x - 1.5, y - 2, 3, 4.5, '#c82848'); F(g, x - 1, y - 1, 2, 2.5, HD_OUT); F(g, x - 1.5, y - 1.5, 1, 1, '#ffffff'); F(g, x + .5, y + 1, .5, .5, '#ffb0b8'); }
@@ -9786,11 +9789,11 @@ pxNightmare = function (g, front, a, lunge) {
   for (let x = -12.5; x <= 12.5; x += .5) { const u = x / 12.5, y = Q2(my - u * u * 7), h = Q2(open * Math.sqrt(Math.max(0, 1 - u * u)) + .5), X = fx + x, q = ((x + 40.25) % 3.5 + 3.5) % 3.5, tU = Q2(Math.min(h * .45, 2.6 - (q < .5 || q > 2.8 ? .5 : 0))), tD = Q2(Math.min(h * .35, 2.2 - (q < .5 || q > 2.8 ? .5 : 0))), gap = q < .5;
     F(g, X, y - 1, .5, h + 2, HD_OUT); F(g, X, y - .5, .5, h + 1, '#7c1c44'); F(g, X, y, .5, h, '#300a2c'); if (h > 1) { F(g, X, y, .5, tU, gap ? '#6a3a5c' : q < 1.2 ? '#fffaf0' : q < 2.6 ? '#ecdfe0' : '#b8a4bc'); F(g, X, y + h - tD, .5, tD, gap ? '#54284e' : q < 2 ? '#d8c8d4' : '#9c88a8'); } }
   for (const s of [-1, 1]) { F(g, fx + s * 13 - .25, my - 9, 1, 2.5, HD_OUT); F(g, fx + s * 13.5 - .25, my - 10, .5, 1.5, '#7c1c44'); }
-  arm(112, 58, 2.2, 13, 0);
+  arm(fy + 39, 52, 2.2, 13, 0, false);
   for (let i = 0; i < 10; i++) { const r = 18 + i % 3 * 5, p = _monPuff(r); g.drawImage(p, Q2(cx - 40 + i * 12 + Math.sin(T * 1.8 + i * 2) * 4 - r / 2), Q2(158 + Math.cos(T * 1.5 + i * 1.7) * 3 - r / 2 + (i % 2) * 7), p.width / 2, p.height / 2); }
-  g.restore();
+  g.restore(); g0.save(); g0.globalAlpha = a; g0.imageSmoothingEnabled = false; g0.drawImage(_monL.canvas, 0, 0, W, H); g0.restore();
   const beat = Math.pow(Math.max(0, Math.sin(T * 7.5)), 6);
-  const gr = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); gr.addColorStop(0, 'rgba(60,0,40,0)'); gr.addColorStop(1, `rgba(60,0,40,${(a * (.4 + beat * .25 + lunge * .2)).toFixed(2)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const gr = g0.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); gr.addColorStop(0, 'rgba(60,0,40,0)'); gr.addColorStop(1, `rgba(60,0,40,${(a * (.4 + beat * .25 + lunge * .2)).toFixed(2)})`); g0.fillStyle = gr; g0.fillRect(0, 0, W, H);
 };
 
 </script>
@@ -13525,6 +13528,7 @@ async function pipesQuest() {
   { const sc = scene, old = sc.anim; sc.anim = (g, cx, t) => { if (old) old(g, cx, t); for (const b of balloons) pxBalloonHang(g, b.x - cx, b.y, b.c, t, b.alive); }; }
   music('tense');
   await fade(0, false, 0.5);
+  if (skipTo == null) for (const f of [() => _monBake(), () => bgHD(mkHD(2, 2)[1], 'pwall', 0, 0, 400, 150, pxPipeWall), () => bgHD(mkHD(2, 2)[1], 'pfloor', 0, 0, 360, 34, pxPipeFloor), () => { for (const r of [18, 22, 23, 26, 28, 30, 34]) _monPuff(r); }]) warmQ.push(f); // погоня рисуется заранее, поэтому начинается без рывка
   await talk([[null, 'Внутри было темно, сыро и очень гулко.']]);
   objective('Иди по трубе →');
   banter([['dasha', 'Тут так гулко…', 'scared']]);
@@ -13552,9 +13556,12 @@ async function pipesQuest() {
   await talk([['Влад', 'Что-то лопнуло! Бежим!!', 'scared'], ['Даша', 'Я первая!', 'scared']]);
   closeDlg();
   overlayHook = null; flash.t = 0;
-  for (let i = 0; i < 6; i++) sndRun('wet', { d: i * .11, p: .1 * i }); await fade(1, false, 0.3);
+  // все срываются с места и убегают вправо, экран темнеет вслед за ними, и погоня открывается уже на бегу
+  for (let i = 0; i < 8; i++) sndRun('wet', { d: i * .13, p: .1 * i }); focus({ x: cam + W / 2 });
+  for (const a of actors) { a.follow = null; a.idle = false; walkTo(a, a.x + 230, 104); }
+  await wait(.75); await fade(1, false, 0.45); focus(null);
   const rp = runMini(pipeRunGame());
-  await fade(0, false, 0.3);
+  await fade(0, false, 0.5);
   const rr = await rp;
   // выскочили с другой стороны
   setScene(rich(scenePipes(), 'grey'), 150); focus({ x: 310 }); // камера стоит так, чтобы вся компания была в кадре
