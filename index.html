@@ -1244,7 +1244,7 @@ let HERO = 'me', _whoT = -9;
 const hero = () => A(HERO) || A('me');
 const nameOf = n => n === 'Я' && HERO !== 'me' ? 'Андрей' : n; // пока играем за Настю, «Я» в окне разговора называется по имени
 async function playAs(id, quiet) {
-  const was = A(HERO), a = A(id); if (HERO === id) return; if (was) was.moving = false;
+  const was = A(HERO), a = A(id); if (HERO === id) return; if (was) { was.moving = false; if (was.jT != null) { was.jT = null; was.lift = 0; } }
   HERO = id; if (a) { a.idle = false; a.follow = null; a.moving = false; } for (const k in pressed) pressed[k] = false;
   if (quiet || skipTo != null) return;
   closeDlg(); objective(null); const e = $('who'), c = e.querySelector('canvas'); drawAva(c.getContext('2d'), FACES[id], { mood: 'happy', bg: PBG[id] || '#3a3a5a' });
@@ -1623,6 +1623,7 @@ function updateActors(dt) {
         else if (r < 0.85) a.idlePose = ['stand', 'phone', 'cross'][Math.floor(Math.random() * 3)];
       }
     }
+    if (a.moving && !(a.id === HERO && (mode === 'mini' || mode === 'explore' && ex && !ex.busy && !dlg.on))) a.moving = false; // сам герой шагает, только пока им управляют
     if (a.moving) moving = true;
     a.walkT = moving ? a.walkT + dt : 0;
     if (a.emoteT > 0) { a.emoteT -= dt; if (a.emoteT <= 0) a.emote = null; }
@@ -2061,7 +2062,7 @@ function runMini(m) {
   return new Promise(r => {
     mini = m; mode = 'mini';
     let prev = AC ? curTrack : pendingTrack; if (BRISK.includes(prev)) prev = lastCalm; // после игры возвращаемся к спокойной мелодии этой сцены
-    m.done = v => { mini = null; mode = 'cut'; hud(null); if (prev !== undefined) music(prev); r(v); };
+    m.done = v => { mini = null; mode = 'cut'; hud(null); { const h = hero(); if (h) { h.moving = false; if (!h.res) h.tx = null; } } if (prev !== undefined) music(prev); r(v); };
     m.start && m.start();
   });
 }
@@ -12873,7 +12874,8 @@ async function ch3() {
   const ss = scene; ss.tl.red = true;
   banter([['nastya', 'Данила, тебе у нас нравится?'], ['brother', 'Пока да. Шумно только.']]);
   await explore({ targets: ['light'], maxX: 678 });
-  objective(null);
+  objective(null); me.dir = 1;
+  await Promise.all(['brother', 'nastya', 'danik', 'ksyusha', 'dasha', 'fedya', 'vlad', 'tema'].map((id, i) => { const a = A(id); a.follow = null; return walkTo(a, me.x - 18 * (i + 1), 80).then(() => { a.dir = 1; }); })); // у светофора все встают в ряд
   await talk([['Данила', 'Красный.'], ['Даник', 'Ждём. Тут машины носятся.']]);
   ss.tl.car = 0; sndCar(1.75, { v: 1.1 });
   await new Promise(r => { const f = dt => { ss.tl.car += dt * 0.75; if (ss.tl.car > 1.3) { ss.tl.car = null; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
