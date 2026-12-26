@@ -5495,8 +5495,8 @@ function pxTubeSide(g, x, y) {
 }
 const TUBE_GAP = 25;
 // ватрушка сверху-спереди: кольцо с дыркой, в неё садятся
-function pxTubeRing(g, x, y) {
-  F(g, x - 15, y + 5, 30, 4, 'rgba(40,50,140,.28)');
+function pxTubeRing(g, x, y, noShade) {
+  if (!noShade) F(g, x - 15, y + 5, 30, 4, 'rgba(40,50,140,.28)');
   objC('tubering', g, x - 16, y - 9, 32, 18, s => {
     for (let j = 0; j < 17; j += .5) { const w = 15.5 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 8.5) / 8.4, 2))); for (let i = -w; i < w; i += .5) { const a = Math.atan2((j - 8.5) * 1.8, i), sec = Math.floor((a + Math.PI) / (Math.PI / 4)) % 2, r = Math.hypot(i / 15.5, (j - 8.5) / 8.4), k = r > .9 ? -2 : r > .72 ? (j < 8 ? 2 : 0) : j < 8 ? 0 : 1; F(s, 16 + i, j + .5, .5, .5, sec ? '#ffd23a' : '#d8303a', k); } }
     for (let j = -3.5; j < 3.5; j += .5) { const w = 8 * Math.sqrt(Math.max(0, 1 - Math.pow(j / 3.6, 2))); F(s, 16 - w, 8 + j, w * 2, .5, j < -1.5 ? '#3a0c1c' : '#5a1424'); }
@@ -5506,7 +5506,7 @@ function pxTubeRing(g, x, y) {
 // ездок с горки: наклоняется в поворот всем телом (строки спрайта сдвигаются), подпрыгивает на кочках
 function pxSlider(g, L, x, y, o = {}) {
   const pose = (Math.floor(T * 6 + (o.ph || 0)) % 2 ? 'slide' : 'slide2') + (o.face ? '~' + o.face : ''), s = pxSprite(L, pose, o.dir || 1), hop = o.hop || 0, lean = o.lean || 0;
-  if (o.tube) pxTubeRing(g, x, y - 3 - hop); else F(g, x - 9, y - 1, 18, 3, 'rgba(40,50,140,.3)');
+  if (o.tube) pxTubeRing(g, x, y - 3 - hop, o.noShade); else if (!o.noShade) F(g, x - 9, y - 1, 18, 3, 'rgba(40,50,140,.3)');
   if (o.rot) { g.save(); g.translate(x, y - 10); g.rotate(o.rot); g.drawImage(s, -s.ax / 2, -s.fy / 2 + 10, s.width / 2, s.height / 2); g.restore(); return; }
   for (let r = 0; r < s.height; r += 2) { const dx = Q2(lean * Math.max(0, 1 - r / s.fy)); g.drawImage(s, 0, r, s.width, Math.min(2, s.height - r), Q2(x) - s.ax / 2 + dx, Q2(y) + (r - s.fy) / 2 - hop - (o.tube ? 1 : 0), s.width / 2, Math.min(2, s.height - r) / 2); }
 }
@@ -7487,11 +7487,11 @@ function pxSnowPaint(s, x0, y0, w, h, B, ph = 0) { // B: шары снизу в�
     const [bx, by, r] = B[n], u = (x - bx) / r, v = (y - by) / r; let k = 2.7 - (u * .62 + v * .78) * 2.1 + (_rv(x / 2.2 + ph * 3.1, y / 1.8 + n * 9, 61) - .5) * 1.5; if (Math.hypot(u + .42, v + .48) < .28) k += .7; if (u * .6 + v * .8 > .8) k += .8; // отсвет от сугроба
     const up = B[n + 1]; if (up && y > up[1] && Math.hypot(x - up[0] - .6, y - up[1] - 1.4) < up[2] + .4) k -= 1.7; return _rt(PX_SNOW, k); });
 }
-function pxSnowShade(g, x, y, r) { F(g, x - r - 1, y - .5, r * 2 + 4, 1.5, 'rgba(40,50,140,.3)'); F(g, x - r + 1, y + 1, r * 2, .5, 'rgba(40,50,140,.3)'); }
+function pxSnowShade(g, x, y, r) { for (const [d, w] of [[-.5, r * .8], [0, r], [.5, r + .5], [1, r * .85], [1.5, r * .5]]) F(g, Q2(x + 1 - w), y + d, Q2(w * 2), .5, 'rgba(40,50,140,.3)'); }
 function pxSnowBall(g, x, y, r, ph = 0) { r = Math.max(1, Math.round(r * 2) / 2); ph = ((Math.round(ph) % 6) + 6) % 6; objC('snb' + r + '|' + ph, g, x - r - 1, y - r - 1, r * 2 + 3, r * 2 + 3, s => pxSnowPaint(s, 0, 0, r * 2 + 2, r * 2 + 2, [[r + .75, r + .75, r]], ph)); }
 // снеговик: st 1 нижний ком, 2 ещё и средний, 3 готов. y — линия снега, на ней он и стоит
-function pxSnowman(g, x, y, st) {
-  pxSnowShade(g, x, y, 10); const B = [[16, 41, 9.5], [16, 29, 7], [16, 18.5, 5.6]].slice(0, st);
+function pxSnowman(g, x, y, st, noShade) {
+  if (!noShade) pxSnowShade(g, x, y, 10); const B = [[16, 41, 9.5], [16, 29, 7], [16, 18.5, 5.6]].slice(0, st);
   objC('smn' + st, g, x - 16, y - 49, 33, 53, s => {
     if (st > 2) for (const d of [-1, 1]) { const T0 = (a, b, c, e) => line(s, a, b, c, e, '#8a5a3c'); T0(16 + d * 6, 28, 16 + d * 13, 23); T0(16 + d * 6, 28.5, 16 + d * 13, 23.5); T0(16 + d * 10.5, 25, 16 + d * 11, 21.5); T0(16 + d * 11.5, 24, 16 + d * 14.5, 25); }
     pxSnowPaint(s, 5, 10, 23, 42, B);
@@ -9356,17 +9356,54 @@ function ballGame(full = false) {
 
 // ---------- 5. Ватрушки ----------
 // снежный склон сверху: сугробы разных оттенков, плитка 210 точек, без шва
+// снег склона: рельеф из сугробов, по нему скользит лунный свет справа сверху; по высоте плитка сходится сама с собой
+const SLED_H = 240, SLED_SNOW = ['#7f92d4', '#9aace3', '#b6c5ef', '#cdd9f8', '#e0e8fd', '#f0f4ff', '#ffffff'].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
 function pxSledSnow(s) {
-  F(s, 0, 0, W, 210, '#dfe8f6');
-  for (let i = 0; i < 150; i++) { const x = _hs(i, 1, 41) * W, y = 4 + _hs(i, 2, 41) * 200, w = 8 + _hs(i, 3, 41) * 34, n = _hs(i, 4, 41), c = n < .3 ? '#d2def4' : n < .5 ? '#e6e4f8' : n < .7 ? '#cfe4f4' : n < .85 ? '#eef0fa' : '#d8d4f0'; F(s, Q2(x), Q2(y), Q2(w), 1.5, c); F(s, Q2(x + 3), Q2(y + 1.5), Q2(w * .6), 1, c); }
-  for (let i = 0; i < 26; i++) { const y = 3 + (i * 53) % 203, X = (i * 97) % W, w = 16 + (i * 7) % 26; F(s, X, y, w, 1.5, '#ffffff'); F(s, X + 3, y + 1.5, w - 4, 1, '#c4d2f0'); }
+  const w = W * 2, h = SLED_H * 2, N = new Float32Array(w * h), sm = v => v * v * (3 - 2 * v);
+  const oct = (cx, cy, amp, k) => { const ny = Math.round(h / cy); for (let y = 0; y < h; y++) { const v = y / cy, j = Math.floor(v), fv = sm(v - j), a = j % ny, b = (j + 1) % ny; for (let i = 0; i <= w / cx; i++) { const p = lerp(_hs(i, a, k), _hs(i, b, k), fv), q = lerp(_hs(i + 1, a, k), _hs(i + 1, b, k), fv); for (let x = i * cx; x < Math.min(w, (i + 1) * cx); x++) N[y * w + x] += lerp(p, q, sm((x - i * cx) / cx)) * amp; } } };
+  oct(160, 60, 30, 201); oct(80, 32, 13, 202); oct(32, 16, 3.4, 203); oct(10, 6, .9, 204);
+  for (let y = 0; y < h; y++) { const t = y / h * 2 * Math.PI, e = Math.sin(t * 2) * 5 + Math.sin(t * 5 + 1) * 3; for (let x = 0; x < w; x++) { const d = Math.min(x, w - 1 - x), b = clamp((72 + e - d) / 40, 0, 1); N[y * w + x] += sm(b) * 20; // по краям снег наметён валом
+    for (const [x0, A1, ph] of [[210, 34, 0], [420, 26, 2]]) for (const o of [-7, 7]) { const q = Math.abs(x - x0 - Math.sin(t + ph) * A1 - o); if (q < 3) N[y * w + x] -= (3 - q) * .5; } } } // старые, уже припорошённые следы
+  const im = s.getImageData(0, 0, w, h), D = im.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = Math.min(w - 1, x + 3), Y = (y - 3 + h) % h, l = (N[y * w + x] - N[Y * w + X]) * .8 + 4.3, k = clamp(Math.floor(l + (_hs(x >> 1, y >> 1, 205) - .5) * .35), 0, 6), c = SLED_SNOW[k], i = (y * w + x) * 4;
+    D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255;
+  }
+  s.putImageData(im, 0, 0);
+  for (let i = 0; i < 46; i++) F(s, Q2(_hs(i, 1, 206) * W), Q2(_hs(i, 2, 206) * SLED_H), .5, .5, '#ffffff'); // искры на насте
+  for (let i = 0; i < 9; i++) { const x = Q2(46 + _hs(i, 1, 207) * (W - 92)), y = Q2(10 + _hs(i, 2, 207) * (SLED_H - 20)); for (let q = 0; q < 3; q++) { const d = (q - 1) * 1; for (let j = 0; j < 5 + q % 2 * 2; j++) F(s, x + q + Q2(d * j * .2), y - j * .5, .5, .5, j > 3 ? '#b98a5c' : '#7a5a58'); } F(s, x - 1, y + .5, 5, .5, '#a3b4e6'); } // сухая трава из-под снега
+}
+// мягкая тень на снегу: овал ступеньками, темнее к середине
+function sledShade(g, x, y, rx, ry, a = .3) {
+  x = Q2(x); y = Q2(y);
+  for (const [k, al] of [[1, a * .55], [.68, a * .6]]) { g.fillStyle = `rgba(52,60,160,${al.toFixed(3)})`; for (let j = -ry * k; j < ry * k; j += .5) { const w = Q2(rx * k * Math.sqrt(Math.max(0, 1 - ((j + .25) / (ry * k)) ** 2))); if (w > 0) g.fillRect(x - w, Q2(y + j), w * 2, .5); } }
+}
+// ёлка на склоне: лунная тень ложится по снегу влево вниз, у ствола намело
+const _sledFir = new Map();
+function sledFir(g, x, y, h, v) {
+  const key = h + '|' + v; let c = _sledFir.get(key);
+  if (!c) {
+    const w = 46, H1 = h + 10, q = mkHD(w, H1); pineAt(q[1], w / 2, H1 - 4, h, v);
+    const sh = mkHD(90, 40), A1 = q[0].getContext('2d').getImageData(0, 0, w * 2, H1 * 2).data, on = new Set();
+    for (let Y = 0; Y < (H1 - 4) * 2; Y++) for (let X = 0; X < w * 2; X++) if (A1[(Y * w * 2 + X) * 4 + 3] > 120) { const d = (H1 - 4) * 2 - Y; on.add(Math.round(130 + (X - w) * .9 - d * .95) + ',' + Math.round(6 + d * .27)); }
+    sh[1].fillStyle = 'rgba(52,60,160,.3)'; for (const k of on) { const [X, Y] = k.split(',').map(Number); sh[1].fillRect(X / 2, Y / 2, .5, .5); }
+    c = { q: q[0], sh: sh[0], w, H1 }; _sledFir.set(key, c);
+  }
+  return { shade: () => g.drawImage(c.sh, Q2(x) - 65, Q2(y) - 3.5, 90, 40), body: () => { g.drawImage(c.q, Q2(x) - c.w / 2, Q2(y) - c.H1 + 4, c.w, c.H1); for (let j = 0; j < 2.5; j += .5) { const W2 = Q2(6 * Math.sqrt(1 - ((2 - j) / 2.6) ** 2)); F(g, Q2(x) - W2, Q2(y) - 1.5 + j, W2 * 2, .5, j < 1 ? '#fbfdff' : j < 2 ? '#e0e8fd' : '#bac8f0'); } } };
+}
+function pineAt(g, x, y, h, v) { const o = mkHD(60, h + 10); pine(o[1], 30 + v, h + 6, h, true); outlineHD(o[0], null); g.drawImage(o[0], x - 30 - v, y - h - 6, 60, h + 10); }
+function sledRock(s) { // камень под снежной шапкой
+  for (let y = 0; y < 11; y += .5) { const u = (y - 11) / 10.5, w = 9.5 * Math.pow(Math.max(0, 1 - u * u), .42); for (let x = -w; x < w; x += .5) {
+    const X = 10 + Q2(x), n = _hs(Math.floor(X * 1.5), Math.floor(y * 1.2), 208), cap = 4.4 + Math.sin(X * 1.3) * 1 + Math.sin(X * .55 + 1) * 1.1 - Math.abs(x) * .12;
+    if (y < cap) F(s, X, y, .5, .5, y > cap - 1 ? '#bac8f0' : x > 2 || y < 1.5 ? '#ffffff' : '#e6edff');
+    else F(s, X, y, .5, .5, ['#4c4674', '#5f5a8a', '#77739f', '#938fb6'][clamp(Math.floor(1.4 + x * .16 + n * 1.3 - (y - 6) * .22), 0, 3)]);
+  } }
 }
 const NICK = { fedya: ['Федя обогнал!', 'Обошёл Федю!'], ksyusha: ['Ксюша обогнала!', 'Обошёл Ксюшу!'], danik: ['Даник обогнал!', 'Обошёл Даника!'] };
 function sledGame() {
   // вид сверху на склон, персонажи и ёлки — те же, что во всей игре
   const PY = 112; // кто ниже по склону, тот впереди
-  let boost = .5, rank = 1, x = 160, vx = 0, dist = 0, time = 35, hearts = 0, spin = 0, obs = [], spawn = 0.5, tracks = [], got = 0;
-  for (let i = 0; i < 30; i++) tracks.push({ x: 30 + Math.random() * (W - 60), y: Math.random() * H, l: 6 + Math.random() * 20 });
+  let boost = .5, rank = 1, x = 160, vx = 0, dist = 0, time = 35, hearts = 0, spin = 0, obs = [], spawn = 0.5, got = 0;
   const kids = [['fedya', 80, 0, -26, .42], ['ksyusha', 248, 2, -40, .34], ['danik', 194, 4, -14, .5]].map(([id, x, ph, rel, need]) => ({ id, x, home: x, ph, rel, need, lead: false, y: PY + rel, path: [], lean: 0, tube: id === 'fedya' })), meR = { id: HERO, x: 160, path: [], turn: 1 }; // ватрушка только у Феди
   const m = {
     rk: 'msnow', pad: 'lr', drag: true,
@@ -9390,7 +9427,6 @@ function sledGame() {
         obs.push({ t: k < 0.35 ? 'heart' : k < 0.75 ? 'tree' : k < 0.9 ? 'snowman' : 'rock', x: 36 + Math.random() * (W - 72), y: -6 });
       }
       for (const o of obs) o.y += spd * dt;
-      for (const tr of tracks) { tr.y += spd * dt; if (tr.y > H + 20) { tr.y = -30; tr.x = 30 + Math.random() * (W - 60); } }
       // гонка: у каждого свой темп. Собираю сердечки — ухожу вперёд, перестаю — меня догоняют и обгоняют
       for (const k of kids) {
         const pace = (k.need - boost) * (boost < k.need ? 30 : 44) + (spin > 0 ? 14 : 0) + Math.sin(T * .7 + k.ph * 2) * 2.5;
@@ -9418,32 +9454,50 @@ function sledGame() {
       if (time <= 0) { toast(rank === 1 ? 'Я первый внизу!' : rank === 4 ? 'Приехал последним, зато весело!' : `Приехал ${rank === 2 ? 'вторым' : 'третьим'}!`, 1.8); objective(null); m.done(hearts); }
     },
     draw(g) {
-      for (const o of [0, 210]) bgHD(g, 'sledbg', 0, Q2(dist % 210) - o, W, 210, pxSledSnow);
-      for (const tr of tracks) { F(g, tr.x, tr.y, 1.5, tr.l, '#b8c6e8'); F(g, tr.x + 6, tr.y + 2, 1.5, tr.l, '#b8c6e8'); }
-      // борозды тянутся вверх по склону точно по пройденному пути
-      for (const [r, py] of [...kids.map(k => [k, k.y]), [meR, PY]]) { const w = r.tube ? 9 : 5.5, D = dist + (r.rel || 0); for (let i = 1; i < r.path.length; i++) { const a = r.path[i - 1], b = r.path[i], Y0 = py - (D - a.d), n = Math.max(1, Math.ceil((b.d - a.d) * 2)); if (Y0 < -6 || Y0 > H) continue; for (let q = 0; q < n; q++) { const X = a.x + (b.x - a.x) * q / n, Y = Y0 + q * .5; for (const d of [-w, w - 2.5]) { F(g, X + d, Y, 2.5, .5, '#b4c2e6'); F(g, X + d + (d < 0 ? -.5 : 2.5), Y, .5, .5, '#ffffff'); } } } }
+      for (const o of [0, SLED_H]) bgHD(g, 'sledslope', 0, Q2(dist % SLED_H) - o, W, SLED_H, pxSledSnow);
+      // жёлоб в снегу тянется вверх по склону точно по пройденному пути: сглаженная линия, тёмная стенка, светлый валик
+      for (const [r, py] of [...kids.map(k => [k, k.y]), [meR, PY]]) {
+        const P = r.path, n = P.length, D = dist + (r.rel || 0); if (n < 4) continue; const w0 = r.tube ? 9 : 5;
+        const sx = P.map((p, i) => { const q = Math.min(6, i, n - 1 - i); let v = 0; for (let j = -q; j <= q; j++) v += P[i + j].x; return v / (q * 2 + 1); });
+        let i = n - 1;
+        for (let Y = Math.min(H, Q2(py - 1)); Y > -1; Y -= .5) {
+          const d = D - (py - Y); while (i > 0 && P[i].d > d) i--; if (P[i].d > d) break; const b = Math.min(n - 1, i + 1), u = b === i ? 0 : clamp((d - P[i].d) / (P[b].d - P[i].d), 0, 1), X = Q2(lerp(sx[i], sx[b], u)), w = Q2(w0 * Math.min(1, .25 + (d - P[0].d) / 26)), q = Math.round(d * 2), e = _hs(q >> 1, 3, 209) < .4 ? .5 : 0, e2 = _hs(q >> 1, 4, 209) < .4 ? .5 : 0;
+          F(g, X - w - 1 - e, Y, 1 + e, .5, '#fbfdff'); F(g, X + w + e2, Y, 1.5, .5, '#ffffff');
+          F(g, X - w, Y, w * 2, .5, '#cdd8f7'); F(g, X + w - 1 - e2, Y, 1 + e2 * 2, .5, '#92a4dd'); F(g, X + w - 2.5, Y, 1.5, .5, '#b1c0ec'); F(g, X - w, Y, 1, .5, '#dfe7fc');
+          if (q % 9 < 2) F(g, X - w + 1 + _hs(q, 5, 209) * w, Y, 2, .5, '#d9e2fb');
+        }
+      }
       const list = [];
       // ёлки по краям склона
-      for (let i = 0; i < 9; i++) for (const side of [0, 1]) { const y = ((i * 34 + side * 17 + dist) % 306) - 20; list.push({ y, f: () => objC('sledside' + (i % 3), g, (side ? W - 14 - (i % 3) * 3 : 14 + (i % 3) * 3) - 18, y - 42, 36, 46, s => pine(s, 17, 43, 34 + (i % 3) * 4, true)) }); }
-      for (const o of obs) list.push({ y: o.y, f: () => {
-        const X = o.x, y = o.y;
-        if (o.t === 'heart') { heartPix(g, X - 4, y - 12 + Math.sin(T * 5 + X) * 1.5, '#ff4d6d', 2); F(g, X - 5, y + 2, 10, 2, 'rgba(40,50,140,.2)'); return; }
-        F(g, X - 9, y - 1, 19, 3, 'rgba(40,50,140,.25)');
-        if (o.t === 'tree') objC('sledtree', g, X - 16, y - 33, 32, 36, s => pine(s, 15, 33, 27, true));
-        else if (o.t === 'snowman') pxSnowman(g, Q2(X), Q2(y), 3);
-        else objC('sledrock', g, X - 9, y - 10, 19, 12, s => { for (let i = 0; i < 10; i += .5) { const w = 8 * Math.sqrt(Math.max(0, 1 - Math.pow((9 - i) / 9, 2))); F(s, 9 - w, 1 + i, w * 2, .5, '#8a88a4', i < 3 ? 1 : i > 7 ? -2 : 0); } BV(s, 5, 1, 8, 2.5, '#f4f8ff'); });
-      } });
+      for (let i = 0; i < 12; i++) for (const side of [0, 1]) { const n = _hs(i, side, 210), y = ((i * 26 + side * 13 + n * 8 + dist) % 312) - 34, x0 = (i % 2 ? -3 : 10) + _hs(i, side, 211) * 6, f = sledFir(g, side ? W - x0 : x0, y, [34, 42, 38, 30][(i + side) % 4], (i * 3 + side) % 5); if (y < H + 50) { f.shade(); list.push({ y: y - (i % 2 ? 3 : 0), f: f.body }); } }
+      for (const o of obs) { const X = o.x, y = o.y; // тени лежат на снегу под всеми
+        if (o.t === 'tree') { const f = sledFir(g, X, y, 27, 7); f.shade(); list.push({ y, f: f.body }); continue; }
+        if (o.t === 'heart') { const u = Math.sin(T * 5 + X) * .5 + .5; sledShade(g, X, y + 3, 5 - u, 1.8 - u * .4, .26); }
+        else sledShade(g, X - 4, y + 1.5, o.t === 'snowman' ? 14 : 12, o.t === 'snowman' ? 4 : 3.5, .34);
+        list.push({ y, f: () => {
+          if (o.t === 'heart') heartPix(g, X - 4, y - 12 + Math.sin(T * 5 + X) * 1.5, '#ff4d6d', 2);
+          else if (o.t === 'snowman') pxSnowman(g, Q2(X), Q2(y), 3, true);
+          else { objC('sledstone', g, X - 10, y - 10, 20, 12, sledRock); for (let i = 0; i < 9; i++) F(g, Q2(X - 10 + i * 2.2), Q2(y + .5 - _hs(i, 6, 212) * 1.5), 3, 1.5, i % 3 ? '#fbfdff' : '#d9e2fb'); }
+        } });
+      }
       const rider = (r, py, o) => {
-        const turn = Math.abs(o.lean) / 5;
-        for (let k = 0; k < 10; k++) { const u = (T * 2.6 + _hs(k, 5)) % 1, d = k % 2 ? 1 : -1, big = d * o.lean < 0 ? 1 + turn * 1.6 : 1, sz = (2.5 - u * 2) * Math.min(1.4, big); F(g, r.x + d * (7 + u * (5 + _hs(k, 6) * 5) * big), py - 2 - u * 9 + u * u * 8 * _hs(k, 7), sz, sz, '#ffffff'); }
-        pxSlider(g, winterLook(r.id), r.x, py, Object.assign({ tube: r.tube }, o));
+        const turn = Math.abs(o.lean) / 5, c0 = r.tube ? 13 : 7;
+        sledShade(g, r.x - 3, py + (r.tube ? 2 : 1.5), r.tube ? 17 : 11, r.tube ? 5 : 3.5, .34);
+        // снежная пыль из-под саней: веером назад и вбок, на повороте гуще с внешней стороны
+        for (let k = 0; k < 26; k++) { const u = (T * (1.7 + _hs(k, 8) * .9) + _hs(k, 5)) % 1, d = k % 2 ? 1 : -1, big = d * o.lean < 0 ? 1 + turn * 1.5 : 1 - turn * .4, z = (1 - u * .8) * (1.1 + _hs(k, 9) * 1.1) * Math.min(1.35, big), X = r.x + d * (c0 + u * (5 + _hs(k, 6) * 11) * big), Y = py + 1 - Math.sin(u * 2.6) * (4 + _hs(k, 7) * 8) * big - u * 8; g.globalAlpha = clamp(1.25 - u, 0, 1);
+          if (z > 1.2) { F(g, X - .5, Y, 2, 1, '#ffffff'); F(g, X, Y - .5, 1, 2, '#ffffff'); F(g, X - .5, Y + 1, 2, .5, '#9fb0e4'); } else F(g, X, Y, z > .7 ? 1 : .5, z > .7 ? 1 : .5, '#ffffff'); }
+        g.globalAlpha = 1;
+        pxSlider(g, winterLook(r.id), r.x, py, Object.assign({ tube: r.tube, noShade: true }, o));
       };
       for (const k of kids) list.push({ y: k.y, f: () => rider(k, k.y, { dir: k.x < 160 ? 1 : -1, ph: k.ph, lean: k.lean || 0, face: Math.sin(T * 1.1 + k.ph) > .5 ? 'l' : '', hop: Math.max(0, Math.sin(T * 5 + k.ph) - .7) * 4 }) });
-      if (boost > .55) for (let i = 0; i < 9; i++) { const u = (T * 3 + _hs(i, 9)) % 1; g.fillStyle = `rgba(255,190,214,${((1 - u) * (boost - .45) * 1.1).toFixed(2)})`; g.fillRect(Q2(x - 12 + _hs(i, 4) * 24), Q2(PY - 8 - u * 34), 1, 6); } // разгон
+      if (boost > .55) for (let i = 0; i < 9; i++) { const u = (T * 3 + _hs(i, 9)) % 1; g.fillStyle = `rgba(255,255,255,${((1 - u) * (boost - .45) * 1.3).toFixed(2)})`; const X = Q2(x - 13 + _hs(i, 4) * 26), Y = Q2(PY - 10 - u * 40); g.fillRect(X, Y, .5, 9); g.fillRect(X, Y + 5, 1, 3); } // разгон
       list.push({ y: PY, f: () => { rider(meR, PY, { dir: vx < -8 ? -1 : 1, lean: clamp(vx / 22, -5, 5), face: spin > 0 ? 'o' : got > 0 ? 'l' : '', rot: spin > 0 ? (.9 - spin) / .9 * Math.PI * 2 * meR.turn : 0, hop: spin > 0 ? Math.sin(spin / .9 * Math.PI) * 6 : Math.max(0, Math.sin(T * 5) - .75) * 5 }); if (got > 0) heartPix(g, x - 2, PY - 34 - (.4 - got) * 20, '#ff8aa8', 1); } });
       list.sort((a, b) => a.y - b.y).forEach(o => o.f());
-      { const l = _richLight({ w: W, ground: 170 }, RICH.msnow); g.save(); g.fillStyle = 'rgba(28,30,110,.24)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'multiply'; g.drawImage(l.M, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(l.A, 0, 0); g.restore(); }
-      for (let i = 0; i < 40; i++) { const X = (i * 53 + Math.sin(T + i) * 6 + W) % W, Y = (i * 29 + T * (14 + i % 5 * 6)) % H; F(g, X, Y, i % 4 ? 1 : 1.5, i % 4 ? 1 : 1.5, '#ffffff'); }
+      { // лунная ночь: луна справа сверху, к левому нижнему углу синее
+        if (!m.sh) { const c = m.sh = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const k = clamp(Math.hypot((x - 215) / 1.25, y - 50) / 190, 0, 1), z = Math.floor(k * 14) / 14; q.fillStyle = `rgb(${Math.round(250 - z * 128)},${Math.round(250 - z * 112)},${Math.round(255 - z * 38)})`; q.fillRect(x, y, 2, 2); } }
+        g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(m.sh, 0, 0, W, H); g.restore();
+      }
+      for (let i = 0; i < 46; i++) { const X = Q2((i * 53 + Math.sin(T * (.6 + i % 3 * .2) + i) * 9 + W) % W), Y = Q2((i * 29 + T * (14 + i % 5 * 6)) % H), b = i % 6 === 0; g.globalAlpha = .55 + i % 4 * .15; F(g, X, Y, b ? 1 : i % 2 ? 1 : .5, b ? 1 : i % 2 ? 1 : .5, '#ffffff'); if (b) { F(g, X - .5, Y + .25, 2, .5, '#ffffff'); F(g, X + .25, Y - .5, .5, 2, '#ffffff'); } } g.globalAlpha = 1;
     },
   };
   return m;
