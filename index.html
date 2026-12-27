@@ -1425,7 +1425,7 @@ function drawPortraitNow() {
   const box = $('dlg'), pt = dlg.pt;
   if (!pt || !box.classList.contains('hasp')) return;
   const cv = box.querySelector('.pt');
-  const talking = (dlg.on ? !dlg.choices : box.classList.contains('bk')) && dlg.speaker && dlg.shown < dlg.full.length; // и в обычном диалоге, и в репликах на ходу
+  const talking = (dlg.on ? !dlg.choices : box.classList.contains('bk')) && dlg.speaker && (dlg.shown < dlg.full.length || !dlg.on && dlg.said); // и в обычном диалоге, и в репликах на ходу
   const talk = talking ? [1, 2, 1, 0, 2, 1][Math.floor(T * 11) % 6] : 0;
   const blink = (Math.floor(T * 10) % 34) === 0;
   if (typeof FACES !== 'undefined' && FACES[pt.id]) {
@@ -1728,7 +1728,7 @@ async function comeOut(name, a) {
 // ---------- разговоры на ходу: реплики-облачка над головами, ходьбу не останавливают ----------
 let bark = null; // {lines, i, t, wait, sc}
 function hideBark() { const box = $('dlg'); if (!box.classList.contains('bk')) return; box.classList.remove('bk'); if (!dlg.on) box.classList.remove('on'); }
-function banter(lines) { hideBark(); bark = { lines, i: 0, t: 0, wait: 0.3, sc: scene }; }
+function banter(lines) { hideBark(); if (typeof warmBanter === 'function') warmBanter(lines); bark = { lines, i: 0, t: 0, wait: 0.3, sc: scene }; }
 function updateBanter(dt) {
   if (bark && (bark.sc !== scene || bark.i >= bark.lines.length)) bark = null;
   if (!bark || mode !== 'explore' || dlg.on || !ex || ex.busy) { // прервали: реплику, которая уже прозвучала, второй раз не показываем
@@ -1746,7 +1746,7 @@ function updateBanter(dt) {
     box.querySelector('.ch').innerHTML = ''; box.querySelector('.more').style.visibility = 'hidden';
     Object.assign(dlg, { full: text, shown: 0, speaker: id }); box.classList.add('on', 'bk'); sfx('blip');
   }
-  bark.t += dt;
+  bark.t += dt; dlg.said = bark.t < Math.min(.5 + text.length * .045, 1 + text.length * .03); // рот двигается столько, сколько фразу говорят вслух, а не только пока печатаются буквы
   dlg.shown = Math.min(text.length, bark.t * 42);
   box.querySelector('.tx').textContent = text.slice(0, Math.floor(dlg.shown));
   drawPortraitNow();
@@ -5286,7 +5286,8 @@ function pxMood(emo, fc, o) {
   if (!mouth) return;
   // рот чуть ближе к середине лица, чтобы улыбка не упиралась в дальнюю щёку
   const c = mx - 1, K = '#5a1c2c', L = '#a24450', S = '#d9947e', R = '#e07a80', P = (x, y, col, w = 1) => { for (let i = 0; i < w; i++) if (skin(x + i, y)) dot(x + i, y, col); };
-  if (emo === 'laugh' || (emo === 'happy' && fc)) { P(c - 2, my, K, 5); P(c - 1, my, '#ffffff', 3); P(c - 1, my + 1, K, 3); P(c, my + 1, R); }
+  if (o.step && fc && !/^(laugh|happy)$/.test(emo)) { P(c - 1, my - 1, K, 3); P(c - 1, my, K, 4); P(c - 1, my + 1, K, 3); P(c, my + 1, R, 2); P(c, my - 1, '#ffffff', 2); } // на ходу рот крупнее
+  else if (emo === 'laugh' || (emo === 'happy' && fc)) { P(c - 2, my, K, 5); P(c - 1, my, '#ffffff', 3); P(c - 1, my + 1, K, 3); P(c, my + 1, R); }
   else if (emo === 'happy') { P(c - 2, my, L); P(c + 2, my, L); P(c - 1, my + 1, L, 3); }
   else if (emo === 'love') { P(c - 2, my - 1, '#c8707a'); P(c + 2, my - 1, '#c8707a'); P(c - 1, my, '#c8404e', 3); }
   else if (emo === 'smirk') { if (fc) { P(c - 1, my, K, 3); P(c, my + 1, K, 2); P(c + 2, my - 1, S); } else { P(c - 1, my + 1, S); P(c, my + 1, L, 2); P(c + 2, my, L); } }
@@ -5306,8 +5307,8 @@ const PX_PACK = { side: ['....oooooo', '..oo999888', '.o99888888', 'o998888888',
 // главный рисовальщик: возвращает холст 34x(50+запас); .ax — центр тела, .fy — строка подошв
 function pxSprite(L, pose, dir) {
   const key = [L.id, pose, dir, L.hat || '', L.scarf || '', L.top, L.pants, L.jacket || ''].join('|'); let c = _pxC.get(key); if (c) return c;
-  // за кадр собирается не больше одного нового выражения лица: остальные пару кадров показывают ту же позу со спокойным лицом
-  if (pxLive && pxBuilt && pose.includes('~')) { const b = _pxC.get([L.id, pose.split('~')[0], dir, L.hat || '', L.scarf || '', L.top, L.pants, L.jacket || ''].join('|')); if (b) { if (warmQ.length < 200) warmQ.unshift([L, pose, dir]); return b; } }
+  // за кадр собирается не больше одного нового выражения лица: остальные пару кадров показывают ту же позу со спокойным лицом; открытый рот говорящего не ждёт, иначе на ходу он не успевает появиться
+  if (pxLive && (pxBuilt > 2 || pxBuilt && !/^[^~]*~o/.test(pose)) && pose.includes('~')) { const b = _pxC.get([L.id, pose.split('~')[0], dir, L.hat || '', L.scarf || '', L.top, L.pants, L.jacket || ''].join('|')); if (b) { if (warmQ.length < 200) warmQ.unshift([L, pose, dir]); return b; } }
   pxBuilt++;
   if (dir < 0) { c = hdFlip(pxSprite(L, pose, 1)); _pxC.set(key, c); return c; }
   const [pz, fc, emo, bw] = pose.split('~'); // третья часть — настроение реплики, четвёртая (B) — идёт или стоит спиной к нам
@@ -5416,13 +5417,14 @@ function pxSprite(L, pose, dir) {
       for (let y = Y(EY + 3); y < Y(EY + 9) && y < HH; y++) for (let x = 0; x < WW; x++) if (Lg[y] && Lg[y][x] === 'm') { if (my < 0) my = y; if (y === my) { mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); } }
       if (my >= 0) {
         const cxm = Math.round((mx0 + mx1) / 2), K = '#5a1c2c';
-        if (fc === 'o') { dot(cxm - 1, my, K, 3); dot(cxm, my + 1, K, 2); dot(cxm, my + 1, '#d86a72'); }
+        if (fc === 'o' && /^[wsryn]\d$/.test(pose)) { const c = cxm - 1, P = (x, y, col, w) => { for (let i = 0; i < w; i++) if (/[sSbnm]/.test((Lg[y] || [])[x + i] || '')) dot(x + i, y, col); }; P(c - 1, my - 1, K, 3); P(c - 1, my, K, 4); P(c - 1, my + 1, K, 3); P(c, my + 1, '#e07a80', 2); P(c, my - 1, '#ffffff', 2); } // на ходу голова качается, поэтому рот крупнее и дальше от контура
+        else if (fc === 'o') { dot(cxm - 1, my, K, 3); dot(cxm, my + 1, K, 2); dot(cxm, my + 1, '#d86a72'); }
         else if (fc === 'y') { dot(cxm - 1, my - 1, K, 4, 3); dot(cxm, my + 2, K, 2); dot(cxm, my + 1, '#d86a72', 2); }
         else if (fc === 'c') { dot(cxm - 1, my, K, 3, 2); }
         else if (fc === 'l') { dot(cxm - 2, my, K, 5); dot(cxm - 1, my + 1, K, 3); dot(cxm, my + 1, '#d86a72'); dot(cxm - 1, my, '#ffffff', 3); }
       }
     }
-    if (emo && emo !== 'calm') pxMood(emo, fc, { g, c, closed, dot, X, Y, EY, eyes2, HH, WW, Lg, sk: _pxRich(M.skin, 0), br: _hexHsl(M.hair)[2] > .5 ? '#a8703c' : _pxRich(M.hair, -3), M: FIX.m, fem });
+    if (emo && emo !== 'calm') pxMood(emo, fc, { step: /^[wsryn]\d$/.test(pose), g, c, closed, dot, X, Y, EY, eyes2, HH, WW, Lg, sk: _pxRich(M.skin, 0), br: _hexHsl(M.hair)[2] > .5 ? '#a8703c' : _pxRich(M.hair, -3), M: FIX.m, fem });
     if (down) { dot(X(18), Y(21), '#a85a52', 3); dot(X(17), Y(22), '#a85a52'); }
     if (L.glasses) for (const ex of eyesX) { const G = '#3a3a52', gx = X(ex) - 1, gy = Y(EY) - 1; dot(gx, gy, G, 6); dot(gx, gy + 6, G, 6); dot(gx, gy, G, 1, 7); dot(gx + 5, gy, G, 1, 7); dot(gx + 1, gy + 1, 'rgba(190,225,255,.35)', 4, 5); dot(gx + 4, gy + 1, '#ffffff'); if (ex === eyesX[0]) { dot(gx + 6, gy + 2, G, eyesX[1] - ex - 6); dot(gx - 4, gy + 2, G, 4); } }
     if (base === 'granny') { dot(X(eyesX[0]), Y(EY + 5), '#c88a78', 3); dot(X(eyesX[1]), Y(EY + 5), '#c88a78', 3); }
@@ -7699,7 +7701,7 @@ function pxJeffBig(g, x, y) { // крупный план 112x118
 let pxQ = null, pxQNext = 6; // одна приколюха за раз на всю сцену
 const PX_QUIRK = { yawn: 1.9, sneeze: 1.5, laugh: 1.3, hiccup: 1.0, whistle: 2.0, look: 1.8, shiver: 1.5 };
 const pxId = a => a.id || (a.look && a.look.id ? String(a.look.id).split('_')[0] : ''); // у людей в лифте и тамбуре нет своего id
-function pxTalking(a) { return !!dlg.speaker && dlg.speaker === pxId(a) && dlg.shown < dlg.full.length && (dlg.on || $('dlg').classList.contains('bk')); }
+function pxTalking(a) { return !!dlg.speaker && dlg.speaker === pxId(a) && (dlg.on ? dlg.shown < dlg.full.length : $('dlg').classList.contains('bk') && (dlg.said || dlg.shown < dlg.full.length)); }
 function pxSerious() { const t = (AC ? curTrack : pendingTrack) || ''; return t === 'sad' || t === 'tense' || t === 'love'; }
 function pxQuirkFree(a) { return !a.hidden && !a.scale && !a.draw && a.pose === 'stand' && !a.isMoving && a.tx == null && !a.gest && !a.hold && !a.bag && !a.emote && a.alpha == null && !a.noShadow && dlg.speaker !== a.id && a.id !== 'cashier'; }
 frameHooks.add(() => {
@@ -11067,6 +11069,12 @@ function warmTalk(lines) {
     if (s) { const base = s.pose === 'stand' ? 'stand' : /^(sit|sad|cross|phone)$/.test(s.pose) ? s.pose : null; if (base) warm(s.look, [base + '~o' + E, base + T0], [s.dir]);
       if (base === 'stand' && (tr !== 'sad' || m === 'scared')) { const n = pxaPick(id, l[1], m); if (n) { const N = Math.min(PXA_K[n].f.length, 4); for (let f = 0; f < N; f++) warm(s.look, ['g' + n + (s.carry ? 'Y' : '') + f + '~o' + E, 'g' + n + (s.carry ? 'Y' : '') + f + T0], [s.dir]); } } }
     if (m) for (const a of vis) if (a !== s && a.pose === 'stand') { const r = PX_ECHO[m], e = r ? r[Math.floor(_hs(a.id ? a.id.length * 7 + a.id.charCodeAt(0) : 0, l[1].length) * 3)] : ''; if (e) warm(a.look, ['stand~~' + e], [a.dir]); } }
+}
+// реплики на ходу: у каждого кадра шага и бега своё лицо, поэтому рты собираются, как только разговор начался
+function warmBanter(lines) {
+  if (skipTo != null || !scene) return; const Q = [], n = warmQ.length;
+  for (const [id, text, md] of lines) { const a = A(id); if (!a || !a.look || !a.look.top || a.draw) continue; let m = md || moodOf(text) || ''; if (m === 'calm') m = ''; const E = m ? '~' + m : '', hd = pxHold(a), h = hd ? '+' + hd + (a.holdUp ? '+up' : '') : '', steps = a.carry ? WALK8.map(s => 'y' + s[1]) : [...WALK8, ...RUN8]; for (const s of ['stand', ...steps]) warm(a.look, E ? [s + h + '~o' + E, s + h + '~' + E] : [s + h + '~o']); }
+  Q.push(...warmQ.splice(n)); warmQ.unshift(...Q);
 }
 // серый бетон и металл в подъезде остаются серыми и под закатом: свет ложится сверху, поэтому его рыжину заранее вычитаем из цвета
 rich = (old => function (sc, kind) {
