@@ -8172,9 +8172,9 @@ sceneTitle = function () {
 // пара на лавочке: те же цветные мазки и ночной свет, что и на героях в игре
 let _bpC = null;
 drawBackPair = (old => function (g, cx, base, s, t) {
-  if (!_bpC) { const [c, q] = mkHD(130, 110), h0 = heartPix; try { heartPix = () => { }; old(q, 65, 104, s, 0); } finally { heartPix = h0; } _bpC = _richSprite(_richTex(c, Object.assign({}, RICH.menu, { tex: .35 })), RICH.menu); }
+  if (!_bpC) { const [c, q] = mkHD(130, 110), h0 = heartPix, h1 = cnHeart; try { heartPix = cnHeart = () => { }; old(q, 65, 104, s, 0); } finally { heartPix = h0; cnHeart = h1; } _bpC = _richSprite(_richTex(c, Object.assign({}, RICH.menu, { tex: .35 })), RICH.menu); }
   g.drawImage(_bpC, cx - 65, base - 104, 130, 110);
-  cnHeart(g, cx + 29, base - 46 + Math.round(Math.sin(t * 2.5) * 4) / 2, 6); // рядом с нами, ниже кнопок: меню его не закрывает
+  cnHeart(g, cx, base - 80 + Math.round(Math.sin(t * 2.5) * 4) / 2, 6); // одно сердечко летает над нами, ниже кнопок: меню его не закрывает
 })(drawBackPair);
 // таблички кнопок: доски с обводкой, как лавочка; выбранная горит тёплым деревом
 { const plank = (c, line, lit) => { const [cv, g] = mkHD(48, 16); F(g, 1, 0, 46, 16, HD_OUT); F(g, 0, 1, 48, 14, HD_OUT); BV(g, 1, 1, 46, 14, c); F(g, 1.5, 1.5, 45, 1, c, 3); F(g, 1.5, 13, 45, 1.5, c, -2);
