@@ -7740,7 +7740,7 @@ function pxMoodMark(g, m, x, y) { // маленький знак у головы
 }
 drawActor = function (g, a, cx) {
   const q = pxQ && pxQ.a === a ? pxQ : null, talking = mode !== 'mini' && pxTalking(a);
-  const emo = q ? '' : pxEmo(a), me1 = emo && dlg.speaker === pxId(a); a._f = '';
+  const emo = q ? '' : pxEmo(a), me1 = emo && dlg.speaker === pxId(a); a._f = a.mouth ? '~' + a.mouth : ''; // mouth: говорит в мини-игре
   if (!q && !talking && !emo) return _pxDrawActor(g, a, cx);
   let p = poseOf(a); if (p === 'stand' && !a.bag && (emo === 'scared' || q && q.kind === 'shiver')) { const n = emo ? 'scared' : 'cold', K = PXA_K[n]; p = 'g' + n + (a.carry ? 'Y' : '') + Math.floor((T + a.x) / K.s) % K.f.length; } // испугались и те, кто рядом
   if (!a.draw && !a.scale && (a.gest || a.tube || p === 'hang') && /^(stand|walk1|walk2|n\d|blink|sit|hang)$/.test(p)) { a._f = '~' + (talking && Math.floor(T * 9) % 2 === 0 ? 'o' : '') + (emo ? '~' + emo : ''); _pxDrawActor(g, a, cx); a._f = ''; return; }
@@ -9274,8 +9274,9 @@ function ballGame(full = false) {
   me.x = me.home = full ? 92 : 80;
   const NM = new Map();
   const ours = [me], theirs = [];
-  for (const [id, x] of ourIds) { const p = mkP(id === 'brother' ? LOOKS.brother_np : LOOKS[id], x, -1); NM.set(p, NAMES[id]); ours.push(p); }
-  for (const [id, x] of theirIds) { const p = mkP(LOOKS[id], x, 1); NM.set(p, NAMES[id]); theirs.push(p); }
+  for (const [id, x] of ourIds) { const p = mkP(id === 'brother' ? LOOKS.brother_np : LOOKS[id], x, -1); p.who = id; NM.set(p, NAMES[id]); ours.push(p); }
+  for (const [id, x] of theirIds) { const p = mkP(LOOKS[id], x, 1); p.who = id; NM.set(p, NAMES[id]); theirs.push(p); }
+  me.who = her ? 'nastya' : 'me';
   const all = ours.concat(theirs);
   const helpers = ours.filter(p => p !== me);
   let ball = null, wait_ = 1.2, sOur = 0, sTheir = 0, myCatch = 0, msgT = 0, msg = '', serve = theirs[1], endT = 0, done = false, hold = null, drop = null;
@@ -9289,8 +9290,39 @@ function ballGame(full = false) {
   const take = (p, at) => { p.dir = face_(p); p.isMoving = false; const b = ballAt(p, 'bcat', 2); hold = at ? { p, t: 0, off: [at[0] - b[0], at[1] - b[1]] } : { p, t: SERVE }; };
   const WIN = 7;
   const say = (s, t = 0.9) => toast(s, t);
+  // реплики на площадке: короткое облачко над игроком, игру не останавливает; одна за раз и без повторов подряд
+  const girl = p => /^(nastya|ksyusha|dasha)$/.test(p.who), MY = NAMES[me.who], LINES = {
+    start: () => ['Погнали!', 'Ну, держитесь!', 'Сейчас мы вам покажем!'],
+    take: () => ['Есть!', 'Держу!', 'Мой!', 'Лови обратно!', 'Ха, легко!', 'А вот так?'],
+    mine: () => [`${MY}, твой!`, `${MY}, лови!`, 'Беги, беги!'],
+    good: () => [`Красиво, ${MY}!`, 'Вот это да!', 'Так держать!', 'Супер!'],
+    oops: p => girl(p) ? ['Ой, упустила!', 'Да блин!', 'Чуть-чуть не достала!', 'Солнце в глаза!'] : ['Ой, упустил!', 'Да блин!', 'Чуть-чуть не достал!', 'Солнце в глаза!'],
+    calm: () => ['Ничего, отыграемся!', 'Не страшно!', 'Бывает, играем!'],
+    glad: () => ['Очко наше!', 'Ура!', 'Так их!', 'Ещё одно!'],
+    last: () => ['Последнее очко!', 'Собрались!', 'Ещё чуть-чуть!'],
+    win: () => ['Победа!', 'Мы сделали это!'],
+  }, said = {};
+  let bub = null, quiet = 0, pass = 0; // bub: {p, s, t, d}; pass — сколько раз мяч перелетел сетку в розыгрыше: чем дольше, тем чаще ошибаются
+  const pick = L => L[Math.floor(Math.random() * L.length)];
+  function shout(p, kind, force) {
+    if (!p || !force && (bub || quiet > 0)) return; const L = LINES[kind](p), was = said[kind] || (said[kind] = []); let F = L.filter(q => !was.includes(q)); if (!F.length) { F = L.filter(q => q !== was[was.length - 1]); was.length = 0; }
+    const q = pick(F); was.push(q); bub = { p, s: q, t: 0, d: 1.1 + q.length * .045 }; quiet = 1.1;
+  }
+  function afterPoint(c) { // после очка всегда кто-нибудь отзывается
+    const we = c.side > 0, won = we ? helpers : theirs, lost = (we ? theirs : helpers).filter(q => q !== c), u = Math.random();
+    if (sOur >= WIN || sTheir >= WIN) shout(pick(won), 'win', true);
+    else if (Math.max(sOur, sTheir) === WIN - 1 && u < .5) shout(pick(sOur > sTheir ? helpers : theirs), 'last', true);
+    else if (c !== me && u < .55) shout(c, 'oops', true); else if (u < .78) shout(pick(lost), 'calm', true); else shout(pick(won), 'glad', true);
+  }
+  function drawBub(g) {
+    const { p, s, t, d } = bub, w = textW(s) + 8, h = 13, k = Math.min(1, t / .1, (d - t) / .1); if (k <= 0) return;
+    const x = Q2(clamp(p.x - w / 2, 3, W - w - 3)), tx = clamp(p.x, x + 6, x + w - 6), up = ball && ball.catcher === me && ball.tx > x - 10 && ball.tx < x + w + 10 ? 15 : 0, y = Q2(GROUND - 49 - up + (1 - k) * 3); // стрелку над меткой не закрываем
+    g.globalAlpha = k; F(g, x - .5, y - 1, w + 1, h + 2, HD_OUT); F(g, x - 1, y - .5, w + 2, h + 1, HD_OUT); F(g, x, y, w, h, '#fff8ec'); F(g, x, y + h - 1, w, 1, '#ecd6d0');
+    for (let i = 0; i < 4; i += .5) { F(g, tx - 3.5 + i * .75, y + h + i, 7 - i * 1.5, 1, HD_OUT); if (i < 3) F(g, tx - 2.5 + i * .75, y + h - .5 + i, 5 - i * 1.5, .5, '#fff8ec'); }
+    text(g, s, x + 4, y + 9.5, '#2a1a34'); g.globalAlpha = 1;
+  }
   function throwFrom(p) {
-    const toOurs = p.side > 0, team = toOurs ? ours : theirs;
+    pass++; const toOurs = p.side > 0, team = toOurs ? ours : theirs;
     let catcher, tx;
     if (toOurs && Math.random() < 0.55) { catcher = me; tx = 18 + Math.random() * 130; }
     else {
@@ -9303,6 +9335,7 @@ function ballGame(full = false) {
     ball = { sx: hx, sy: hy, tx, ty: GROUND - 13, t: 0, dur: 1.35 - rally + Math.random() * 0.25, h: 55 + Math.random() * 25, catcher, from: p };
     p.follow = FOLLOW; p.tx = null; sfx('ballhit', { p: (p.x - 160) / 160 }); sfx('whoosh', { v: .6, d: .04 });
     for (const q of all) q.fumble = null;
+    if (pass === 1 && sOur + sTheir === 0) shout(p, 'start'); else if (catcher === me && Math.random() < .3) shout(pick(helpers), 'mine');
   }
   const m = {
     rk: 'mball', pad: 'lr', drag: true, snd: 'court',
@@ -9330,6 +9363,7 @@ function ballGame(full = false) {
       }
       for (const p of all) sndWalk(p, p.isMoving, p.walkT * (p === me ? 1.25 : 1), () => sndStep('sand', { v: p === me ? .9 : .3, p: (p.x - 160) / 160 }));
       if (msgT > 0) msgT -= dt;
+      if (bub) { if ((bub.t += dt) >= bub.d) bub = null; } else if (quiet > 0) quiet -= dt;
       if (drop) { drop.t += dt; drop.vy += 260 * dt; drop.x += drop.vx * dt; drop.y += drop.vy * dt; if (drop.y > GROUND - 3 && drop.vy > 0) { if (drop.vy > 28) sfx('ballbounce', { v: clamp(drop.vy / 110, .15, 1), p: (drop.x - 160) / 160 }); drop.y = GROUND - 3; drop.vy *= -.55; drop.vx *= .7; } }
       if (done) { if ((endT -= dt) <= 0) { objective(null); $('obj').classList.remove('top'); m.done(sOur > sTheir ? 6 : 3); } return; }
       if (hold) { if (!hold.p.isMoving) hold.p.dir = face_(hold.p); if ((hold.t += dt) >= HOLD) { const p = hold.p; hold = null; throwFrom(p); } }
@@ -9342,17 +9376,18 @@ function ballGame(full = false) {
             sfx('ballhit', { v: .85, r: .86, p: (c.x - 160) / 160 }); sfx(c === me ? 'good' : 'pick');
             if (c === me) { myCatch++; say(['Поймал!', 'Есть!', 'Красиво!', 'Мой!'][myCatch % 4]); }
             else say(`${NM.get(c)} ловит!`, 0.7);
+            if (Math.random() < .4) c === me ? shout(pick(helpers), 'good') : shout(c, 'take');
             const at = [ball.tx, ball.ty]; ball = null; take(c, at); // поймал: мяч остаётся в руках
           } else {
             sfx('bad'); sfx('whistle', { v: .55, d: .45 }); drop = { x: ball.tx, y: ball.ty, vx: (ball.tx - ball.sx) * .25, vy: 40, t: 0 };
             if (c.side < 0) { sTheir++; say(c === me ? 'Мимо! Очко им' : `${NM.get(c)} не поймала! Очко им`, 1.1); serve = theirs[Math.floor(Math.random() * theirs.length)]; }
             else { sOur++; say(`${NM.get(c)} промахнулся! Очко нам`, 1.1); serve = helpers[Math.floor(Math.random() * helpers.length)]; }
-            ball = null; wait_ = 1.0;
+            ball = null; wait_ = 1.0; pass = 0; afterPoint(c);
             if (sOur >= WIN || sTheir >= WIN) { done = true; endT = 1.8; sfx('whistle', { d: 1 }); say(sOur > sTheir ? 'Мы выиграли!' : 'Они выиграли…', 1.8); }
           }
         }
         // соперники и Настя с Ксюшей иногда ошибаются
-        if (ball && ball.catcher.ai && ball.t > 0.5 && ball.catcher.fumble == null) ball.catcher.fumble = Math.random() < (ball.catcher.side > 0 ? 0.3 : 0.12) ? (Math.random() < 0.5 ? -22 : 22) : 0.001;
+        if (ball && ball.catcher.ai && ball.t > 0.5 && ball.catcher.fumble == null) ball.catcher.fumble = Math.random() < (ball.catcher.side > 0 ? .4 : .2) + Math.min(.4, Math.max(0, pass - 2) * .08) ? (Math.random() < 0.5 ? -22 : 22) : 0.001;
       }
       hud(`Мы ${sOur} : ${sTheir} Они`);
     },
@@ -9374,6 +9409,7 @@ function ballGame(full = false) {
       for (const p of all) {
         const wait = ball && ball.catcher === p && bt > .5 && Math.abs(p.x - ball.tx) < 18; let q = null;
         if (hold && hold.p === p) q = seqAt(hold.t); else if (p.follow > 0 && !p.isMoving) q = p.follow > FOLLOW - .06 ? ['bthr', 4] : p.follow > .14 ? ['bthr', 5] : ['bthr', 6]; else if (wait && !p.isMoving) q = ['bcat', bt > .8 ? 1 : 0];
+        p.mouth = bub && bub.p === p && bub.t < bub.d - .4 && Math.floor(T * 9) % 2 === 0 ? 'o' : '';
         if (q) { drawActor(g, act(p, q[0], q[1]), 0); continue; }
         const d = face_(p), gest = wait ? { ball: 1, near: [p.x + d * 8, GROUND - 13], far: [p.x + d * 9, GROUND - 14] } : null; // бежит к мячу с вытянутыми руками
         drawActor(g, Object.assign({}, p, { y: GROUND, gest, dir: gest ? d : p.dir }), 0);
@@ -9381,6 +9417,7 @@ function ballGame(full = false) {
       if (hold) { const [hx, hy] = holdAt(hold.p, hold.t), [n, f] = seqAt(hold.t), K = PXA_K[n]; pxBall(g, hx, hy); // пальцы поверх мяча
         for (const h of n === 'bthr' && f > 0 ? [K.f[f][0]] : K.f[f]) { const X = hold.p.x + face_(hold.p) * (h[2] - 13) / 2, Y = GROUND + K.dy[f] + (h[3] - 25) / 2; F(g, X - 1.25, Y - 1.25, 2.5, 2.5, HD_OUT); F(g, X - .75, Y - .75, 1.5, 1.5, '#f4c8a6'); } }
       if (drop) pxBall(g, drop.x, drop.y);
+      if (bub) drawBub(g);
       if (ball) {
         const t = bt, x = bx, y = by;
         pxBall(g, x, y);
