@@ -1425,7 +1425,7 @@ function drawPortraitNow() {
   const box = $('dlg'), pt = dlg.pt;
   if (!pt || !box.classList.contains('hasp')) return;
   const cv = box.querySelector('.pt');
-  const talking = dlg.on && !dlg.choices && dlg.speaker && dlg.shown < dlg.full.length;
+  const talking = (dlg.on ? !dlg.choices : box.classList.contains('bk')) && dlg.speaker && dlg.shown < dlg.full.length; // и в обычном диалоге, и в репликах на ходу
   const talk = talking ? [1, 2, 1, 0, 2, 1][Math.floor(T * 11) % 6] : 0;
   const blink = (Math.floor(T * 10) % 34) === 0;
   if (typeof FACES !== 'undefined' && FACES[pt.id]) {
