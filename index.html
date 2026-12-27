@@ -1461,14 +1461,19 @@ function say(name, text, mood) {
   pressed.a = false;
   return new Promise(r => dlg.res = r);
 }
-async function talk(lines) { if (typeof warmTalk === 'function') warmTalk(lines); for (let i = 0; i < lines.length; i++) { const l = lines[i]; if (typeof l === 'function') { await l(); continue; } talkNext = lines.slice(i + 1).filter(q => q[0] && q[0] !== l[0]).map(q => SPK[q[0]]); await say(l[0], l[1], l[2]); } talkNext = []; closeDlg(); }
+async function talk(lines) { if (typeof warmTalk === 'function') warmTalk(lines); for (let i = 0; i < lines.length; i++) { const l = lines[i]; if (typeof l === 'function') { await l(); continue; } talkNext = lines.slice(i + 1).filter(q => q[0] && q[0] !== l[0]).map(q => SPK[q[0]]); talkTo = l[3] || null; await say(l[0], l[1], l[2]); } talkNext = []; talkTo = null; closeDlg(); }
 // ---------- разговор лицом к лицу: говорящий поворачивается к собеседнику, остальные к говорящему ----------
-let talkNext = [], talkWas = null; // кто заговорит дальше; кто и кому говорил последним
+let talkNext = [], talkWas = null, talkTo = null; // кто заговорит дальше; кто и кому говорил последним; кому сказано прямо (4-е поле реплики)
 const canTurn = a => a.look && a.pose === 'stand' && !a.isMoving && !a.moving && a.tx == null && (!a.gest || a.gest.auto) && !a.back && !a.lift && !a.scale && !a.draw && !STAFF.test(a.id);
+// обращение по имени («Привет, Андрей») важнее того, кто говорил перед этим; перечисление «я, Настя, Андрей и ты» не в счёт
+const CALLED = { me: 'Андрей|Андрюх|Андрюха|[Нн]овенький', nastya: 'Настя|Насть', danik: 'Даник', vlad: 'Влад', fedya: 'Федя|Федь', tema: 'Тёма|Тём', egor: 'Егор', ksyusha: 'Ксюша|Ксюш', dasha: 'Даша|Даш', brother: 'Данила|Данил' };
+for (const id in CALLED) CALLED[id] = new RegExp('(^|[.!?…«]\\s*|, )(' + CALLED[id] + ')(?=[,.!?…]|$)(?!, [А-ЯЁ])');
+const calledIn = text => { let id = null, at = 1e9; for (const k in CALLED) { const m = CALLED[k].exec(text); if (m && m.index < at) { at = m.index; id = k; } } return id; };
 function faceTalk(name, text) {
   const s = SPK[name] && A(SPK[name]); if (!s || !scene) return; const near = actors.filter(a => a !== s && a.look && !a.hidden && !a.inPipe && (a.alpha == null || a.alpha > .5) && Math.abs(a.x - (cam + W / 2)) < W / 2 + 6); if (!near.length) return;
   const seen = id => near.find(a => a.id === id), closest = () => near.slice().sort((p, q) => Math.abs(p.x - s.x) - Math.abs(q.x - s.x))[0]; if (talkWas && talkWas.sc !== scene) talkWas = null;
-  let to = talkWas && (talkWas.s === s.id ? seen(talkWas.to) : seen(talkWas.s)), tx;
+  const cid = talkTo || calledIn(text), called = cid && cid !== s.id && seen(cid);
+  let to = called || talkWas && (talkWas.s === s.id ? seen(talkWas.to) : seen(talkWas.s)), tx;
   if (!to) to = s.id === HERO ? seen(talkNext.find(id => seen(id))) || closest() : seen(HERO) || closest();
   tx = to.x; if (/(^|[^а-яё])(народ|ребята|мальчики|девочки|девчонки|пацаны)([^а-яё]|$)/i.test(text)) { const o = near.filter(a => !STAFF.test(a.id)); if (o.length > 1) tx = o.reduce((v, a) => v + a.x, 0) / o.length; } // ко всем сразу
   talkWas = { sc: scene, s: s.id, to: to.id };
@@ -3078,9 +3083,9 @@ function sceneHome(o = {}) {
       lawn(g, 0, o.own ? 600 + O : 612, !nt, 1); birch(g, O + 40, 153, 48, '#b5c24a'); birch(g, O + 118, 153, 42, '#c9c24a'); birch(g, O + 385, 153, 50, '#a9b84a'); birch(g, O + 500, 153, 46, '#c9c24a');
       if (o.own) { birch(g, 60, 153, 48, '#b5c24a'); birch(g, 215, 153, 44, '#a9b84a'); bench(g, 120, 162); }
       bench(g, O + 58, 162); bench(g, O + 330, 162);
-      // дерево у беседки, на которое я лазил
+      // ива у беседки, на которую я лазил
       if (!yardSnow) { g.save(); g.beginPath(); for (let y = 154; y < 165; y += .5) { const q = Math.sqrt(Math.max(0, 1 - ((y - 157) / 7.5) ** 2)) * 26 + Math.sin(y * 1.7); g.rect(O + 203 - q, y, q * 2, .5); } g.clip(); grass(g, O + 173, 60, 154, 12, nt ? '#2f5a3c' : '#4f9a3c'); g.restore(); } // корни стоят в траве, а не на плитке
-      bigTree(g, O + 203, 160, o.leaf || '#4f8f3a', { seed: 17, h: 72, hang: true, clear: [O + 211, O + 253, 90] });
+      if (yardSnow) if (yardSnow) bigTree(g, O + 203, 160, o.leaf || '#4f8f3a', { seed: 17, h: 72, hang: true, clear: [O + 211, O + 253, 90] }); else pxYardWillow(g, O + 203, 160); else pxYardWillow(g, O + 203, 160);
       // беседка у моего дома: метра на полтора левее лавочки
       gazebo(g, O + 253, 162);
       if (nt) { for (const x of [140, 318, 430, 590]) lamps.push(lamp(g, O + x, 162, LAMP_H)); }
@@ -5840,6 +5845,39 @@ function pxWillow(g, x, base, h, leaf) {
   for (let i = 0; i < 30; i++) strand(s, i, 30, 1);
   foliage(s, [[x - h * .33, topY + h * .24, h * .12], [x + h * .33, topY + h * .25, h * .12], [x - h * .2, topY + h * .15, h * .16], [x + h * .2, topY + h * .15, h * .16], [x - h * .07, topY + h * .08, h * .16], [x + h * .1, topY + h * .08, h * .15], [x, topY + h * .18, h * .17]], leaf, 5);
   for (let i = 0; i < 22; i++) if (Math.abs(i - 10.5) > 2) strand(s, i, 22, 2); // передние плети с просветом у ствола
+  g.drawImage(c, ox, oy, c.width / 2, c.height / 2);
+}
+// большая ива у беседки: ствол и толстая ветка те же, по ним лезут и на ней висят; крона куполом, с неё свисают длинные плети
+function pxYardWillow(g, x, base) {
+  const h = 104, topY = base - h, bark = _lift('#5a4230', .22), cx = y => x + Math.sin((base - y) / 15) * 3, leaf = typeof pxFall === 'number' && pxFall === 1 ? '#bcae38' : typeof pxFall === 'number' && pxFall ? '#9fb03a' : '#69a63c';
+  const whip = (s, sx, sy, ex, len, k0, i, L) => { // плеть: выгибается из кроны и отвесно падает, листья узкие, попарно
+    const N = Math.ceil(len * 2); let py = sy;
+    for (let q = 0; q <= N; q++) {
+      const t = q / N, xx = sx + (ex - sx) * Math.sin(Math.min(1, t * 2) * Math.PI / 2) + Math.sin(t * 4.5 + i * 1.7) * .9 * t, yy = sy + len * (t * .6 + t * t * .4) - Math.sin(Math.min(1, t * 2.4) * Math.PI) * 2.5, a = _hs(q, i, 74 + L);
+      F(s, xx, yy, .5, Math.max(.5, yy - py + .5), natTone(leaf, Math.max(-4, k0 - 1)));
+      if (q % 3 === 0 && t > .03) { const d = (q / 3) % 2 ? 1 : -1, l = t > .92 ? 1 : 1.5 + a, c = natTone(leaf, k0 + (a < .28 ? 2 : a < .7 ? 1 : 0)); for (let m = 0; m < l; m += .5) F(s, xx + d * (.5 + m * .5), yy + m, .5, 1, c); }
+      py = yy;
+    }
+  };
+  const layer = (s, n, L, k0, skip) => { for (let i = 0; i < n; i++) {
+    const u = (i + .5) / n * 2 - 1, a = _hs(i, L, 71), b = _hs(i, L, 72), sx = x + 1 + u * 35, ex = x + 1 + u * (47 + a * 5), sy = topY + 13 + u * u * 17 + a * 9; let end = base - 14 - b * 24 - (1 - Math.abs(u)) * 7; if (skip && skip(ex, u)) end = Math.min(end, skip(ex, u) - b * 7);
+    if (end - sy > 5) whip(s, sx, sy, ex, end - sy, k0, i + L * 50, L);
+  } };
+  const [c, s] = mkHD(150, h + 20), ox = x - 74, oy = topY - 12; s.translate(-ox, -oy);
+  layer(s, 58, 0, -4, ex => ex > x - 14 && ex < x + 10 ? base - 46 : 0); // дальние плети, темнее
+  foliage(s, [[x - 24, topY + 30, 15], [x + 24, topY + 30, 15], [x, topY + 24, 20], [x - 12, topY + 34, 14], [x + 12, topY + 34, 14]], leaf, 8, { k: -1.6 });
+  obj(s, x - 40, topY + 4, 112, h, z => {
+    const tr = [], H = 88; for (let y = base + 1; y > base - H; y -= 2) { const t = Math.max(0, (base - y) / H); tr.push([cx(y), y, 3.25 * (1 - t * .5) + Math.pow(Math.max(0, 1 - t / .1), 2) * 2]); }
+    const at = q => [cx(base - q), base - q], B = (q, dx, up, r0) => pxBough(...at(q), dx, up, r0, .6, 6), W = [tr, B(52, -21, 24, 1.8), B(66, 19, 23, 1.7), B(70, -15, 24, 1.5), B(76, 10, 20, 1.2), ...pxHangLimbs(cx(base - 62), base - 63).slice(0, 4)];
+    pxWood(z, W, bark, 17); F(z, x - 8, base - .5, 4, 1, bark, -1); F(z, x + 4, base - .5, 5, 1, bark, -2);
+  });
+  const x0 = cx(base - 62), y0 = base - 63;
+  const open = ex => ex > x - 11 && ex < x + 7 ? topY + 44 : ex >= x + 7 && ex < x + 60 ? y0 - 2 : 0; // ствол и ветка видны, плети перед ними короче
+  layer(s, 34, 1, -2, open);
+  foliage(s, [[x - 34, topY + 27, 10], [x + 35, topY + 27, 10], [x - 25, topY + 17, 14], [x + 26, topY + 17, 14], [x - 11, topY + 9, 15], [x + 13, topY + 9, 15], [x - 3, topY + 17, 16], [x + 15, topY + 21, 11], [x - 17, topY + 23, 11]], leaf, 5);
+  layer(s, 27, 2, 0, open);
+  for (const [dx, len] of [[33, 13], [37, 19], [41, 15], [45, 22], [49, 17], [52, 20], [56, 14], [59, 9]]) whip(s, x0 + dx - 2, y0 + (dx > 48 ? -1.5 : 1), x0 + dx, len, dx % 2 ? 0 : -1, dx, 3); // короткие плети на конце ветки
+  for (const [dx, dy, len] of [[31, -8, 8], [34, -7, 11], [44, -7, 9], [47, -6, 12]]) whip(s, x0 + dx - 2, y0 + dy, x0 + dx + 1, len, 1, dx, 4); // и на веточках сверху
   g.drawImage(c, ox, oy, c.width / 2, c.height / 2);
 }
 tree = function (g, x, base, h, c, o = {}) { bigTree(g, x, base, c, { seed: o.seed || Math.abs(Math.round(x * 13 + h)) % 997 + 1, k: Math.max(.5, h / 80), h: 72, bark: o.trunk, dots: o.dots }); };
@@ -9475,7 +9513,7 @@ function sledRock(s) { // камень под снежной шапкой
 const NICK = { fedya: ['Федя обогнал!', 'Обошёл Федю!'], ksyusha: ['Ксюша обогнала!', 'Обошёл Ксюшу!'], danik: ['Даник обогнал!', 'Обошёл Даника!'] };
 function sledGame() {
   // вид сверху на склон, персонажи и ёлки — те же, что во всей игре
-  const PY = 112; // кто ниже по склону, тот впереди
+  const PY = 78; // едем вниз по экрану: ёлки и сердечки выезжают снизу навстречу, кто ниже, тот впереди
   let boost = .5, rank = 1, x = 160, vx = 0, dist = 0, time = 35, hearts = 0, spin = 0, obs = [], spawn = 0.5, got = 0;
   const kids = [['fedya', 80, 0, -26, .42], ['ksyusha', 248, 2, -40, .34], ['danik', 194, 4, -14, .5]].map(([id, x, ph, rel, need]) => ({ id, x, home: x, ph, rel, need, lead: false, y: PY + rel, path: [], lean: 0, tube: id === 'fedya' })), meR = { id: HERO, x: 160, path: [], turn: 1 }; // ватрушка только у Феди
   const m = {
@@ -9492,24 +9530,24 @@ function sledGame() {
       if (mv && mv !== m.lm) sfx('snowroll', { v: .45, p: (x - 160) / 160 }); m.lm = mv;
       vx = clamp(vx + mv * 420 * dt - vx * 3 * dt, -120, 120);
       if (spin > 0) spin -= dt;
-      boost = Math.max(0, boost - dt * .08); // без сердечек разгон понемногу тает
+      boost = Math.max(0, boost - dt * .055); if (time < 30 && !m.told) { m.told = true; objective(null); } // подсказка не закрывает ёлки внизу; без сердечек разгон понемногу тает
       x = clamp(x + vx * dt, 34, W - 34);
       if ((spawn -= dt) <= 0) {
         spawn = Math.max(0.3, 0.6 - (35 - time) * 0.008);
         const k = Math.random();
-        obs.push({ t: k < 0.35 ? 'heart' : k < 0.75 ? 'tree' : k < 0.9 ? 'snowman' : 'rock', x: 36 + Math.random() * (W - 72), y: -6 });
+        obs.push({ t: k < 0.35 ? 'heart' : k < 0.75 ? 'tree' : k < 0.9 ? 'snowman' : 'rock', x: 36 + Math.random() * (W - 72), y: H + 32 });
       }
-      for (const o of obs) o.y += spd * dt;
-      // гонка: у каждого свой темп. Собираю сердечки — ухожу вперёд, перестаю — меня догоняют и обгоняют
+      for (const o of obs) o.y -= spd * dt;
+      // гонка: у каждого свой темп. Сердечко — сразу рывок вперёд, удар — сразу отстаю. Собираю сердечки — ухожу вперёд, перестаю — меня догоняют и обгоняют
       for (const k of kids) {
-        const pace = (k.need - boost) * (boost < k.need ? 30 : 44) + (spin > 0 ? 14 : 0) + Math.sin(T * .7 + k.ph * 2) * 2.5;
-        k.rel = clamp(k.rel + pace * dt, -92, 56); k.y = PY + k.rel;
+        const pace = (k.need - boost) * (boost < k.need ? 30 : 44) + (spin > 0 ? 24 : 0) - (got > 0 ? 24 : 0) + Math.sin(T * .7 + k.ph * 2) * 2.5;
+        k.rel = clamp(k.rel + pace * dt, -44 + k.ph * 3, 64); k.y = PY + k.rel;
         if (k.rel > 9 && !k.lead) { k.lead = true; if (time < 34) { toast(NICK[k.id][0], 1.1); } } else if (k.rel < -9 && k.lead) { k.lead = false; toast(NICK[k.id][1], 1.1); sfx('whoosh', { v: .8 }); }
       }
       rank = 1 + kids.filter(k => k.rel > 0).length;
       for (const k of kids) { // друзья объезжают препятствия и не уезжают за край
         let want = k.home + Math.sin(T * 0.8 + k.ph) * 18;
-        for (const o of obs) if (o.t !== 'heart' && o.y > k.y - 50 && o.y < k.y + 14 && Math.abs(o.x - want) < 22) want = o.x + (o.x < k.home ? 24 : -24);
+        for (const o of obs) if (o.t !== 'heart' && o.y < k.y + 50 && o.y > k.y - 14 && Math.abs(o.x - want) < 22) want = o.x + (o.x < k.home ? 24 : -24);
         if (Math.abs(k.rel) < 26 && Math.abs(x - want) < 27) want = x + (k.x < x ? -27 : 27); if (want < 40) want = Math.max(want, x + 27); if (want > W - 40) want = Math.min(want, x - 27); // меня объезжают сбоку
         for (const o of kids) if (o !== k && Math.abs(o.y - k.y) < 20 && Math.abs(o.x - want) < 24) want = o.x + (k.x < o.x || k.x === o.x && k.ph < o.ph ? -24 : 24);
         const kv = clamp((want - k.x) * 3, -75, 75); k.x = clamp(k.x + kv * dt, 34, W - 34); k.lean += (clamp(kv / 15, -4, 4) - k.lean) * Math.min(1, dt * 6);
@@ -9519,7 +9557,7 @@ function sledGame() {
           if (o.t === 'heart') { hearts++; boost = Math.min(1, boost + .24); got = .4; sfx('pick'); return false; }
           if (spin <= 0) { spin = 0.9; boost = Math.max(0, boost - .22); meR.turn = o.x > x ? -1 : 1; sfx('bad'); sfx('thud'); sfx(o.t === 'tree' ? 'branch' : 'snowhit', { d: .02 }); sfx('snowhit', { d: .3, v: .6 }); sfx('gasp', { v: .8 }); toast(o.t === 'tree' ? 'Ой, ёлка!' : o.t === 'snowman' ? 'Прости, снеговик!' : 'Кочка!', 0.8); o.hit = true; }
         }
-        return o.y < H + 60;
+        return o.y > -12;
       });
       got = Math.max(0, got - dt); meR.x = x;
       for (const r of [meR, ...kids]) { const l = r.path[r.path.length - 1], D = dist + (r.rel || 0); if (!l || D - l.d >= 2.5) r.path.push({ x: r.x, d: D }); while (r.path.length && D - r.path[0].d > 190) r.path.shift(); }
@@ -9527,7 +9565,7 @@ function sledGame() {
       if (time <= 0) { toast(rank === 1 ? 'Я первый внизу!' : rank === 4 ? 'Приехал последним, зато весело!' : `Приехал ${rank === 2 ? 'вторым' : 'третьим'}!`, 1.8); objective(null); m.done(hearts); }
     },
     draw(g) {
-      for (const o of [0, SLED_H]) bgHD(g, 'sledslope', 0, Q2(dist % SLED_H) - o, W, SLED_H, pxSledSnow);
+      for (const o of [0, SLED_H]) bgHD(g, 'sledslope', 0, o - Q2(dist % SLED_H), W, SLED_H, pxSledSnow);
       // жёлоб в снегу тянется вверх по склону точно по пройденному пути: сглаженная линия, тёмная стенка, светлый валик
       for (const [r, py] of [...kids.map(k => [k, k.y]), [meR, PY]]) {
         const P = r.path, n = P.length, D = dist + (r.rel || 0); if (n < 4) continue; const w0 = r.tube ? 9 : 5;
@@ -9542,7 +9580,7 @@ function sledGame() {
       }
       const list = [];
       // ёлки по краям склона
-      for (let i = 0; i < 12; i++) for (const side of [0, 1]) { const n = _hs(i, side, 210), y = ((i * 26 + side * 13 + n * 8 + dist) % 312) - 34, x0 = (i % 2 ? -3 : 10) + _hs(i, side, 211) * 6, f = sledFir(g, side ? W - x0 : x0, y, [34, 42, 38, 30][(i + side) % 4], (i * 3 + side) % 5); if (y < H + 50) { f.shade(); list.push({ y: y - (i % 2 ? 3 : 0), f: f.body }); } }
+      for (let i = 0; i < 12; i++) for (const side of [0, 1]) { const n = _hs(i, side, 210), y = 278 - ((i * 26 + side * 13 + n * 8 + dist) % 312), x0 = (i % 2 ? -3 : 10) + _hs(i, side, 211) * 6, f = sledFir(g, side ? W - x0 : x0, y, [34, 42, 38, 30][(i + side) % 4], (i * 3 + side) % 5); if (y < H + 50) { f.shade(); list.push({ y: y - (i % 2 ? 3 : 0), f: f.body }); } }
       for (const o of obs) { const X = o.x, y = o.y; // тени лежат на снегу под всеми
         if (o.t === 'tree') { const f = sledFir(g, X, y, 27, 7); f.shade(); list.push({ y, f: f.body }); continue; }
         if (o.t === 'heart') { const u = Math.sin(T * 5 + X) * .5 + .5; sledShade(g, X, y + 3, 5 - u, 1.8 - u * .4, .26); }
@@ -12974,7 +13012,7 @@ async function ch2() {
       await say('Я', 'Держи, Федь. Поймал.', 'happy'); closeDlg(); hat.by = null; await fly(...hands(me), ...hands(fed), 0.25, 2); hat.by = fed; sfx('cloth'); await wait(0.5);
       hat.by = null; await fly(...hands(fed), fed.x, fed.y + HEAD, 0.3, 3); sfx('cloth');
       hat.on = false; fed.look = FEDYA_HAT; itemHook = null; sfx('good');
-      await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh']]);
+      await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh', 'fedya']]);
     }
   }
   await talk([
@@ -13007,7 +13045,7 @@ async function hideRound2(me, danik) {
   face(fed, me); face(danik, me); face(me, fed);
   await talk([
     ['Федя', 'Пс. Новенький. Есть та самая нычка.', 'smirk'],
-    ['Даник', 'Тамбур на девятом. Имба. Идёшь с нами?', 'smirk'],
+    ['Даник', 'Тамбур на девятом. Имба. Идёшь с нами?', 'smirk', 'me'],
     ['Я', 'Спрашиваешь. Ведите.', 'happy'],
   ]);
   danik.follow = 'me'; danik.gap = 16; fed.follow = 'danik'; fed.gap = 16;
@@ -13129,7 +13167,7 @@ async function ch3() {
     ['Даник', 'Опа! Кого я вижу!', 'happy'],
     ['Ксюша', 'Сто лет тебя не видели!'],
     [null, 'Вся старая компания была в сборе. И Настя тоже.'],
-    ['Настя', 'Привет.'],
+    ['Настя', 'Привет.', undefined, 'me'],
     ['Я', 'Привет… Это мой брат Данила.', 'happy'],
   ]);
   face(bro, me); bro.pose = 'cross'; emote(bro, 'sweat', 2.5);
@@ -13174,7 +13212,7 @@ async function ch3() {
   addActor('cashier', LOOKS.cashier, 540, { dir: -1, lift: -7 });
   await fade(0, false, 0.3);
   checkpoint('c3shop');
-  await talk([['Даша', 'Берём всё, на что хватит. Только без лука, Федя.', 'smirk'], ['Федя', 'Один раз было!', 'angry'], ['Тёма', 'Я возьму колу и чипсы с беконом.'], ['Даник', 'А ты что любишь?'], ['Данила', 'Ну… сухарики. Если можно.', 'shy'], ['Даник', 'Конечно можно, ты чего.', 'happy']]);
+  await talk([['Даша', 'Берём всё, на что хватит. Только без лука, Федя.', 'smirk'], ['Федя', 'Один раз было!', 'angry'], ['Тёма', 'Я возьму колу и чипсы с беконом.'], ['Даник', 'А ты что любишь?', undefined, 'brother'], ['Данила', 'Ну… сухарики. Если можно.', 'shy'], ['Даник', 'Конечно можно, ты чего.', 'happy']]);
   music('game');
   const got = await playMini(shopGame);
   music('summer'); await fade(0, false, .35);
@@ -13306,7 +13344,7 @@ async function ch4() {
     emote([me, das, fed][k], '!', 1);
   }
   objective(null);
-  await talk([['Федя', 'Всё, я весь в листьях!', 'laugh'], ['Даша', 'Тебе идёт, Федь.', 'smirk'], ['Тёма', 'Тебя теперь можно в гербарий.', 'laugh'], ['Настя', 'Ха-ха. Ладно, мы любя.']]);
+  await talk([['Федя', 'Всё, я весь в листьях!', 'laugh'], ['Даша', 'Тебе идёт, Федь.', 'smirk'], ['Тёма', 'Тебя теперь можно в гербарий.', 'laugh', 'fedya'], ['Настя', 'Ха-ха. Ладно, мы любя.']]);
   closeDlg();
   for (const a of [fed, me, das]) a.idle = false;
   await Promise.all([shakeOff(fed, 1.5), shakeOff(me, .7), shakeOff(das, .8)]);
@@ -13410,7 +13448,7 @@ async function ch4() {
   for (const [id] of bg) { const a = A(id); face(a, bn); emote(a, '…', 2.5); }
   await talk([['Ксюша', 'Эй, вы чего…', 'sad'], ['Даник', 'Тихо. Не лезь.', 'sad']]);
   const bc = await choose(['Ладно. Если ты так хочешь.', 'Подожди, давай поговорим…']);
-  await talk(bc === 0 ? [['Настя', 'Да! Хочу!', 'sad']] : [['Настя', 'Не о чем говорить!', 'sad']]);
+  await talk(bc === 0 ? [['Настя', 'Да! Хочу!', 'sad', 'me']] : [['Настя', 'Не о чем говорить!', 'sad', 'me']]);
   emote(bn, '…', 2);
   closeDlg();
   walkTo(bn, 1140, 80).then(() => bn.hidden = true);
@@ -13852,12 +13890,12 @@ async function pipesQuest() {
   await fade(1); closeDlg();
 }
 
-// ---------- Дерево у беседки: лезу на глазах у всей компании ----------
+// ---------- Ива у беседки: лезу на глазах у всей компании ----------
 async function treeStunt(hm, hn, ids) {
   const TX = 468, BY = 97, trunk = y => 470 + Math.sin((160 - y) / 15) * 3, yard = scene; yard.girlsFear = true; // trunk — середина ствола на этой высоте
   await talk([
     [null, 'У беседки уже собралась вся компания.'],
-    ['Даник', 'Спорим, ты на это дерево не залезешь?', 'smirk'],
+    ['Даник', 'Спорим, ты на эту иву не залезешь?', 'smirk'],
     ['Я', 'Спорим.', 'smirk'],
     ['Даша', 'Да ладно, не полезет.', 'smirk'],
     ['Настя', 'Андрей, не надо!', 'scared'],
@@ -13883,7 +13921,7 @@ async function treeStunt(hm, hn, ids) {
   t = 0;
   await new Promise(r => { const f = dt => { t += dt; hm.x = HX + Math.sin(t * 5) * 3; if (Math.floor(t * 5) % 3 === 0 && Math.sin(t * 5) > 0.98) sfx('branch', { v: .8 }); if (t > 2.2) { frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   emote(hn, 'sweat', 1.5);
-  await talk([['Ксюша', 'Слезай, убьёшься!', 'scared'], ['Я', 'Сейчас. Смотрите, как надо.', 'smirk']]);
+  await talk([['Ксюша', 'Слезай, убьёшься!', 'scared', 'me'], ['Я', 'Сейчас. Смотрите, как надо.', 'smirk']]);
   // прыжок вниз
   hm.grip = null; hm.pose = 'stand'; sfx('whoosh'); sfx('leaves', { v: .7 });
   t = 0;
@@ -13897,7 +13935,7 @@ async function treeStunt(hm, hn, ids) {
   for (const id of ids) emote(A(id), 'heart', 1.4);
   await wait(0.7);
   frameHooks.delete(df); overlayHook = hook;
-  await talk([['Даник', 'Красавчик! Ладно, Тарзан, ты выиграл.'], ['Настя', 'Ты ненормальный… но это было круто.', 'awe']]);
+  await talk([['Даник', 'Красавчик! Ладно, Тарзан, ты выиграл.'], ['Настя', 'Ты ненормальный… но это было круто.', 'awe', 'me']]);
   yard.girlsFear = false;
   hm.idle = true;
 }
@@ -13998,7 +14036,7 @@ async function ch5() {
   nas.pose = 'stand'; nas.gest = null; rollB = null; sm = 2; sfx('good'); sfx('snowhit', { v: .7 });
   // 3. поднимаем голову вдвоём
   await Promise.all([walkTo(me, SX - 16, 30), walkTo(nas, SX + 16, 30)]); me.dir = 1; nas.dir = -1;
-  await talk([[null, 'Осталась голова. Ком небольшой, но поднять его на самый верх можно было только вдвоём.'], ['Настя', 'Давай… я с одной стороны, ты с другой.', 'shy']]);
+  await talk([[null, 'Осталась голова. Ком небольшой, но поднять его на самый верх можно было только вдвоём.'], ['Настя', 'Давай… я с одной стороны, ты с другой.', 'shy', 'me']]);
   objective('Подними голову вместе с Андреем: жми Пробел'); await waitPress(); objective(null);
   cu = true; cuGap = 40; cuShake = 0; sfx('snowroll'); sfx('cloth');
   await anim(1.3, k => { cuGap = 40 * (1 - k); });
@@ -14008,7 +14046,7 @@ async function ch5() {
   sfx('cloth'); cuShake = 1;
   await anim(0.3, k => { cuGap = 46 * k; });
   cuShake = 0; await wait(0.3);
-  await talk([['Настя', 'Ой… прости!', 'shame'], ['Я', 'Нет-нет, это ты прости…', 'shame']]);
+  await talk([['Настя', 'Ой… прости!', 'shame', 'me'], ['Я', 'Нет-нет, это ты прости…', 'shame']]);
   cu = false; sm = 3; sfx('good'); sfx('snowhit', { v: .7 });
   emote(me, 'sweat', 1.4); emote(nas, 'sweat', 1.4);
   await wait(0.8);
@@ -14093,7 +14131,7 @@ async function ch5() {
     ['Я', hearts >= 8 ? 'Ты так здорово катаешься на попе!' : 'Ты куда в ту ёлку поехала? Ха-ха.', 'laugh'],
     ['Федя', 'А я на ватрушке всех обогнал!'],
     ['Тёма', 'Лучшая зима. Давайте так каждый год!', 'happy'],
-    ['Настя', 'Знаешь… давно мне не было так легко с тобой.', 'shy'],
+    ['Настя', 'Знаешь… давно мне не было так легко с тобой.', 'shy', 'me'],
     ['Я', 'Мне тоже. Как будто и не было этих месяцев.', 'happy'],
     [null, 'Мы снова гуляли все вместе. Каждые выходные. Неловкие моменты постепенно сошли на нет.'],
     [null, 'И постепенно пришла весна.'],
