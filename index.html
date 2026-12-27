@@ -1253,7 +1253,7 @@ const $ = id => document.getElementById(id);
 // ---------- за кого сейчас играем: обычно за Андрея, в некоторых эпизодах за Настю ----------
 let HERO = 'me', _whoT = -9;
 const hero = () => A(HERO) || A('me');
-const nameOf = n => n === 'Я' && HERO !== 'me' ? 'Андрей' : n; // пока играем за Настю, «Я» в окне разговора называется по имени
+const nameOf = n => n === 'Я' ? 'Андрей' : n; // в сценарии «Я», на экране везде имя
 async function playAs(id, quiet) {
   const was = A(HERO), a = A(id); if (HERO === id) return; if (was) { was.moving = false; if (was.jT != null) { was.jT = null; was.lift = 0; } }
   HERO = id; crew = null; camSoft = true; if (a) { a.idle = false; a.follow = null; a.moving = false; } for (const k in pressed) pressed[k] = false;
@@ -4999,11 +4999,33 @@ function pixDrawChair(g, kind, x, y, front) {
   g.drawImage(roomLit(_pixChairs[kind + (front ? 1 : '')]), hdSnap(x - 40 * HD_K), hdSnap(y - 100 * HD_K), PIX_W * HD_K, PIX_H * HD_K);
 }
 
+// на мониторе идёт финал шестой главы: тянемся друг к другу, поцелуй, объятие, сердечки. Та же сцена, только крупнее пикселем
+const SCR = { x: 100.5, y: 72, w: 61.5, h: 36, gw: 41, gh: 24, fps: 6, len: 8 }, _scr = [];
+let _scrBig = null;
+function scrFrame(n) {
+  if (_scr[n]) return _scr[n];
+  const t = n / SCR.fps, e = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+  if (!_scrBig) _scrBig = mk(W, H); const b = _scrBig[1];
+  pxKissBg(b); pxKissPair(b, e((t - .8) / 1.6), t > 2.5, t, e((t - 3.2) / .6));
+  for (let i = 0; i < 9; i++) { const u = (t - 2.7 - i * .3) / 2.4; if (u > 0 && u < 1) cnHeart(b, (i % 2 ? 78 + _hs(i, 1, 700) * 22 : 222 + _hs(i, 1, 700) * 26) + Math.sin(u * 5 + i) * 4, 112 - u * 62, 9 + i % 3 * 2, 1); }
+  const c = document.createElement('canvas'); c.width = SCR.gw; c.height = SCR.gh; const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; const k = 176; g.drawImage(_scrBig[0], 164 - k / 2, 17, k, k * SCR.gh / SCR.gw, 0, 0, SCR.gw, SCR.gh);
+  // чёткие кубики: контур и глаза не расплываются, тона ступенями; в конце круга экран гаснет и сцена идёт сначала
+  const d = g.getImageData(0, 0, SCR.gw, SCR.gh), p = d.data, o = p.slice(), w = SCR.gw * 4, dim = Math.min(1, (t + .1) / .5, (SCR.len - t) / .5);
+  for (let i = 0; i < p.length; i += 4) for (let j = i; j < i + 3; j++) { const x = i % w, up = o[j - w] ?? o[j], dn = o[j + w] ?? o[j], lf = x ? o[j - 4] : o[j], rt = x < w - 4 ? o[j + 4] : o[j]; p[j] = clamp(o[j] + (o[j] - (up + dn + lf + rt) / 4) * .9, 0, 255); }
+  for (let i = 0; i < p.length; i += 4) { const l = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; for (let j = 0; j < 3; j++) p[i + j] = clamp(Math.round((l + (p[i + j] - l) * 1.25) * 1.08 * dim / 17) * 17, 0, 255); }
+  g.putImageData(d, 0, 0);
+  return _scr[n] = c;
+}
+function roomScreen(g, cx, t) {
+  if (scene.scr0 == null) scene.scr0 = t; const n = Math.floor((t - scene.scr0) % SCR.len * SCR.fps), x = SCR.x - cx; g.save(); g.imageSmoothingEnabled = false; g.drawImage(scrFrame(n), x, SCR.y, SCR.w, SCR.h); g.restore();
+}
+
 function sceneMyRoomPix() {
   const [layer, g] = mk(640, 360);
   g.imageSmoothingEnabled = false;
   g.drawImage(roomDim(roomGrade(pixRoomBack(), 1)), 0, 0, PIX_W * 3, PIX_H * 3);
-  return { w: 320, ground: 165, hd: true, noFx: true, layer, front: null, things: [], dark: 0, tint: null, lights: [], sky() {}, weather: null, anim: null };
+  return { w: 320, ground: 165, hd: true, noFx: true, layer, front: null, things: [], dark: 0, tint: null, lights: [], sky() {}, weather: null, anim: roomScreen };
 }
 
 </script>
@@ -9177,7 +9199,7 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
   for (let c = 0; c < 4; c++) for (let n = 0; n <= 9; n++) { deck.push({ c, n }); if (n) deck.push({ c, n }); }
   deck.sort(() => Math.random() - 0.5);
   const NAMES = { me: 'Андрей', nastya: 'Настя', ksyusha: 'Ксюша', brother: 'Данила', fedya: 'Федя', vlad: 'Влад', danik: 'Даник', tema: 'Тёма', dasha: 'Даша' };
-  const P = [{ id: 'me', name: 'Я', hand: [] }].concat(ids.map(id => ({ id, name: NAMES[id], hand: [] })));
+  const P = [{ id: 'me', name: 'Андрей', hand: [] }].concat(ids.map(id => ({ id, name: NAMES[id], hand: [] })));
   const FAST = P.length > 4;
   for (let i = 0; i < 7; i++) for (const p of P) p.hand.push(deck.pop());
   let pile = [deck.pop()];
@@ -9210,9 +9232,9 @@ function unoGame(ids = ['nastya', 'danik', 'brother']) {
     if (p.hand.length === 1) say(`${p.name}: УНО!`);
     if (!p.hand.length) {
       places.push(p); p.out = places.length;
-      say(p === P[0] ? `Я вышел! ${ORD[places.length - 1] || places.length + '-е'} место` : `${p.name} выходит! ${ORD[places.length - 1] || places.length + '-е'} место`, 1.8);
+      say(`${p.name} выходит! ${ORD[places.length - 1] || places.length + '-е'} место`, 1.8);
       const left = P.filter(q => !q.out);
-      if (left.length === 1) { loser = left[0]; winner = places[0]; endT = 2.6; say(loser === P[0] ? 'Я остался последним… проиграл' : `${loser.name} остаётся последним!`, 2.6); return; }
+      if (left.length === 1) { loser = left[0]; winner = places[0]; endT = 2.6; say(`${loser.name} остаётся последним!`, 2.6); return; }
     }
     next();
   }
@@ -13901,12 +13923,12 @@ async function treeStunt(hm, hn, ids) {
     ['Настя', 'Андрей, не надо!', 'scared'],
   ]);
   hm.idle = false;
-  await walkTo(hm, trunk(150) - 8.5, 50); hm.dir = 1;
+  await walkTo(hm, trunk(150) - 5, 50); hm.dir = 1;
   let t = 0;
   // карабкаюсь: перехватил рукой повыше, подтянул ноги, подтянулся сам. Пока рука тянется, тело стоит на месте
   const STEP = .38, N = 9, TOP = 46; hm.pose = 'stand'; hm.gest = null; sfx('jump'); sfx('cloth');
   await new Promise(r => { let was = -1; const f = dt => { t += dt; const n = Math.min(N, Math.floor(t / STEP)), u = Math.min(1, t / STEP - n), k = n >= N ? 0 : clamp((u - .4) / .6, 0, 1), e = k * k * (3 - 2 * k);
-    hm.lift = -Math.round(Math.min(1, (n + e) / N) * TOP * 2) / 2; hm.x = Q2(trunk(hm.y + hm.lift - 10) - 8.5); hm.pz = 'gclimb' + (n % 2 * 2 + (u > .6 ? 1 : 0)) % 4;
+    hm.lift = -Math.round(Math.min(1, (n + e) / N) * TOP * 2) / 2; hm.x = Q2(trunk(hm.y + hm.lift - 10) - 5); hm.pz = 'gclimb' + (n % 2 * 2 + (u > .6 ? 1 : 0)) % 4;
     if (n !== was && n < N) { was = n; sfx('climb'); sfx('leaves', { v: .3, d: .05 }); for (let i = 0; i < 4 && skipTo == null; i++) pxaAdd({ x: hm.x + 7 + Math.random() * 3, y: hm.y + hm.lift - 4 - Math.random() * 8, vx: (Math.random() - .5) * 14, vy: -6, g: 90, d: .5 + Math.random() * .3, c: i % 2 ? '#8a5a3a' : '#5a3826' }); } // из-под рук сыплется кора
     if (n >= N || skipTo != null) { hm.lift = -TOP; hm.pz = 'gclimb1'; frameHooks.delete(f); r(); } }; frameHooks.add(f); });
   for (const id of ids) emote(A(id), '!', 1.4);
@@ -14527,7 +14549,7 @@ const LETTER = [
 async function credits() { HERO = 'me';
   setScene(rich(sceneTitle(), 'title'));
   mode = 'cut';
-  const cast = [['me', 'Я'], ['nastya', 'Настя'], ['danik', 'Даник'], ['vlad', 'Влад'], ['tema', 'Тёма'], ['ksyusha', 'Ксюша'], ['dasha', 'Даша'], ['fedya', 'Федя'], ['brother', 'Данила'], ['egor', 'Егор']];
+  const cast = [['me', 'Андрей'], ['nastya', 'Настя'], ['danik', 'Даник'], ['vlad', 'Влад'], ['tema', 'Тёма'], ['ksyusha', 'Ксюша'], ['dasha', 'Даша'], ['fedya', 'Федя'], ['brother', 'Данила'], ['egor', 'Егор']];
   cast.forEach(([id], i) => addActor(id, LOOKS[id], -20 - i * 28, { y: 174, spd: 40 }));
   let lines = [], yk = null;
   overlayHook = (g) => {
