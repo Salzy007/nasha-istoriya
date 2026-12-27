@@ -387,19 +387,53 @@ window.bootDone = new Promise(done => {
   }
   function heart(x, y, z) { const w = Math.round(30 * z), h = Math.round(28 * z); g.drawImage(IM.heart, Math.round(x - w / 2), Math.round(y - h / 2), w, h); }
   function flake(s) { const v = (s.y + t * (.05 + s.z * .035)) % 1, x = (s.x + Math.sin(t * .7 + s.s) * .012 + t * .008 * s.z) % 1; R(x * W, v * H, 1 + (s.z > 0), 1 + (s.z > 0), s.z > 1 ? '#ffffff' : '#b8bce8'); }
+  // ---------- звук загрузки: слева тема Андрея, справа ответ Насти; чем ближе друг к другу, тем ближе звучат, при встрече сходятся ----------
+  const BEAT = 4 / 11, S = { bus: null, n: 0, at: 0, foot: -1, letter: 0, shine: 0, met: false, noise: null }; // восьмая равна шагу: музыка идёт в ногу
+  const TA = [[60, 0, 64, 67, 0, 0, 64, 0], [57, 0, 60, 64, 0, 0, 60, 0], [53, 0, 57, 60, 0, 0, 57, 0], [55, 0, 59, 62, 0, 0, 59, 0]], TN = [[0, 0, 0, 0, 79, 0, 76, 0], [0, 0, 0, 0, 84, 0, 81, 0], [0, 0, 81, 0, 79, 0, 76, 0], [0, 0, 74, 0, 79, 0, 74, 0]];
+  function sndOn() { // в программе звук есть сразу, браузер разрешает его только после первого нажатия
+    try {
+      if (!AC) { if (!window.NASHA_PC) return false; unlockAudio(); } if (!AC || AC.state !== 'running') return false; if (S.bus) return true;
+      const b = S.bus = AC.createGain(), d = AC.createDelay(1), f = AC.createGain(), w = AC.createGain(), lp = AC.createBiquadFilter(); b.gain.value = .8; d.delayTime.value = BEAT * .75; f.gain.value = .32; w.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 2200;
+      b.connect(master); b.connect(lp); lp.connect(d); d.connect(f); f.connect(d); d.connect(w); w.connect(master);
+      const n = S.noise = AC.createBuffer(1, AC.sampleRate * .2 | 0, AC.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (Math.random() < .3 ? 1 : .25);
+      S.at = AC.currentTime + .06; S.letter = t > 1.2 ? 99 : 0; return true;
+    } catch (_) { return false; }
+  }
+  const place = (node, pan) => { if (AC.createStereoPanner) { const s = AC.createStereoPanner(); s.pan.value = Math.max(-1, Math.min(1, pan)); node.connect(s); node = s; } node.connect(S.bus); };
+  function box1(n, at, v, pan, len = 1.1, type = 'sine') { // нота музыкальной шкатулки
+    const f = 440 * Math.pow(2, (n - 69) / 12), out = AC.createGain(); v *= volK('music'); if (v < .0005) return;
+    for (const [m, a, l, ty] of [[1, 1, len, type], [2, .22, len * .6, 'sine'], [4, .1, len * .22, 'sine']]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; o.frequency.value = f * m; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v * a, at + .006); g.gain.exponentialRampToValueAtTime(.0002, at + l); o.connect(g); g.connect(out); o.start(at); o.stop(at + l + .02); }
+    place(out, pan);
+  }
+  function pad(n, at, v, len) { const o = AC.createOscillator(), g = AC.createGain(); v *= volK('music'); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + len * .3); g.gain.linearRampToValueAtTime(0, at + len); o.connect(g); place(g, 0); o.start(at); o.stop(at + len + .02); }
+  function crunch(v, pan) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), at = AC.currentTime; s.buffer = S.noise; s.playbackRate.value = .8 + Math.random() * .3; f.type = 'bandpass'; f.frequency.setValueAtTime(1700, at); f.frequency.linearRampToValueAtTime(900, at + .12); f.Q.value = .8; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v * volK('steps'), at + .02); g.gain.linearRampToValueAtTime(0, at + .14); s.connect(f); f.connect(g); place(g, pan); s.start(at); s.stop(at + .16); }
+  function sound() {
+    if (out || !sndOn()) return; const now = AC.currentTime, wide = met ? .12 : .75 * (1 - p) + .12;
+    const L = XS.length - 1; while (S.letter < L && t >= .45 + S.letter * .075 + .233) { box1([72, 74, 76, 79, 81][S.letter % 5] + 12 * Math.floor(S.letter / 5) % 24, now, .022, (S.letter / (L - 1) - .5) * 1.2, .5); S.letter++; } // каждая буква звякает, когда падает на место
+    if (t > 1.95 + S.shine * 4.2) { if (t < 2.3 + S.shine * 4.2) [91, 96, 100, 103].forEach((n, i) => box1(n, now + i * .07, .009, i * .3 - .45, .7)); S.shine++; } // блик на названии
+    if (!met) { const n = Math.floor(t * 11 / 4); if (n !== S.foot) { S.foot = n; if (p < 1) { crunch(.05, -wide); crunch(.045, wide); } } }
+    if (met && !S.met) { S.met = true; S.n = 0; S.at = now + .42; [72, 76, 79, 83, 88].forEach((n, i) => box1(n, now + i * .075, .06, (i % 2 ? 1 : -1) * .15, 1.8)); for (const n of [48, 60, 64]) pad(n, now, .035, 2.6); } // встретились
+    if (S.at < now - .1) S.at = now + .03; // компьютер задумался: не догоняем пачкой нот
+    while (S.at < now + .15) {
+      const s = S.n % 8, b = Math.floor(S.n / 8) % 4, a = TA[b][s], n = TN[b][s];
+      if (a) box1(a, S.at, .05, -wide, 1.3, 'triangle'); if (n) box1(n, S.at, .045, wide, 1.5); if (S.met && n) box1(n - 12, S.at, .02, 0, 1.5);
+      if (s === 0) { pad(TA[b][0] - 12, S.at, .045, BEAT * 8); if (S.met) pad(TA[b][2], S.at, .02, BEAT * 8); } S.n++; S.at += BEAT;
+    }
+  }
+  function soundOut() { if (!S.bus) return; const n = AC.currentTime; box1(79, n, .04, -.1, .6); box1(84, n + .07, .05, .1, 1); S.bus.gain.setValueAtTime(.8, n + .15); S.bus.gain.linearRampToValueAtTime(0, n + .75); setTimeout(() => { try { S.bus.disconnect(); } catch (_) { } }, 2500); } // дальше вступает мелодия меню
   function step(now) {
     size(); if (left > 0 || hold) { last = now; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); requestAnimationFrame(step); return; } // пока картинки и игра не готовы, экран ровно чёрный
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt;
     const cap = ready ? 1 : .86; if (t > .5) p = Math.min(cap, p + dt * fast * (p > .8 && ready ? .34 : .24)); // дальше 86 % идём, только когда игра готова
     if ((tipT += dt) > 1.35) { tipT = 0; tip = (tip + 1) % TIPS.length; }
     if (p >= 1 && !met) { met = t; const cx = W / 2, y = (port ? Math.round(H * .5) - 60 : 0) + 255; for (let i = 0; i < 16; i++) pops.push({ t: t + i * .06, d: 1.3 + Math.random() * .8, x: cx - 4 + (Math.random() - .5) * 26, y, vx: (Math.random() - .5) * 110, vy: 40 + Math.random() * 70, z: i % 3 ? 1 : 2, c: ['#ff5a78', '#ff8fa3', '#ffd35c'][i % 3] }); }
-    draw();
+    draw(); try { sound(); } catch (_) { } // звук никогда не мешает загрузке
     if (out && t - out > .5) { box.remove(); setTimeout(() => { for (const e of EV) removeEventListener(e, hit, true); }, 350); done(); return; }
     requestAnimationFrame(step);
   }
   let hold = !!window.NASHA_PC; if (hold) addEventListener('load', () => setTimeout(() => { hold = false; }, 120)); // в программе проявляемся, когда всё уже разобрано: без рывка на первых кадрах
   const EV = ['keydown', 'pointerdown'];
-  function hit(e) { if (e.type === 'keydown' && /^(F\d+|Alt|Control|Shift|Meta|Tab)/.test(e.key)) return; e.stopImmediatePropagation(); if (e.type === 'keydown') e.preventDefault(); if (out || e.repeat) return; if (met && ready) { out = t; try { unlockAudio(); } catch (_) { } } else fast = 3; }
+  function hit(e) { if (e.type === 'keydown' && /^(F\d+|Alt|Control|Shift|Meta|Tab)/.test(e.key)) return; e.stopImmediatePropagation(); if (e.type === 'keydown') e.preventDefault(); if (out || e.repeat) return; try { unlockAudio(); } catch (_) { } if (met && ready) { try { soundOut(); } catch (_) { } out = t; } else fast = 3; }
   for (const e of EV) addEventListener(e, hit, true);
   window.bootReady = () => { ready = true; }; requestAnimationFrame(step);
 });
