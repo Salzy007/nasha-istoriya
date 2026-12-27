@@ -6087,7 +6087,7 @@ makeScene = function (o) {
   if (o.stars) stars(sg, Math.round(o.stars * 1.6), w);
   if (o.moon) { const [mx, my] = o.moon; softGlow(sg, mx, my, 44, '#9a9cff', .5); disc(mx, my, 9, '#fff4cc'); disc(mx - 1, my - 1, 7, '#fffbe6'); for (const [a, b, r] of [[3, 2, 1.6], [-3, 3, 1], [2, -4, 1], [-4, -2, 1.3]]) disc(mx + a, my + b, r, '#e6d8a8'); }
   const farW = Math.ceil(W + (w - W) * .35) + 2, P = outdoor ? bgPal(o) : null, lay = k => Math.ceil(W + (w - W) * k) + 2; let mtC = null, bankC = null, backC = null;
-  if (o.far && outdoor) { bankC = bgBank(lay(.05), P, o); mtC = bgWood(lay(.12), P); backC = bgBack(lay(.2), P, w % 97); } // облачная гряда, лес, второй ряд города
+  if (o.far && outdoor) { bankC = bgBank(lay(.05), P, o); mtC = bgWood(lay(.12), P); backC = bgBack(lay(.2), P, w % 97, o.noStacks); } // облачная гряда, лес, второй ряд города
   const [farC, fg2] = mkHD(farW, H); _bg = P; _farLog = { w: [], t: [], m: mtC }; if (o.far) o.far(fg2, farW); const farL = outdoor && o.far ? farPick(_farLog, o) : null; _farLog = _bg = null;
   if (farL) bgHaze(fg2, farW, 80, 146, P.hz, P.haze);
   // облака трёх планов: дальние мельче, ниже и медленнее, ближние крупнее и быстрее
@@ -8145,7 +8145,7 @@ function menuFore() { // всё, что стоит ближе дороги: ри
 }
 sceneTitle = function () {
   const sc = makeScene({
-    w: 320, skyTop: '#0e1034', skyBot: '#6a3f86', stars: 60, moon: [296, 30], clouds: 4, cloudC: '#3a3476', far: (g, w) => farTowers(g, w, { c: '#35306a', base: 136, minH: 24, varH: 40, win: '#ffd98a', lit: .3, seed: 91 }),
+    w: 320, noStacks: true, skyTop: '#0e1034', skyBot: '#6a3f86', stars: 60, moon: [296, 30], clouds: 4, cloudC: '#3a3476', far: (g, w) => farTowers(g, w, { c: '#35306a', base: 136, minH: 24, varH: 40, win: '#ffd98a', lit: .3, seed: 91 }),
     draw: g => {
       const r = rng(77), WL = [], win = (s, x, y, w, h, lit) => { const on = r() < lit, v = r(), c = '#2a3064'; if (on) WL.push({ x, y, w, h, on: 1 }); F(s, x - .5, y - .5, w + 1, h + 1, HD_OUT); F(s, x, y, w, h, c); F(s, x, y, w, .5, c, 2); if (v < .4) F(s, x + .5, y + .5, .5, 1, c, 3); }, snap = () => { winSnap(g, WL); WL.length = 0; };
       const block = (x, y, w, h, c, lit) => obj(g, x - 2, y - 6, w + 4, h + 7, s => { BV(s, x, y, w, h, c); BV(s, x - 1, y - 2, w + 2, 2.5, c, 2); for (let yy = y + 3; yy < 134; yy += 5) { F(s, x, yy + 3.5, w, .5, c, -2); for (let xx = x + 3; xx < x + w - 4; xx += 4) win(s, xx, yy, 3, 2.5, lit); } for (let xx = x + 16; xx < x + w - 6; xx += 17) { BV(s, xx, y, 2.5, h, '#c84a50'); } F(s, x + w - 3, y, 3, h, c, -2); BV(s, x + 6, y - 5, 8, 3.5, c); BV(s, x + w - 18, y - 4.5, 5, 3, c); });
@@ -10321,7 +10321,7 @@ function bgWood(w, P) {
   bgHaze(g, w, 100, 150, P.hz, P.haze + .2); return c;
 }
 // второй ряд города: силуэты в дымке, телебашня, трубы и кран
-function bgBack(w, P, seed) {
+function bgBack(w, P, seed, noStacks) { // noStacks — без полосатых труб (главное меню)
   const [c, g] = mkHD(w, H), r = rng(seed * 7 + 3), C = P.back; let x = -12, i = 0; const nt = P.m === 'night', ev = P.m === 'eve';
   while (x < w) {
     const bw = Math.round(14 + r() * 22), bh = Math.round(40 + r() * 34), y = 142 - bh, k = i % 3 - 1; F(g, x, y, bw, bh, C, k); F(g, x, y, bw, .5, C, k + 2); F(g, x, y, .5, bh, C, k + 2); F(g, x + bw - 4, y, 4, bh, C, k - 1);
@@ -10331,7 +10331,7 @@ function bgBack(w, P, seed) {
   }
   const tv = w * .56 + 20; for (let y = 34; y < 142; y += .5) { const h = y - 34, t = h < 26 ? .5 : h < 44 ? 1 : 1.5 + (h - 44) * .035; F(g, tv - t, y, t * 2, .5, h < 26 && Math.floor(h / 5) % 2 ? '#f4e8f0' : h < 26 ? '#d8506a' : C, h < 26 ? 0 : -1); F(g, tv - t, y, .5, .5, C, 2); } // телебашня
   for (const [y, q] of [[78, 4], [82, 5.5], [86, 4]]) { F(g, tv - q, y, q * 2, 3, C, -1); F(g, tv - q, y, q * 2, .5, C, 3); F(g, tv - q + 1, y + 1.5, q * 2 - 2, .5, nt || ev ? '#ffd080' : '#dff0ff'); }
-  for (const X of [w * .24, w * .24 + 9]) { for (let y = 70; y < 142; y += .5) { const t = 1.5 + (y - 70) * .02, b = Math.floor((y - 70) / 6); F(g, X - t, y, t * 2, .5, b < 5 ? (b % 2 ? '#f0e4e8' : '#c85a64') : C, b < 5 ? 0 : 0); F(g, X + t - 1, y, 1, .5, C, -2); } } // полосатые трубы
+  if (!noStacks) for (const X of [w * .24, w * .24 + 9]) { for (let y = 70; y < 142; y += .5) { const t = 1.5 + (y - 70) * .02, b = Math.floor((y - 70) / 6); F(g, X - t, y, t * 2, .5, b < 5 ? (b % 2 ? '#f0e4e8' : '#c85a64') : C, b < 5 ? 0 : 0); F(g, X + t - 1, y, 1, .5, C, -2); } } // полосатые трубы
   const K = w * .8; F(g, K, 62, 1, 80, C, -2); for (let y = 64; y < 140; y += 3) F(g, K - .5, y, 2, .5, C, -2); F(g, K - 9, 64, 40, 1, C, -2); F(g, K - 9, 65, 5, 3, C, -3); for (let q = 0; q < 28; q += .5) F(g, K + q, 58 + q * .21, .5, .5, C, -2); for (let q = 0; q < 9; q += .5) F(g, K - q, 58 + q * .65, .5, .5, C, -2); F(g, K, 57, 1, 6, C, -2); F(g, K + 22, 65, .5, 14, C, -2); F(g, K + 20, 79, 4.5, 1.5, C, -2); // кран
   bgHaze(g, w, 70, 144, P.hz, P.haze + .38); return c;
 }
