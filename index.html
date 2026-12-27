@@ -5364,11 +5364,11 @@ function pxSprite(L, pose, dir) {
   }
   if (L.hat && !back) {
     const H = ['..........23................', '..........oooooooo..........', '........oo222211113oo.......', '......oo22221111111133o.....', '.....o2222111111111111 3o...'.replace(' ', '1'), '....o222111111111111111133o.', '....o22111111111111111111133o', '...o2222222222222222222222213o', '...o1111111111111111111111133o', '...o3131313131313131313131333o', '....oooooooooooooooooooooooo.'];
-    if (base !== 'nastya' && base !== 'ksyusha') H[0] = '';
+    if (base !== 'nastya' && base !== 'ksyusha') H[0] = ''; const pom = base === 'nastya' || base === 'ksyusha' || base === 'fedya'; // у Феди тот же помпон, что и на снятой шапке
     // под шапкой волосы не торчат сверху
     for (let y = 0; y < hy + 6; y++) for (let x = 0; x < WW; x++) if (Pt[y] && Pt[y][x] === top) { Lg[y][x] = null; Pt[y][x] = -1; }
     H.forEach((r, j) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') put(hx - 1 + x, PX_TOP - 1 + dn + j, r[x], top); });
-    if (base === 'nastya' || base === 'ksyusha') ['.ooo.', 'o221o', 'o2113', 'o1133', '.o33.'].forEach((r, j) => { for (let x = 0; x < 5; x++) if (r[x] !== '.') put(hx + 9 + x, PX_TOP - 5 + dn + j, r[x], top); });
+    if (pom) ['.ooo.', 'o221o', 'o2113', 'o1133', '.o33.'].forEach((r, j) => { for (let x = 0; x < 5; x++) if (r[x] !== '.') put(hx + 9 + x, PX_TOP - 5 + dn + j, r[x], top); });
   }
   const mat = (x, y) => { if (x < 0 || y < 0 || x >= WW || y >= HH) return null; const ch = Lg[y][x]; if (!ch) return null; const e = LET[ch]; return e ? e[0] : ch === 'o' ? 'o' : 'fix'; };
   const filled = (x, y) => x >= 0 && y >= 0 && x < WW && y < HH && Lg[y][x];
@@ -5573,6 +5573,10 @@ drawActor = function (g, a, cx) {
   const h = a.gest && !a.scale && /^(stand|walk1|walk2|n\d|blink|sad|sit|hang)$/.test(pose) ? a.gest : null, sitting = pose === 'sit';
   if (!h) { drawMan(g, a.look, (holds ? pose + '+' + hd + (a.holdUp ? '+up' : '') : pose) + (a._f || ''), a.dir, x - 9 * k, y + (up - 27) * k, k); return; }
   const sy = y + up - 9, far = h.far || h.near;
+  if (h.up) { // обе руки свободно тянутся к предмету над головой
+    const lim = (p, s) => pxLimb(g, [[x + a.dir * s, sy], [(x + a.dir * s + p[0] - cx) / 2 + a.dir * 1.2, (sy + p[1]) / 2 + 1], [p[0] - cx, p[1]]], a.look);
+    lim(far, 3.5); drawMan(g, a.look, 'hang' + (a._f || ''), a.dir, x - 9, y + up - 27, 1); lim(h.near, 1); return;
+  }
   if (h.one) pxLimb(g, [[x + a.dir * 2.5, sy + .5], [x + a.dir * 3.5, sy + 2.5], [x + a.dir * 3, sy + 4.5]], a.look); else if (h.ball) pxBallArm(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); else if (!sitting) pxReach(g, x, sy, far[0] - cx, far[1], a.look, a.dir, false); // дальняя рука — за телом
   drawMan(g, a.look, (sitting ? pose : pose === 'walk1' ? 'hangw1' : pose === 'walk2' ? 'hangw2' : pose[0] === 'n' ? pose : 'hang') + (a._f || ''), a.dir, x - 9, y + up - 27, 1);
   if (h.ball) pxBallArm(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true); else if (sitting) pxArm(g, x - a.dir * 2.5, sy, h.near[0] - cx, h.near[1], a.look); else pxReach(g, x, sy, h.near[0] - cx, h.near[1], a.look, a.dir, true);
@@ -10971,11 +10975,11 @@ function packMove(a, X, off, bag) {
       if (k < .78) { const reach = clamp(p[0] - a.x, -8, 8); a.gest = { near: [a.x + reach - side, Math.min(p[1] - 6, a.y - 5)], far: [a.x + reach + side, Math.min(p[1] - 6, a.y - 5)] }; } else a.gest = null; };
     itemHook = hook; frameHooks.add(f); });
 }
-// шапка: снятая того же цвета, что на голове; на дереве лежит на ветке, а листья закрывают её край
+// шапка: снятая вырезается из того же спрайта, что на голове, поэтому совпадает с ней точка в точку; на дереве лежит на ветке, а листья закрывают её край
+const pxaHatHead = () => 6 - (pxSprite(FEDYA_HAT, 'stand', 1).fy - PX_TOP + 5) / 2; // на какой высоте от ног шапка сидит на голове
 function pxaHat(g, x, y, tilt = 0) {
-  objC('hatw' + tilt, g, x - 7, y - 8, 14, 12, s => { const C = _lift('#3f7ab6', .22), t = (X, w, Y) => Q2(Y + (X + w / 2 - 7) * tilt * .12), P = (X, Y, w, h, c, d = 0) => { for (let i = 0; i < w; i += .5) F(s, X + i, t(X + i, .5, Y), .5, h, c, d); };
-    for (const o of [1, 0]) { for (let i = 0; i < 5; i += .5) { const w = 5.2 * Math.sqrt(1 - Math.pow((5 - i) / 5.6, 2)); if (o) P(7 - w - .5, 2.5 + i, w * 2 + 1, 1.5, HD_OUT); else P(7 - w, 3 + i, w * 2, .5, C, i < 1.5 ? 1 : i > 3.5 ? -1 : 0); } if (o) { P(1, 6.5, 12, 3, HD_OUT); } }
-    for (let i = 4; i < 11; i += 2) P(i, 5, .5, 2.5, C, -2); P(1.5, 7, 11, 2, C, 1); for (let i = 2; i < 12; i += 1.5) P(i, 7, .5, 2, C, -1); circ(s, 7, t(7, 0, 2.2), 1.9, HD_OUT); circ(s, 7, t(7, 0, 2.2), 1.5, '#dde2f0'); P(6.2, 1.2, 1, 1, '#f4f6ff'); });
+  objC('hatw' + tilt, g, x - 7, y - 8, 14, 12, s => { const m = pxSprite(FEDYA_HAT, 'stand', 1), X0 = Math.round(m.ax - 14);
+    for (let i = 0; i < 28; i++) s.drawImage(m, X0 + i, PX_TOP - 5, 1, 15, i / 2, 2 + Q2((i / 2 - 6.75) * tilt * .12), .5, 7.5); });
 }
 function pxaHatTree(g, cx, h) { // h: где шапка сейчас, x0 y0 — место на ветке
   const L = scene.layer, X0 = h.x0 - cx, Y0 = h.y0, twig = (x0, y0, x1, y1, w) => { for (const o of [1, 0]) for (let i = 0; i <= 80; i++) { const k = i / 80, X = Q2(X0 + x0 + (x1 - x0) * k), Y = Q2(Y0 + y0 + (y1 - y0) * k + Math.sin(k * 5) * .6), t = w * (1 - k * .5); if (o) F(g, X - .5, Y - .5, 1.5, t + 1, HD_OUT); else { F(g, X, Y, .5, t, '#6a4a34'); F(g, X, Y, .5, .5, '#8a6446'); } } };
@@ -12833,19 +12837,28 @@ async function ch2() {
       let holder = null; hat.tilt = 0;
       const hatSc = scene; itemHook = (g, cx) => { // шапка в общем свете двора: в темноте не горит
         if (holder && holder !== hat.by) holder.gest = null; holder = hat.on ? hat.by : null; if (holder) holder.gest = { near: [hat.x - 5, hat.y + 1], far: [hat.x + 5, hat.y + 1] };
-        if (!hat.on || scene !== hatSc) return; if (hat.tree) return pxaHatTree(g, cx, hat); const x = Math.round(hat.x - cx), y = Math.round(hat.y); pxaHat(g, x, y); if (hat.by) for (const d of [-6.5, 4.5]) { F(g, x + d, y - 1, 2.5, 3, HD_OUT); F(g, x + d + .5, y - .5, 1.5, 2, '#f4c4a4'); } };
+        if (!hat.on || scene !== hatSc) return; if (hat.tree) return pxaHatTree(g, cx, hat); const x = Q2(hat.x - cx), y = Q2(hat.y); pxaHat(g, x, y); if (hat.by) for (const d of [-6.5, 4.5]) { F(g, x + d, y - 1, 2.5, 3, HD_OUT); F(g, x + d + .5, y - .5, 1.5, 2, '#f4c4a4'); } };
       const leafFall = n => { for (let i = 0; i < n; i++) pxaAdd({ x: hat.x + (Math.random() - .5) * 26, y: hat.y + Math.random() * 6, vx: (Math.random() - .5) * 16, vy: Math.random() * 6, g: 26, d: 1.6 + Math.random() * .9, leaf: 1, c: ['#4a7a3a', '#3a6430', '#5e8c42'][i % 3] }); };
-      const hands = a => [a.x, a.y - 6.5];
+      const hands = a => [a.x, a.y - 6.5], HEAD = pxaHatHead(); // HEAD — где шапка сидит на голове
       const fly = (x0, y0, x1, y1, dur, h) => new Promise(res => { let t = 0; const f = dt => { t += dt / dur; const k = Math.min(1, t); hat.x = lerp(x0, x1, k); hat.y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * h; if (k >= 1) { frameHooks.delete(f); res(); } }; frameHooks.add(f); });
       await talk([['Федя', 'Так, только давайте без приколов с моей шапкой.'], ['Даша', 'Каких приколов?', 'smirk'], ['Настя', 'Мы вообще не понимаем, о чём ты.', 'smirk'], ['Тёма', 'Федь, да мы просто мимо шли.', 'smirk']]);
-      await playAs('nastya'); objective('Подкрадись к Феде'); await explore({ targets: ['fedya'], minX: Math.max(20, fed.x - 60), maxX: nst.x + 24, noJump: true }); objective(null);
+      await playAs('nastya'); objective('Подкрадись к Феде'); await explore({ targets: ['fedya'], minX: fed.x + 12, maxX: nst.x + 24, noJump: true }); objective(null);
       // Настя подходит к Феде, Даша встаёт рядом с ней: шапка летит из рук в руки и не висит в воздухе
       const sd = nst.x < fed.x ? -1 : 1; nst.follow = das.follow = null;
-      await Promise.all([walkTo(nst, fed.x + sd * 14, 60), walkTo(das, fed.x + sd * 40, 60)]); face(nst, fed); face(das, nst);
+      await Promise.all([walkTo(nst, fed.x + sd * 11.5, 60), walkTo(das, fed.x + sd * 40, 60)]); face(nst, fed); face(das, nst);
       objective('Стащи шапку: жми Пробел'); await waitPress(); objective(null);
-      fed.look = LOOKS.fedya; hat.on = true; sfx('whoosh');
-      await fly(fed.x, fed.y - 27, ...hands(nst), 0.35, 8); hat.by = nst;
-      emote(fed, '!', 1.5); await say('Федя', 'Эй!'); closeDlg();
+      // Настя тянется к его голове обеими руками, берётся за шапку, сдёргивает её вверх и прижимает к себе
+      { const X = fed.x, Y = fed.y + HEAD, S = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }; let off = false; nst.hold = null; sfx('cloth');
+        if (skipTo == null) await animT(1.25, k => {
+          const up = S(k / .26), tug = S((k - .4) / .16), back = S((k - .58) / .36), h = hands(nst); nst.lift = -Q2(6 * up * (1 - S((k - .6) / .25)));
+          hat.x = lerp(X, h[0], back); hat.y = lerp(Y - 4.5 * tug, h[1], back) - Math.sin(back * Math.PI) * 2; hat.tilt = 0;
+          const near = [hat.x + sd * 6, hat.y + .5], far = [hat.x + sd * lerp(1.5, -6, back), hat.y - lerp(2.5, -.5, back)], w = [nst.x - sd * 3, nst.y - 5];
+          nst.gest = { up: true, near: near.map((v, i) => lerp(w[i], v, up)), far: far.map((v, i) => lerp(w[i], v, up)) };
+          fed.lift = k > .3 && k < .42 ? .5 : 0; // шапку тянут, голова чуть подаётся
+          if (k >= .4 && !off) { off = true; fed.look = LOOKS.fedya; hat.on = true; sfx('whoosh'); }
+        });
+        nst.lift = 0; fed.lift = 0; nst.gest = null; fed.look = LOOKS.fedya; hat.on = true; [hat.x, hat.y] = hands(nst); hat.by = nst; face(fed, nst); emote(fed, '!', 1.6); }
+      await say('Федя', 'Эй!'); closeDlg();
       face(nst, das); objective('Кинь шапку Даше: жми Пробел'); await waitPress(); objective(null); hat.by = null; sfx('whoosh');
       await fly(...hands(nst), ...hands(das), 0.4, 14); hat.by = das;
       await say('Даша', 'Держи, дерево!', 'laugh'); closeDlg(); face(das, { x: HX }); await wait(0.25); hat.by = null; sfx('whoosh');
@@ -12869,7 +12882,7 @@ async function ch2() {
       const toF = Math.sign(fed.x - me.x) || 1; if (danik) { danik.follow = null; danik.idle = false; walkTo(danik, clamp(me.x - toF * 22, 14, scene.w - 14), 60).then(() => face(danik, me)); }
       me.dir = toF; await walkTo(fed, me.x + toF * 17, 60); face(me, fed); face(fed, me); await wait(0.25); frameHooks.delete(carry);
       await say('Я', 'Держи, Федь. Поймал.', 'happy'); closeDlg(); hat.by = null; await fly(...hands(me), ...hands(fed), 0.25, 2); hat.by = fed; sfx('cloth'); await wait(0.5);
-      hat.by = null; await fly(...hands(fed), fed.x, fed.y - 27, 0.3, 3); sfx('cloth');
+      hat.by = null; await fly(...hands(fed), fed.x, fed.y + HEAD, 0.3, 3); sfx('cloth');
       hat.on = false; fed.look = FEDYA_HAT; itemHook = null; sfx('good');
       await talk([['Федя', 'Спасибо, бро. Хоть кто-то тут нормальный.'], ['Даша', 'Ха-ха. Федь, мы любя.'], ['Тёма', 'Шапку бы снял, а? Ещё не зима.', 'laugh']]);
     }
